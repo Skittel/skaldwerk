@@ -117,3 +117,6 @@ if (! defined('EXIT__AUTO_MIN')) {
 if (! defined('EXIT__AUTO_MAX')) {
     define('EXIT__AUTO_MAX', 125); // highest automatically-assigned error code
 }
+
+/** Skaldwerk-Version (Ping, Startseite) */
+defined("SKALDWERK_VERSION") || define("SKALDWERK_VERSION", "0.1.0");
