@@ -16,11 +16,14 @@ class Ki extends Editor
     {
         $db = db_connect();
         $aktiv = $db->table('ki_laeufe')->where('webseite_id', $this->webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->orderBy('created_at', 'DESC')->get()->getRowArray();
-        $laeufe = $db->table('ki_laeufe')->where('webseite_id', $this->webseite['id'])->whereIn('status', ['fertig', 'fehler', 'abgebrochen'])->orderBy('created_at', 'DESC')->limit(20)->get()->getResultArray();
+        // Verlaufskennung des Schnappschusses, den der Lauf hinterlassen hat (Stefan, 20.12.2026)
+        $laeufe = $db->table('ki_laeufe l')->select('l.*, s.kennung AS schnappschuss_kennung')->join('schnappschuesse s', 's.id = l.schnappschuss_nachher', 'left')
+            ->where('l.webseite_id', $this->webseite['id'])->whereIn('l.status', ['fertig', 'fehler', 'abgebrochen'])->orderBy('l.created_at', 'DESC')->limit(20)->get()->getResultArray();
         $gewaehlt = (string) $this->request->getGet('lauf');
         $zeige = null;
         if ($gewaehlt !== '' && $aktiv === null) {
-            $zeige = $db->table('ki_laeufe')->where('id', $gewaehlt)->where('webseite_id', $this->webseite['id'])->get()->getRowArray();
+            $zeige = $db->table('ki_laeufe l')->select('l.*, s.kennung AS schnappschuss_kennung')->join('schnappschuesse s', 's.id = l.schnappschuss_nachher', 'left')
+                ->where('l.id', $gewaehlt)->where('l.webseite_id', $this->webseite['id'])->get()->getRowArray();
         }
 
         return view('editor/ki', $this->ansicht() + [

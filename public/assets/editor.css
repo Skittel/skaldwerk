@@ -126,4 +126,4 @@ td.kurz{max-width:28rem}
 .monat .gross{font-size:2rem;font-weight:600;margin:.2rem 0 .1rem;font-variant-numeric:tabular-nums}
 .monat table{margin-top:.75rem}
 
-.verlauf code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
+code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}

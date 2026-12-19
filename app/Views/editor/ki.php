@@ -23,7 +23,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
     <?php else: ?>
       <?php if ($zeige): ?>
         <div class="lauf <?= esc($zeige['status'], 'attr') ?>">
-          <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> <?= $zeige['art'] === 'text' ? ' · ' . number_format((int) $zeige['token_ein']) . ' / ' . number_format((int) $zeige['token_aus']) . ' Token' : ' · Bild' ?> · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?></span>
+          <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> <?= $zeige['art'] === 'text' ? ' · ' . number_format((int) $zeige['token_ein']) . ' / ' . number_format((int) $zeige['token_aus']) . ' Token' : ' · Bild' ?> · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?><?= ! empty($zeige['schnappschuss_kennung']) ? ' · Verlauf <code class="kennung">' . esc($zeige['schnappschuss_kennung']) . '</code>' : '' ?></span>
             <?php if ($vorschauUrl): ?><a class="knopf klein rechts" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?></div>
           <p class="prompt"><?= nl2br(esc($zeige['prompt'])) ?></p>
           <div class="antwort"><?= nl2br(esc((string) $zeige['ergebnis'])) ?></div>
@@ -53,7 +53,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
   <section>
     <h3>Letzte Läufe</h3>
     <table>
-      <thead><tr><th>Zeit</th><th>Wer</th><th>Auftrag</th><th>Stufe</th><th class="zahl">Token ein / aus</th><th class="zahl">Kosten</th><th>Ergebnis</th></tr></thead>
+      <thead><tr><th>Zeit</th><th>Wer</th><th>Auftrag</th><th>Stufe</th><th class="zahl">Token ein / aus</th><th class="zahl">Kosten</th><th>Ergebnis</th><th>Verlauf</th></tr></thead>
       <tbody>
       <?php foreach ($laeufe as $l): ?>
         <tr>
@@ -64,6 +64,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <td class="zahl"><?= number_format((int) $l['token_ein']) ?> / <?= number_format((int) $l['token_aus']) ?></td>
           <td class="zahl"><?= esc(\App\Libraries\Ki\Kosten::euro((float) $l['kosten_vk_cent'])) ?></td>
           <td><span class="status <?= esc($l['status'], 'attr') ?>"><?= esc($l['status']) ?></span></td>
+          <td class="nowrap"><?php if (! empty($l['schnappschuss_kennung'])): ?><a href="/verlauf" title="Schnappschuss dieses Laufs im Verlauf"><code class="kennung"><?= esc($l['schnappschuss_kennung']) ?></code></a><?php else: ?><span class="mut">–</span><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
       </tbody>
