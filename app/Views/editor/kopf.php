@@ -19,10 +19,14 @@
     <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
     <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>
-  <?php foreach ($knoepfe as $k): if (($k['stelle'] ?? 'kopf') !== 'kopf') continue;
-      $q = array_merge($k['parameter'] ?? [], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
-      $url = $k['url'] . (str_contains($k['url'], '?') ? '&' : '?') . http_build_query($q); ?>
-    <a class="knopf <?= esc($k['optik'] ?? 'neutral', 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
+  <?php
+  // Externe Knöpfe der Verwaltung (Vertrag 4.2): „kopf" als Knopf, „menue" als stille Verknüpfung –
+  // ein eigenes Menü „Mehr" gibt es im Editor (noch) nicht, die Knöpfe sollen trotzdem erreichbar sein (19.12.2026)
+  foreach ($knoepfe as $k):
+      $q = array_merge((array) ($k['parameter'] ?? []), ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
+      $url = $k['url'] . (str_contains($k['url'], '?') ? '&' : '?') . http_build_query($q);
+      $klasse = ($k['stelle'] ?? 'kopf') === 'kopf' ? 'knopf ' . ($k['optik'] ?? 'neutral') : 'knopf still'; ?>
+    <a class="<?= esc($klasse, 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
   <?php endforeach; ?>
   <div class="rechts">
     <?php if ($vorschauUrl): ?><a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?>
