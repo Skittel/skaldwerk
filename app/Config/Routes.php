@@ -1,20 +1,55 @@
 <?php
 
+use App\Libraries\Hostweiche;
+use App\Libraries\Kontext;
 use CodeIgniter\Router\RouteCollection;
 
 /**
  * @var RouteCollection $routes
+ *
+ * Die Routen hängen vom Host ab (Vertrag: Hostschema). Auf der Kommandozeile gibt es keinen Host,
+ * dann gelten die Apex-Routen.
  */
-// Startseite des Apex (skaldwerk.site) – Editor- und Vorschauhosts folgen in eigenen Gruppen.
-$routes->get('/', 'Start::index');
+$weiche = Hostweiche::ermitteln($_SERVER['HTTP_HOST'] ?? '');
+Kontext::$host = $weiche;
 
-// Verwaltungs-API v1 (docs/api-vertrag.md), jeder Aufruf signiert und IP-gefiltert.
-$routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1', 'filter' => 'verwaltungsApi'], static function (RouteCollection $r): void {
-    $r->get('ping', 'Ping::index');
-    $r->get('webseiten', 'Webseiten::liste');
-    $r->post('webseiten', 'Webseiten::anlegen');
-    $r->get('webseiten/(:segment)', 'Webseiten::lesen/$1');
-    $r->patch('webseiten/(:segment)', 'Webseiten::aendern/$1');
-    $r->delete('webseiten/(:segment)', 'Webseiten::loeschen/$1');
-    $r->delete('webseiten/(:segment)/bearbeitung', 'Bearbeitung::loesen/$1');
-});
+switch ($weiche->art) {
+    case 'editor':
+        $routes->get('anmelden/(:segment)', 'Editor\Anmeldung::anmelden/$1');
+        $routes->get('beendet', 'Editor\Anmeldung::beendet');
+        $routes->group('', ['filter' => 'sitzung'], static function (RouteCollection $r): void {
+            $r->get('/', 'Editor\Editor::index');
+            $r->post('abmelden', 'Editor\Anmeldung::abmelden');
+            $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
+        });
+        $routes->set404Override('App\Controllers\Editor\Anmeldung::unbekannt');
+        break;
+
+    case 'vorschau':
+        $routes->get('(:any)', 'Vorschau::ausliefern/$1');
+        $routes->get('/', 'Vorschau::ausliefern');
+        $routes->set404Override('App\Controllers\Vorschau::unbekannt');
+        break;
+
+    case 'fremd':
+        $routes->set404Override('App\Controllers\Start::fremd');
+        break;
+
+    default: // apex
+        $routes->get('/', 'Start::index');
+        $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1', 'filter' => 'verwaltungsApi'], static function (RouteCollection $r): void {
+            $r->get('ping', 'Ping::index');
+            $r->get('webseiten', 'Webseiten::liste');
+            $r->post('webseiten', 'Webseiten::anlegen');
+            $r->get('webseiten/(:segment)', 'Webseiten::lesen/$1');
+            $r->patch('webseiten/(:segment)', 'Webseiten::aendern/$1');
+            $r->delete('webseiten/(:segment)', 'Webseiten::loeschen/$1');
+            $r->delete('webseiten/(:segment)/bearbeitung', 'Bearbeitung::loesen/$1');
+            $r->get('webseiten/(:segment)/sitzungen', 'Sitzungen::liste/$1');
+            $r->post('webseiten/(:segment)/sitzungen', 'Sitzungen::anlegen/$1');
+            $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');
+            $r->patch('sitzungen/(:segment)', 'Sitzungen::aendern/$1');
+            $r->delete('sitzungen/(:segment)', 'Sitzungen::beenden/$1');
+        });
+        break;
+}

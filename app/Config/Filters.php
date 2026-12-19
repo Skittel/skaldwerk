@@ -35,6 +35,7 @@ class Filters extends BaseFilters
         'pagecache'     => PageCache::class,
         'performance'   => PerformanceMetrics::class,
         'verwaltungsApi' => \App\Filters\VerwaltungsApi::class,
+        'sitzung' => \App\Filters\Sitzung::class,
     ];
 
     /**
