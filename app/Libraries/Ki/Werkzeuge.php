@@ -140,6 +140,13 @@ final class Werkzeuge
                     $this->dateien->umbenennen($von, $nach);
                     $this->geaendert[$von] = true;
                     $this->geaendert[$nach] = true;
+                    // Herkunft heruntergeladener Medien wandert mit (Test 20.12.2026: Umbenennung nach dem Abruf)
+                    foreach ($this->quellen as $pfadQ => $urlQ) {
+                        if ($pfadQ === $von || str_starts_with($pfadQ, $von . '/')) {
+                            unset($this->quellen[$pfadQ]);
+                            $this->quellen[$nach . substr($pfadQ, strlen($von))] = $urlQ;
+                        }
+                    }
 
                     return [$von . ' → ' . $nach, false];
 
