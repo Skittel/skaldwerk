@@ -298,3 +298,20 @@ Bilder werden je Bild bzw. Megapixel eingekauft, Text je Token. Beides landet al
 ### 13.6 Ablage
 
 Bilder liegen im Arbeitsordner und damit in Schnappschüssen und Ständen. Der Schnappschuss-Speicher legt Dateien inhaltsadressiert (SHA-256) ab, damit ein unverändertes Bild in hundert Schnappschüssen nur einmal Platz braucht. Grenze je Bild 20 MB, je Webseite als Teil des Arbeitsstand-Limits.
+
+## 14. Eigenständiges Hosting (vorbereitet, noch nicht aktiv)
+
+*Entscheidung 19.12.2026: Skaldwerk ist eine unabhängige Hosting-Lösung. Mit Kuratoron wird sie mit Besucherversion oder Durchleitung kombiniert; mit einem anderen Verwaltungssystem liefert Skaldwerk die Seite selbst öffentlich aus. PHP-Hosting gibt es nicht. Vorerst gehen wir von der Kombination mit der Besucherversion aus; alles Neue wird aber darauf ausgelegt.*
+
+Felder an der Webseite (3), bei `POST` und `PATCH` annehmbar, in der Antwort unter `hosting`:
+
+| Feld | Bedeutung |
+|----|----|
+| `oeffentlich` (bool, Standard false) | Skaldwerk liefert die Seite selbst öffentlich aus. Jederzeit änderbar. |
+| `oeffentlich_stand` (int \| null) | Nummer des veröffentlichten Stands (5); null = neuester Stand. Ausgeliefert wird nie der Arbeitsstand. |
+| `zugriffslog_stunden` (int 0–2160, Standard 72) | Aufbewahrung des Zugriffsprotokolls; ältere Einträge werden stündlich gelöscht. 0 = kein Protokoll. |
+| `nicht_oeffentlich_url` (https \| null) | Weiterleitungsziel, solange die Seite nicht öffentlich ist; ohne Angabe eine Hinweisseite. |
+
+`hosting.aktiv` in der Antwort sagt, ob die öffentliche Auslieferung auf diesem Skaldwerk schon möglich ist (derzeit false).
+
+**Geplant, noch nicht festgelegt:** öffentlicher Standardhost (Vorschlag `<kennung>.skaldwerk.online`, Kundendomains per CNAME mit eigenem Zertifikat), Zugriffsprotokoll als Tabelle mit allem, was sonst im Access-Log stünde (Zeit, Host, Pfad, Status, Bytes, Referer, User-Agent, IP, Dauer, Land) und Aufrufe `GET /webseiten/{kennung}/zugriffe?seit&bis&seite` sowie `GET /webseiten/{kennung}/zugriffe/summen?von&bis&je=tag|pfad|status|land` für Auswertungen und KI-Suche in der Verwaltung. Editor- und Vorschauzugriffe werden nicht protokolliert.

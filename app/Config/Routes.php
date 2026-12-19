@@ -67,6 +67,9 @@ switch ($weiche->art) {
             $r->get('webseiten/(:segment)/staende', 'Staende::liste/$1');
             $r->post('webseiten/(:segment)/staende', 'Staende::anlegen/$1');
             $r->get('webseiten/(:segment)/staende/(:num)/paket', 'Staende::paket/$1/$2');
+            $r->get('webseiten/(:segment)/log', 'Log::log/$1');
+            $r->get('webseiten/(:segment)/verbrauch', 'Log::verbrauch/$1');
+            $r->get('verbrauch', 'Log::verbrauchAlle');
             $r->get('webseiten/(:segment)/sitzungen', 'Sitzungen::liste/$1');
             $r->post('webseiten/(:segment)/sitzungen', 'Sitzungen::anlegen/$1');
             $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');

@@ -165,6 +165,31 @@ class Webseiten extends ApiController
             }
             $daten['verlauf_tage'] = $b['verlauf_tage'];
         }
+        // Hosting-Felder (Entscheidung 19.12.2026): angenommen und gespeichert, Auslieferung folgt später
+        if (array_key_exists('oeffentlich', $b)) {
+            if (! is_bool($b['oeffentlich'])) {
+                $felder['oeffentlich'] = 'true | false';
+            }
+            $daten['oeffentlich'] = $b['oeffentlich'] ? 1 : 0;
+        }
+        if (array_key_exists('oeffentlich_stand', $b)) {
+            if ($b['oeffentlich_stand'] !== null && (! is_int($b['oeffentlich_stand']) || $b['oeffentlich_stand'] < 1)) {
+                $felder['oeffentlich_stand'] = 'Standnummer ≥ 1 oder null (= neuester)';
+            }
+            $daten['oeffentlich_stand'] = $b['oeffentlich_stand'];
+        }
+        if (array_key_exists('zugriffslog_stunden', $b)) {
+            if (! is_int($b['zugriffslog_stunden']) || $b['zugriffslog_stunden'] < 0 || $b['zugriffslog_stunden'] > 2160) {
+                $felder['zugriffslog_stunden'] = 'ganze Zahl 0 bis 2160 (90 Tage)';
+            }
+            $daten['zugriffslog_stunden'] = $b['zugriffslog_stunden'];
+        }
+        if (array_key_exists('nicht_oeffentlich_url', $b)) {
+            if ($b['nicht_oeffentlich_url'] !== null && (! str_starts_with((string) $b['nicht_oeffentlich_url'], 'https://') || strlen((string) $b['nicht_oeffentlich_url']) > 1000)) {
+                $felder['nicht_oeffentlich_url'] = 'nur https, höchstens 1000 Zeichen, oder null';
+            }
+            $daten['nicht_oeffentlich_url'] = $b['nicht_oeffentlich_url'];
+        }
 
         return $daten;
     }
@@ -197,6 +222,13 @@ class Webseiten extends ApiController
             'faktor'         => (float) $w['faktor'],
             'verlauf_tage'   => $w['verlauf_tage'] === null ? null : (int) $w['verlauf_tage'],
             'stilprofil'     => $w['stilprofil'],
+            'hosting'        => [
+                'oeffentlich'           => (bool) ($w['oeffentlich'] ?? 0),
+                'oeffentlich_stand'     => isset($w['oeffentlich_stand']) ? (int) $w['oeffentlich_stand'] : null,
+                'zugriffslog_stunden'   => (int) ($w['zugriffslog_stunden'] ?? 72),
+                'nicht_oeffentlich_url' => $w['nicht_oeffentlich_url'] ?? null,
+                'aktiv'                 => false,
+            ],
             'editor_url'     => 'https://' . $w['kennung'] . '.' . config('Skaldwerk')->domain . '/',
             'angelegt_am'    => self::iso($w['created_at']),
             'geloescht_am'   => self::iso($w['geloescht_am']),
