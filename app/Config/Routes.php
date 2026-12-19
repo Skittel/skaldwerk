@@ -24,6 +24,11 @@ switch ($weiche->art) {
             $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');
             $r->post('ki/starten', 'Editor\Ki::starten');
             $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
+            $r->get('bilder', 'Editor\BilderSeite::index');
+            $r->post('bilder/erzeugen', 'Editor\BilderSeite::erzeugen');
+            $r->post('bilder/bearbeiten', 'Editor\BilderSeite::bearbeiten');
+            $r->post('bilder/ableiten', 'Editor\BilderSeite::ableiten');
+            $r->post('bilder/stilprofil', 'Editor\BilderSeite::stilprofil');
             $r->get('datei/laden', 'Editor\DateiAktionen::laden');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');

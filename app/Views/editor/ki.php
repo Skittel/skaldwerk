@@ -23,11 +23,13 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
     <?php else: ?>
       <?php if ($zeige): ?>
         <div class="lauf <?= esc($zeige['status'], 'attr') ?>">
-          <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> · <?= number_format((int) $zeige['token_ein']) ?> / <?= number_format((int) $zeige['token_aus']) ?> Token · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?></span>
+          <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> <?= $zeige['art'] === 'text' ? ' · ' . number_format((int) $zeige['token_ein']) . ' / ' . number_format((int) $zeige['token_aus']) . ' Token' : ' · Bild' ?> · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?></span>
             <?php if ($vorschauUrl): ?><a class="knopf klein rechts" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?></div>
           <p class="prompt"><?= nl2br(esc($zeige['prompt'])) ?></p>
           <div class="antwort"><?= nl2br(esc((string) $zeige['ergebnis'])) ?></div>
-          <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p><?php endif; ?>
+          <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p>
+          <?php $bild = array_values(array_filter($d, static fn ($p) => \App\Libraries\Dateien::istBild($p))); if ($bild !== []): ?><div class="galerie klein"><?php foreach ($bild as $p): ?><figure><a href="/?datei=<?= rawurlencode($p) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($p) ?>" alt="" loading="lazy"></a><figcaption><span class="pfadname"><?= esc(basename($p)) ?></span></figcaption></figure><?php endforeach; ?></div><?php endif; ?>
+          <?php endif; ?>
         </div>
       <?php endif; ?>
       <form method="post" action="/ki/starten" class="ki-form">

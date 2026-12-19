@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Libraries\Ki;
 
 use App\Libraries\Arbeitsstand;
+use App\Libraries\Bild\Bilder;
 use App\Libraries\Dateien;
 use RuntimeException;
 
@@ -16,10 +17,18 @@ final class Werkzeuge
     public int $aufrufe = 0;
 
     private Dateien $dateien;
+    private ?Bilder $bilder = null;
+    /** @var callable|null fn(float $ekCent, string $was): void */
+    private $kostenMelden;
+    public string $bildStufe = 'standard';
 
-    public function __construct(private Arbeitsstand $arbeit)
+    public function __construct(private Arbeitsstand $arbeit, private array $webseite = [], ?callable $kostenMelden = null)
     {
         $this->dateien = new Dateien($arbeit);
+        $this->kostenMelden = $kostenMelden;
+        if ($webseite !== []) {
+            $this->bilder = new Bilder($arbeit, $webseite);
+        }
     }
 
     /** Werkzeugdefinitionen im SDK-Format (camelCase inputSchema) */
@@ -34,6 +43,9 @@ final class Werkzeuge
             ['name' => 'datei_ersetzen', 'description' => 'Ersetzt in einer Textdatei genau ein Vorkommen von "alt" durch "neu". "alt" muss exakt und eindeutig vorkommen (mit Einrückung).', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'alt' => ['type' => 'string'], 'neu' => ['type' => 'string']], 'required' => ['pfad', 'alt', 'neu']]],
             ['name' => 'datei_umbenennen', 'description' => 'Benennt eine Datei oder einen Ordner um oder verschiebt sie.', 'inputSchema' => ['type' => 'object', 'properties' => ['von' => $pfad, 'nach' => $pfad], 'required' => ['von', 'nach']]],
             ['name' => 'datei_loeschen', 'description' => 'Löscht eine Datei oder einen Ordner samt Inhalt.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
+            ['name' => 'bild_erzeugen', 'description' => 'Erzeugt ein Foto oder eine Grafik mit einem Bildmodell und speichert es als WebP unter bilder/<dateiname>.webp. Der Prompt beschreibt Motiv, Stil, Licht und Stimmung auf Englisch oder Deutsch; kein Text im Bild verlangen. Kostet etwa 1–2 Cent je Bild.', 'inputSchema' => ['type' => 'object', 'properties' => ['prompt' => ['type' => 'string'], 'format' => ['type' => 'string', 'enum' => ['quer', 'hoch', 'quadrat', 'banner'], 'description' => 'quer 16:9 (1280×720), hoch 3:4 (768×1024), quadrat (1024×1024), banner 3:1 (1536×512)'], 'dateiname' => ['type' => 'string', 'description' => 'Name ohne Endung, z. B. "titelbild-cafe"']], 'required' => ['prompt', 'format', 'dateiname']]],
+            ['name' => 'bild_bearbeiten', 'description' => 'Verändert ein vorhandenes Bild nach einer Anweisung (z. B. "Himmel blauer", "Person entfernen"). Ergebnis ersetzt das Bild als WebP.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'anweisung' => ['type' => 'string']], 'required' => ['pfad', 'anweisung']]],
+            ['name' => 'bild_ansehen', 'description' => 'Zeigt dir ein Bild der Webseite, damit du es beschreiben (Alt-Text) oder prüfen kannst.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
         ];
     }
 
@@ -57,7 +69,7 @@ final class Werkzeuge
         }
     }
 
-    /** @return array{0: string, 1: bool} Ergebnistext, Fehler? */
+    /** @return array{0: string|array, 1: bool} Ergebnis (Text oder Inhaltsblöcke), Fehler? */
     public function ausfuehren(string $name, array $input): array
     {
         $this->aufrufe++;
@@ -134,11 +146,70 @@ final class Werkzeuge
 
                     return [$pfad . ' gelöscht (' . $n . ' Datei(en)).', false];
 
+                case 'bild_erzeugen':
+                    if ($this->bilder === null) {
+                        return ['FEHLER: Bildwerkzeuge hier nicht verfügbar.', true];
+                    }
+                    $format = Bilder::FORMATE[(string) ($input['format'] ?? 'quer')] ?? Bilder::FORMATE['quer'];
+                    $nameB  = Bilder::name((string) ($input['dateiname'] ?? ''));
+                    $anb    = Bilder::anbieter($this->bildStufe);
+                    [$bytes] = $anb->erzeugen($this->bilder->promptMitStil((string) ($input['prompt'] ?? '')), $format[0], $format[1], 1);
+                    $this->kosten($anb->ekCent($format[0], $format[1]), 'Bild ' . $nameB);
+                    $ziel = 'bilder/' . $nameB . '.webp';
+                    $this->bilder->speichern($bytes, $ziel, ['prompt' => (string) ($input['prompt'] ?? ''), 'modell' => $anb->modell(), 'format' => $input['format'] ?? 'quer', 'quelle' => 'textlauf']);
+                    $this->geaendert[$ziel] = true;
+
+                    return [$ziel . ' erzeugt (' . $format[0] . '×' . $format[1] . ', WebP). Im HTML mit <img src="' . $ziel . '" width="' . $format[0] . '" height="' . $format[1] . '" alt="…" loading="lazy"> einbinden; die Begleitdatei ' . preg_replace('/\.webp$/', '.json', $ziel) . ' nicht verlinken.', false];
+
+                case 'bild_bearbeiten':
+                    if ($this->bilder === null) {
+                        return ['FEHLER: Bildwerkzeuge hier nicht verfügbar.', true];
+                    }
+                    $pfad   = $this->pfad($input['pfad'] ?? '');
+                    $quelle = $this->bilder->alsPng($pfad);
+                    $anb    = Bilder::anbieter($this->bildStufe);
+                    $neu    = $anb->bearbeiten($quelle['bytes'], $this->bilder->promptMitStil((string) ($input['anweisung'] ?? '')));
+                    $this->kosten($anb->ekCent($quelle['breite'], $quelle['hoehe']), 'Bild ' . $pfad . ' bearbeitet');
+                    $ziel = preg_replace('/\.[a-z0-9]+$/i', '', $pfad) . '.webp';
+                    $this->bilder->speichern($neu, $ziel, ['anweisung' => (string) ($input['anweisung'] ?? ''), 'quelle' => $pfad, 'modell' => $anb->modell()]);
+                    if ($ziel !== $pfad) {
+                        $this->dateien->loeschen($pfad);
+                        $this->geaendert[$pfad] = true;
+                    }
+                    $this->geaendert[$ziel] = true;
+
+                    return [$ziel . ' bearbeitet' . ($ziel !== $pfad ? ' (vorher ' . $pfad . ', Verweise im HTML anpassen)' : '') . '.', false];
+
+                case 'bild_ansehen':
+                    $pfad = $this->pfad($input['pfad'] ?? '');
+                    if (! is_file($this->dateien->voll($pfad)) || ! Dateien::istBild($pfad)) {
+                        return ['FEHLER: Kein Bild: ' . $pfad, true];
+                    }
+                    $im = new \Imagick($this->dateien->voll($pfad));
+                    $b = $im->getImageWidth();
+                    $h = $im->getImageHeight();
+                    if (max($b, $h) > 1024) {
+                        $im->resizeImage($b > $h ? 1024 : 0, $h >= $b ? 1024 : 0, \Imagick::FILTER_LANCZOS, 1);
+                    }
+                    $im->setImageFormat('jpeg');
+                    $im->setImageCompressionQuality(80);
+                    $daten = base64_encode($im->getImageBlob());
+                    $im->clear();
+
+                    return [[['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => $daten]], ['type' => 'text', 'text' => $pfad . ' – ' . $b . '×' . $h . ' px']], false];
+
                 default:
                     return ['FEHLER: unbekanntes Werkzeug ' . $name, true];
             }
         } catch (RuntimeException $e) {
             return ['FEHLER: ' . $e->getMessage(), true];
+        }
+    }
+
+    private function kosten(float $ekCent, string $was): void
+    {
+        if ($this->kostenMelden !== null) {
+            ($this->kostenMelden)($ekCent, $was);
         }
     }
 

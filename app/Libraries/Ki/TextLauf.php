@@ -39,7 +39,13 @@ final class TextLauf
         }
         $this->webseite  = (array) $db->table('webseiten')->where('id', $this->lauf['webseite_id'])->get()->getRowArray();
         $this->arbeit    = new Arbeitsstand($this->webseite);
-        $this->werkzeuge = new Werkzeuge($this->arbeit);
+        $this->werkzeuge = new Werkzeuge($this->arbeit, $this->webseite, function (float $ekCent, string $was): void {
+            $this->zaehler['bilder'] = ($this->zaehler['bilder'] ?? 0) + 1;
+            $this->zaehler['kosten_ek_cent'] = round($this->zaehler['kosten_ek_cent'] + $ekCent, 4);
+            $this->zaehler['kosten_vk_cent'] = Kosten::vkCent($this->zaehler['kosten_ek_cent'], (float) $this->webseite['faktor']);
+            db_connect()->table('ki_laeufe')->where('id', $this->laufId)->update(['kosten_ek_cent' => $this->zaehler['kosten_ek_cent'], 'kosten_vk_cent' => $this->zaehler['kosten_vk_cent']]);
+        });
+        $this->werkzeuge->bildStufe = (string) $this->lauf['stufe'];
         $this->start     = microtime(true);
         $cfgKi           = config('Ki');
         $this->modell    = $this->lauf['stufe'] === 'gruendlich' ? $cfgKi->anthropic['modellGruendlich'] : $cfgKi->anthropic['modellStandard'];
@@ -79,7 +85,7 @@ final class TextLauf
             'schnappschuss_nachher' => $nachher, 'beendet_am' => Time::now()->toDateTimeString(), 'zaehler' => json_encode($this->zaehler, JSON_UNESCAPED_UNICODE),
         ]);
         Protokoll::schreiben((int) $this->webseite['id'], 'ki_lauf', ['id' => $this->lauf['akteur_id'], 'name' => $this->lauf['akteur_name'], 'zugang_id' => $this->lauf['zugang_id']], [
-            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
+            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
         ], [
             'lauf_id' => $this->laufId, 'modell_stufe' => $this->lauf['stufe'], 'modell' => $this->modell,
             'token_ein' => $this->zaehler['token_ein'], 'token_aus' => $this->zaehler['token_aus'], 'token_cache' => $this->zaehler['token_cache'],
@@ -200,6 +206,7 @@ final class TextLauf
             . "- Erfinde keine Fakten: keine ausgedachten Telefonnummern, Adressen, Preise, Öffnungszeiten, Namen oder Zitate. Fehlt etwas, setze einen klar erkennbaren Platzhalter wie [Telefonnummer] und nenne ihn am Ende.\n"
             . "- Binde keine fremden Skripte, Tracker oder Fonts ein, wenn der Auftrag es nicht ausdrücklich verlangt.\n"
             . "- Bewahre bestehende Inhalte, Gestaltung und Struktur, soweit der Auftrag nichts anderes sagt. Lösche nichts ohne Auftrag.\n"
+            . "- Bilder: bild_erzeugen für Fotos und Grafiken (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
             . "- Arbeite zügig: nicht mehr Dateien lesen als nötig, keine Zwischenberichte.\n\n"
             . "Antworte am Ende auf Deutsch in wenigen Sätzen: was geändert wurde, welche Dateien betroffen sind, offene Platzhalter oder Fragen. Kein Markdown, keine Codeblöcke in der Antwort.";
     }
@@ -238,6 +245,9 @@ final class TextLauf
             'datei_ersetzen'    => 'Ändert ' . $p,
             'datei_umbenennen'  => 'Benennt ' . $p . ' um',
             'datei_loeschen'    => 'Löscht ' . $p,
+            'bild_erzeugen'     => 'Erzeugt Bild ' . (string) ($input['dateiname'] ?? ''),
+            'bild_bearbeiten'   => 'Bearbeitet Bild ' . $p,
+            'bild_ansehen'      => 'Sieht sich ' . $p . ' an',
             default             => $name,
         };
     }

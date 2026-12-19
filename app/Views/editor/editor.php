@@ -59,6 +59,24 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         </form>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
+
+        <div class="bild-werkzeuge">
+          <?php if ($begleit): ?><p class="mut klein">KI-Bild · <?= esc($begleit['modell'] ?? '') ?><?= isset($begleit['prompt']) ? ' · „' . esc(mb_substr($begleit['prompt'], 0, 160)) . '“' : '' ?><?= isset($begleit['anweisung']) ? ' · Anweisung „' . esc(mb_substr($begleit['anweisung'], 0, 160)) . '“' : '' ?></p><?php endif; ?>
+          <?php if ($haelt && ! $kiAktiv && in_array('ki', $rechte, true)): ?>
+          <form method="post" action="/bilder/bearbeiten" class="zeile-form"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
+            <input name="anweisung" placeholder="Mit KI ändern: z. B. „Himmel blauer“, „Person entfernen“" required minlength="3">
+            <label class="zeile"><input type="checkbox" name="ersetzen" value="1"> ersetzen</label>
+            <button class="knopf klein" type="submit">Bearbeiten</button>
+          </form>
+          <?php endif; ?>
+          <?php if ($schreiben): ?>
+          <form method="post" action="/bilder/ableiten" class="zeile-form"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
+            <label>Breite <input name="breite" type="number" min="16" max="4096" step="1" value="960" size="5"></label>
+            <label>als <select name="endung"><option>webp</option><option>jpg</option><option>png</option></select></label>
+            <button class="knopf klein" type="submit">Größenvariante anlegen</button>
+          </form>
+          <?php endif; ?>
+        </div>
       <?php else: ?>
         <div class="leer"><p class="mut">Diese Datei lässt sich hier nicht anzeigen. Du kannst sie herunterladen oder ersetzen, indem du eine gleichnamige Datei hochlädst.</p></div>
       <?php endif; ?>

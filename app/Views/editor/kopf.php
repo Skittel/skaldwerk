@@ -15,6 +15,7 @@
     <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
     <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
+    <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
   </nav>
   <?php foreach ($knoepfe as $k): if (($k['stelle'] ?? 'kopf') !== 'kopf') continue;
       $q = array_merge($k['parameter'] ?? [], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);

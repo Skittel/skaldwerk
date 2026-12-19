@@ -22,6 +22,7 @@ class Ki extends BaseConfig
         'key'          => '',
         'baseURL'      => 'https://openai.inference.de-txl.ionos.com/v1',
         'bildStandard' => 'black-forest-labs/FLUX.2-klein-4B',
+        'bildGruendlich' => '',
     ];
 
     /** Wechselkurs: 1 USD = kurs.usd EUR */
@@ -32,6 +33,15 @@ class Ki extends BaseConfig
         'claude-sonnet-5-5' => ['ein' => 2.0, 'aus' => 10.0, 'cache_lesen' => 0.10, 'cache_schreiben' => 2.50],
         'claude-opus-5-5'   => ['ein' => 4.0, 'aus' => 20.0, 'cache_lesen' => 0.20, 'cache_schreiben' => 5.00],
         'claude-haiku-5-5'  => ['ein' => 1.0, 'aus' => 5.0,  'cache_lesen' => 0.10, 'cache_schreiben' => 1.25],
+    ];
+
+    /**
+     * Bildpreise in Euro-Cent (IONOS rechnet in Euro). FLUX.2 klein je Megapixel (erstes MP voll), FLUX.1 schnell je Bild.
+     * Stand 19.12.2026 laut Vertrag 13.1; bei Änderung der IONOS-Preisliste hier nachziehen.
+     */
+    public array $bildPreise = [
+        'black-forest-labs/FLUX.2-klein-4B' => ['cent_je_mp' => 1.3, 'cent_je_weiterem_mp' => 0.1],
+        'black-forest-labs/FLUX.1-schnell'  => ['cent_je_bild' => 2.9],
     ];
 
     /** Grenzen je Lauf */

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Commands;
 
+use App\Libraries\Ki\BildLauf;
 use App\Libraries\Ki\TextLauf;
 use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
@@ -42,7 +43,7 @@ class KiWorker extends BaseCommand
             }
             CLI::write(date('H:i:s') . ' Lauf ' . $z['id'] . ' (' . $z['art'] . ', ' . $z['stufe'] . ') beginnt');
             $t = microtime(true);
-            (new TextLauf($z['id']))->ausfuehren();
+            $z['art'] === 'bild' ? (new BildLauf($z['id']))->ausfuehren() : (new TextLauf($z['id']))->ausfuehren();
             $e = $db->table('ki_laeufe')->select('status, token_ein, token_aus, kosten_vk_cent')->where('id', $z['id'])->get()->getRowArray();
             CLI::write(date('H:i:s') . ' Lauf ' . $z['id'] . ' ' . $e['status'] . ' nach ' . round(microtime(true) - $t) . ' s, Token ' . $e['token_ein'] . '/' . $e['token_aus'] . ', VK ' . $e['kosten_vk_cent'] . ' ct');
             $db->close();

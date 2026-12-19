@@ -52,6 +52,7 @@ class Editor extends EditorBasis
             'art'    => $art,
             'inhalt' => $inhalt,
             'bytes'  => $bytes,
+            'begleit' => $art === 'bild' && is_file($this->dateien->voll(preg_replace('/\.[a-z0-9]+$/i', '', $datei) . '.json')) ? json_decode($this->dateien->lesen(preg_replace('/\.[a-z0-9]+$/i', '', $datei) . '.json'), true) : null,
         ]);
     }
 

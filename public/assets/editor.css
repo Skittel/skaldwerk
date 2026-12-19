@@ -100,3 +100,17 @@ dialog menu{display:flex;justify-content:flex-end;gap:.5rem;padding:0;margin:1re
 td.kurz{max-width:28rem}
 .status{display:inline-block;padding:.05rem .5rem;border-radius:1rem;font-size:.78rem;background:#ece8df}
 .status.fertig{background:#e8f3ea;color:#2f6f3a}.status.fehler{background:#fbe9e7;color:var(--akzent)}.status.abgebrochen{background:#fff6e5;color:#8a6a12}
+
+/* Bilder */
+.galerie{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:.9rem;margin-top:.6rem}
+.galerie.klein{grid-template-columns:repeat(auto-fill,minmax(140px,1fr))}
+.galerie figure{margin:0;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+.galerie img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:repeating-conic-gradient(#e9e5dc 0 25%,#f6f4ef 0 50%) 0 0/20px 20px}
+.galerie figcaption{padding:.45rem .6rem;font-size:.82rem;display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.pfadname{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.bild-werkzeuge{padding:.7rem .9rem;border-top:1px solid var(--line);background:var(--flaeche);display:flex;flex-direction:column;gap:.5rem}
+.zeile-form{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+.zeile-form input:not([type=checkbox]),.zeile-form select,.ki-zeile select,.ki-zeile input{padding:.38rem .55rem;border:1px solid var(--line);border-radius:.4rem;font:inherit;font-size:.9rem;background:var(--flaeche)}
+.zeile-form input[name=anweisung]{flex:1;min-width:14rem}
+.mut.klein{font-size:.82rem;margin:0}
+.ki-zeile label{font-size:.9rem;color:var(--mut)}
