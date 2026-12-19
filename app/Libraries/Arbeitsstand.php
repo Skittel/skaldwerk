@@ -299,4 +299,48 @@ final class Arbeitsstand
     {
         return db_connect()->table('ki_laeufe')->where('webseite_id', $this->webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->countAllResults() > 0;
     }
+
+    /** Arbeitsordner auf einen Schnappschuss zurücksetzen (Rückgängig); liefert den neuen Schnappschuss. */
+    public function wiederherstellen(int $schnappschussId, array $akteur): int
+    {
+        $manifest = $this->manifest($schnappschussId);
+        $neu = $this->wurzel . '/arbeit.neu-' . bin2hex(random_bytes(4));
+        mkdir($neu, 0750, true);
+        foreach ($manifest as $rel => $e) {
+            $ziel = $neu . '/' . $rel;
+            is_dir(dirname($ziel)) || mkdir(dirname($ziel), 0750, true);
+            if (! copy($this->blobPfad($e['sha256']), $ziel)) {
+                self::ordnerLoeschen($neu);
+                throw new RuntimeException('Blob fehlt: ' . $rel);
+            }
+        }
+        $alt = $this->wurzel . '/arbeit.alt-' . bin2hex(random_bytes(4));
+        if (is_dir($this->pfad())) {
+            rename($this->pfad(), $alt);
+        }
+        rename($neu, $this->pfad());
+        self::ordnerLoeschen($alt);
+
+        return $this->schnappschuss($akteur, 'wiederhergestellt', 'Zurück auf Schnappschuss ' . $schnappschussId);
+    }
+
+    /** Unterschied zweier Manifeste: geänderte/neue/gelöschte Pfade */
+    public static function unterschied(array $vorher, array $nachher): array
+    {
+        $d = ['neu' => [], 'geaendert' => [], 'geloescht' => []];
+        foreach ($nachher as $p => $e) {
+            if (! isset($vorher[$p])) {
+                $d['neu'][] = $p;
+            } elseif ($vorher[$p]['sha256'] !== $e['sha256']) {
+                $d['geaendert'][] = $p;
+            }
+        }
+        foreach ($vorher as $p => $e) {
+            if (! isset($nachher[$p])) {
+                $d['geloescht'][] = $p;
+            }
+        }
+
+        return $d;
+    }
 }

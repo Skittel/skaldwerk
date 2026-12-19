@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title><?= esc($webseite['name']) ?> · Skaldwerk</title>
+<link rel="stylesheet" href="/assets/editor.css?v=<?= esc(SKALDWERK_VERSION) ?>">
+</head>
+<body>
+<header class="kopf">
+  <a class="marke" href="/" title="Skaldwerk"><span>S</span></a>
+  <h1><?= esc($webseite['name']) ?> <span class="mut">· <?= esc($webseite['kennung']) ?></span></h1>
+  <nav class="haupt">
+    <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
+    <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
+  </nav>
+  <?php foreach ($knoepfe as $k): if (($k['stelle'] ?? 'kopf') !== 'kopf') continue;
+      $q = array_merge($k['parameter'] ?? [], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
+      $url = $k['url'] . (str_contains($k['url'], '?') ? '&' : '?') . http_build_query($q); ?>
+    <a class="knopf <?= esc($k['optik'] ?? 'neutral', 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
+  <?php endforeach; ?>
+  <div class="rechts">
+    <?php if ($vorschauUrl): ?><a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?>
+    <span class="wer" title="Sitzung <?= esc($sitzung['id'], 'attr') ?>, läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 0, 16), 'attr') ?>"><?= esc($sitzung['benutzer_name']) ?></span>
+    <form class="inline" method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>
+  </div>
+</header>
+<?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung <?= esc(session()->getFlashdata('meldung_art') ?? 'ok', 'attr') ?>"><?= esc($m) ?></div><?php endif; ?>
+<?php if ($kiAktiv): ?>
+  <div class="hinweis ki">Ein KI-Lauf arbeitet gerade am Arbeitsstand. Solange ist nur Lesen möglich.</div>
+<?php elseif (! $haelt): ?>
+  <div class="hinweis">
+    Nur lesen –
+    <?php if ($sperre['art'] === 'frei'): ?>die Bearbeitung ist frei.
+    <?php elseif ($sperre['art'] === 'api_zugang'): ?>API-Zugang „<?= esc($sperre['inhaber']) ?>“ ist bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> aktiv.
+    <?php else: ?><?= esc($sperre['inhaber']) ?> bearbeitet seit <?= esc(substr((string) $sperre['seit'], 11, 5)) ?>.<?php endif; ?>
+    <?php if (in_array('bearbeiten', $rechte, true) && $sperre['art'] !== 'api_zugang'): ?>
+      <form class="inline" method="post" action="/uebernehmen"><?= csrf_field() ?><button class="knopf klein" type="submit"><?= $sperre['art'] === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?></button></form>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>

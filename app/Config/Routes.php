@@ -17,10 +17,18 @@ switch ($weiche->art) {
     case 'editor':
         $routes->get('anmelden/(:segment)', 'Editor\Anmeldung::anmelden/$1');
         $routes->get('beendet', 'Editor\Anmeldung::beendet');
-        $routes->group('', ['filter' => 'sitzung'], static function (RouteCollection $r): void {
+        $routes->group('', ['filter' => ['sitzung', 'csrf']], static function (RouteCollection $r): void {
             $r->get('/', 'Editor\Editor::index');
+            $r->get('verlauf', 'Editor\Editor::verlauf');
+            $r->get('datei/laden', 'Editor\DateiAktionen::laden');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
+            $r->post('datei/speichern', 'Editor\DateiAktionen::speichern');
+            $r->post('datei/anlegen', 'Editor\DateiAktionen::anlegen');
+            $r->post('datei/umbenennen', 'Editor\DateiAktionen::umbenennen');
+            $r->post('datei/loeschen', 'Editor\DateiAktionen::loeschen');
+            $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');
+            $r->post('verlauf/wiederherstellen', 'Editor\DateiAktionen::wiederherstellen');
         });
         $routes->set404Override('App\Controllers\Editor\Anmeldung::unbekannt');
         break;
