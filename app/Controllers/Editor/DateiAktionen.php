@@ -53,6 +53,31 @@ class DateiAktionen extends EditorBasis
         return $this->zurueck($m, $fehler === [] ? 'ok' : 'fehler', count($ok) === 1 && is_file($this->dateien->voll($ok[0])) ? $ok[0] : null);
     }
 
+    /** Datei oder Ordner umbenennen bzw. in einen anderen Ordner verschieben (Stefan, 20.12.2026) */
+    public function umbenennen(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $von  = $this->pfad('von');
+        $nach = $this->pfad('nach');
+        if ($von === null || $von === '' || $nach === null || $nach === '') {
+            return $this->zurueck('Bitte einen gültigen neuen Pfad angeben (Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich; Ordner mit „/“).', 'fehler', $von ?: null);
+        }
+        if ($von === $nach) {
+            return $this->zurueck('Der Pfad ist unverändert.', 'ok', $von);
+        }
+        try {
+            $this->dateien->umbenennen($von, $nach);
+        } catch (\Throwable $e) {
+            return $this->zurueck('Umbenennen fehlgeschlagen: ' . $e->getMessage(), 'fehler', $von);
+        }
+        $this->festhalten('umbenannt', $von . ' → ' . $nach, ['pfad' => $von, 'nach' => $nach]);
+        $hinweis = Dateien::istBild($nach) || ! Dateien::istTextEndung($nach) ? ' Verweise im HTML/CSS auf den alten Pfad bitte anpassen (oder die KI darum bitten).' : '';
+
+        return $this->zurueck($von . ' → ' . $nach . '.' . $hinweis, 'ok', is_file($this->dateien->voll($nach)) ? $nach : null);
+    }
+
     /** Ganzen Arbeitsstand als ZIP herunterladen – zum Bearbeiten außerhalb */
     public function herunterladen(): ResponseInterface
     {

@@ -38,11 +38,50 @@ class Vorschau extends Controller
         $endung = strtolower(pathinfo($ziel, PATHINFO_EXTENSION));
         $typen  = ['html' => 'text/html; charset=utf-8', 'htm' => 'text/html; charset=utf-8', 'css' => 'text/css; charset=utf-8', 'js' => 'text/javascript; charset=utf-8', 'json' => 'application/json', 'svg' => 'image/svg+xml', 'png' => 'image/png', 'jpg' => 'image/jpeg', 'jpeg' => 'image/jpeg', 'gif' => 'image/gif', 'webp' => 'image/webp', 'ico' => 'image/x-icon', 'txt' => 'text/plain; charset=utf-8', 'xml' => 'application/xml', 'woff' => 'font/woff', 'woff2' => 'font/woff2', 'pdf' => 'application/pdf', 'mp4' => 'video/mp4', 'webm' => 'video/webm', 'mp3' => 'audio/mpeg'];
 
+        $inhalt = (string) file_get_contents($ziel);
+        if (in_array($endung, ['html', 'htm'], true)) {
+            // Automatisches Neuladen, sobald sich der Arbeitsstand ändert (Stefan, 20.12.2026)
+            $skript = '<script data-skaldwerk-vorschau>(function(){var s=' . json_encode(self::standKennzeichen($wurzel)) . ';function t(){fetch("/__skaldwerk/stand",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.stand!==s){location.reload()}else{setTimeout(t,2500)}}).catch(function(){setTimeout(t,5000)})}setTimeout(t,2500)})();</script>';
+            $inhalt = preg_match('#</body>#i', $inhalt) ? preg_replace('#</body>#i', $skript . '</body>', $inhalt, 1) : $inhalt . $skript;
+        }
+
         return $this->response
             ->setHeader('Content-Type', $typen[$endung] ?? 'application/octet-stream')
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('X-Robots-Tag', 'noindex, nofollow')
-            ->setBody((string) file_get_contents($ziel));
+            ->setBody($inhalt);
+    }
+
+    /** Kennzeichen des Arbeitsstands für den Poller: neueste Änderungszeit, Anzahl und Bytes aller Dateien */
+    public function stand(): ResponseInterface
+    {
+        $host = Kontext::$host;
+        $w = (new WebseiteModel())->where('kennung', $host->kennung)->first();
+        $v = $w === null ? null : db_connect()->table('vorschauen')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
+        if ($v === null) {
+            return $this->response->setStatusCode(404)->setJSON(['stand' => null]);
+        }
+
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON(['stand' => self::standKennzeichen((new Arbeitsstand($w))->pfad())]);
+    }
+
+    private static function standKennzeichen(string $wurzel): string
+    {
+        $neueste = 0;
+        $anzahl  = 0;
+        $bytes   = 0;
+        if (is_dir($wurzel)) {
+            foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($wurzel, \FilesystemIterator::SKIP_DOTS)) as $d) {
+                /** @var \SplFileInfo $d */
+                if ($d->isFile()) {
+                    $anzahl++;
+                    $bytes  += $d->getSize();
+                    $neueste = max($neueste, $d->getMTime());
+                }
+            }
+        }
+
+        return $neueste . '-' . $anzahl . '-' . $bytes;
     }
 
     public function unbekannt(): ResponseInterface

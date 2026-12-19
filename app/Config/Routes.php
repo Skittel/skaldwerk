@@ -33,6 +33,7 @@ switch ($weiche->art) {
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
             $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');
+            $r->post('datei/umbenennen', 'Editor\DateiAktionen::umbenennen'); // Umbenennen/Verschieben ohne Texteditor (Stefan, 20.12.2026)
             // Kein Texteditor mehr (Stefan, 19.12.2026): ändern per KI oder ganz herunterladen, extern bearbeiten, als ZIP zurück
             $r->get('arbeitsstand.zip', 'Editor\DateiAktionen::herunterladen');
             $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');
@@ -74,6 +75,7 @@ switch ($weiche->art) {
         break;
 
     case 'vorschau':
+        $routes->get('__skaldwerk/stand', 'Vorschau::stand'); // Poller für das automatische Neuladen
         $routes->get('(:any)', 'Vorschau::ausliefern/$1');
         $routes->get('/', 'Vorschau::ausliefern');
         $routes->set404Override('App\Controllers\Vorschau::unbekannt');

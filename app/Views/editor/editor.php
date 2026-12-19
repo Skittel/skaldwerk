@@ -43,6 +43,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
         <div class="aktionen">
           <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1">Herunterladen</a>
+          <?php if ($schreiben): ?><button type="button" class="knopf klein" data-dialog="umbenennen" title="Umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button><?php endif; ?>
         </div>
       </div>
       <?php if ($art === 'text'): ?>
@@ -86,6 +87,16 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Hochladen</button></menu>
   </form>
 </dialog>
+<?php if ($datei !== '' && $schreiben): ?>
+<dialog id="dialog-umbenennen">
+  <form method="post" action="/datei/umbenennen"><?= csrf_field() ?><input type="hidden" name="von" value="<?= esc($datei, 'attr') ?>">
+    <h3>Umbenennen / verschieben</h3>
+    <label>Neuer Pfad <input name="nach" value="<?= esc($datei, 'attr') ?>" required pattern="[^\\]+" autocomplete="off" spellcheck="false"></label>
+    <p class="mut">Ein anderer Ordner im Pfad verschiebt die Datei dorthin (Ordner werden angelegt). Verweise im HTML oder CSS auf den alten Pfad musst du danach anpassen – oder die KI darum bitten.</p>
+    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Übernehmen</button></menu>
+  </form>
+</dialog>
+<?php endif; ?>
 <dialog id="dialog-zip">
   <form method="post" action="/arbeitsstand/ersetzen" enctype="multipart/form-data" onsubmit="return confirm('Alle Dateien durch den Inhalt des ZIP ersetzen? Der jetzige Stand bleibt im Verlauf.')"><?= csrf_field() ?>
     <h3>Arbeitsstand aus ZIP ersetzen</h3>
