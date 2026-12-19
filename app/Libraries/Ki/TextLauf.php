@@ -162,6 +162,7 @@ final class TextLauf
                     [$ergebnisText, $fehler] = $this->werkzeuge->ausfuehren($block->name, $block->input);
                     $this->zaehler['werkzeuge'] = $this->werkzeuge->aufrufe;
                     $this->zaehler['dateien'] = array_keys($this->werkzeuge->geaendert);
+                    $this->zaehler['quellen'] = $this->werkzeuge->quellen;
                     $tr = ['type' => 'tool_result', 'toolUseID' => $block->id, 'content' => $ergebnisText];
                     if ($fehler) {
                         $tr['isError'] = true;

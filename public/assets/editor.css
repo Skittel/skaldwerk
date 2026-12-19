@@ -127,3 +127,8 @@ td.kurz{max-width:28rem}
 .monat table{margin-top:.75rem}
 
 code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
+
+.medien-warnung{margin:.6rem 0;padding:.6rem .8rem;border:1px solid #d9302c;border-left-width:4px;border-radius:.4rem;background:#fff3f2;color:#a3221f;font-size:.9rem}
+.medien-warnung ul{margin:.3rem 0 0;padding-left:1.2rem}
+.medien-warnung a{color:inherit}
+.medien-marke{color:#d9302c;font-weight:600;text-decoration:none}

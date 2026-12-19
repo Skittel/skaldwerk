@@ -44,7 +44,7 @@ Nicht erlaubt sind Serverskripte (php, cgi, sh …): 422. Jede Änderung legt au
 
 ## KI-Läufe im Hintergrund (Recht `ki`)
 - `POST /ki-laeufe` `{"prompt":"…","stufe":"standard|gruendlich"}` → 202 `{"lauf_id":"k_…"}`. Ein Sprachmodell in Skaldwerk arbeitet dann selbst in den Dateien. 409 `ki_lauf_aktiv`, wenn einer läuft; 429 `limit_tag`, wenn das Tageslimit erschöpft ist.
-- `GET /ki-laeufe/{id}` – `status` wartet | laeuft | fertig | fehler | abgebrochen, `zaehler`, am Ende `ergebnis` (Erklärtext), `dateien`, `kosten_vk_cent`. Alle 2–5 s abfragen.
+- `GET /ki-laeufe/{id}` – `status` wartet | laeuft | fertig | fehler | abgebrochen, `zaehler`, am Ende `ergebnis` (Erklärtext), `dateien`, `kosten_vk_cent`; `quellen` (Pfad → URL externer Medien) und dann `hinweis`: Rechte und Gesetze selbst prüfen. Alle 2–5 s abfragen.
 - `DELETE /ki-laeufe/{id}` – abbrechen.
 - Bilder: `POST /bilder/erzeugen` `{"prompt":"…","format":"quer|hoch|quadrat|banner","anzahl":1,"dateiname":"titelbild"}` → 202; Ergebnis `bilder/<name>.webp` (mehrere: `bilder/entwuerfe/<name>-n.webp`). `POST /bilder/{pfad}/bearbeiten` `{"anweisung":"…","ersetzen":false,"maske":"<PNG base64, optional>"}` → 202. `POST /bilder/{pfad}/ableiten` `{"breite":480,"format":"jpg"}` → sofort, ohne KI.
 

@@ -19,6 +19,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <div><dt>Stufe</dt><dd><?= esc($aktiv['stufe']) ?></dd></div>
         </dl>
         <p class="mut" id="l-dateien"></p>
+        <div class="medien-warnung" id="l-quellen" hidden></div>
       </div>
     <?php else: ?>
       <?php if ($zeige): ?>
@@ -26,6 +27,11 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> <?= $zeige['art'] === 'text' ? ' · ' . number_format((int) $zeige['token_ein']) . ' / ' . number_format((int) $zeige['token_aus']) . ' Token' : ' · Bild' ?> · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?><?= ! empty($zeige['schnappschuss_kennung']) ? ' · Verlauf <code class="kennung">' . esc($zeige['schnappschuss_kennung']) . '</code>' : '' ?></span>
             <?php if ($vorschauUrl): ?><a class="knopf klein rechts" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?></div>
           <p class="prompt"><?= nl2br(esc($zeige['prompt'])) ?></p>
+          <?php $zq = (array) (json_decode((string) ($zeige['zaehler'] ?? '{}'), true)['quellen'] ?? []); if ($zq !== []): ?>
+            <?php /* Stefan, 20.12.2026: bei jedem Zugriff auf externe Medien eine rote Warnung – Rechte und Gesetze selbst prüfen */ ?>
+            <div class="medien-warnung"><strong>Externe Medien übernommen – bitte selbst prüfen, ob du alle Rechte und Gesetze korrekt nutzt</strong> (Urheberrecht, Persönlichkeitsrechte, Lizenzen, Impressum/Quellenangabe).
+              <ul><?php foreach ($zq as $pq => $uq): ?><li><a href="/?datei=<?= rawurlencode($pq) ?>"><?= esc($pq) ?></a> ← <a href="<?= esc($uq, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($uq) ?></a></li><?php endforeach; ?></ul></div>
+          <?php endif; ?>
           <div class="antwort"><?= nl2br(esc((string) $zeige['ergebnis'])) ?></div>
           <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p>
           <?php $bild = array_values(array_filter($d, static fn ($p) => \App\Libraries\Dateien::istBild($p))); if ($bild !== []): ?><div class="galerie klein"><?php foreach ($bild as $p): ?><figure><a href="/?datei=<?= rawurlencode($p) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($p) ?>" alt="" loading="lazy"></a><figcaption><span class="pfadname"><?= esc(basename($p)) ?></span></figcaption></figure><?php endforeach; ?></div><?php endif; ?>
@@ -53,7 +59,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
   <section>
     <h3>Letzte Läufe</h3>
     <table>
-      <thead><tr><th>Zeit</th><th>Wer</th><th>Auftrag</th><th>Stufe</th><th class="zahl">Token ein / aus</th><th class="zahl">Kosten</th><th>Ergebnis</th><th>Verlauf</th></tr></thead>
+      <thead><tr><th>Zeit</th><th>Wer</th><th>Auftrag</th><th>Stufe</th><th class="zahl">Token ein / aus</th><th class="zahl">Kosten</th><th>Ergebnis</th><th>Medien</th><th>Verlauf</th></tr></thead>
       <tbody>
       <?php foreach ($laeufe as $l): ?>
         <tr>
@@ -64,6 +70,8 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <td class="zahl"><?= number_format((int) $l['token_ein']) ?> / <?= number_format((int) $l['token_aus']) ?></td>
           <td class="zahl"><?= esc(\App\Libraries\Ki\Kosten::euro((float) $l['kosten_vk_cent'])) ?></td>
           <td><span class="status <?= esc($l['status'], 'attr') ?>"><?= esc($l['status']) ?></span></td>
+          <?php $lq = (array) (json_decode((string) ($l['zaehler'] ?? '{}'), true)['quellen'] ?? []); ?>
+          <td class="nowrap"><?php if ($lq !== []): ?><a href="/ki?lauf=<?= esc($l['id'], 'attr') ?>" class="medien-marke" title="<?= count($lq) ?> externe Medien übernommen – Rechte selbst prüfen">⚠ <?= count($lq) ?> extern</a><?php else: ?><span class="mut">–</span><?php endif; ?></td>
           <td class="nowrap"><?php if (! empty($l['schnappschuss_kennung'])): ?><a href="/verlauf" title="Schnappschuss dieses Laufs im Verlauf"><code class="kennung"><?= esc($l['schnappschuss_kennung']) ?></code></a><?php else: ?><span class="mut">–</span><?php endif; ?></td>
         </tr>
       <?php endforeach; ?>
@@ -82,6 +90,8 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
       $('l-aktion').textContent = d.letzte_aktion || d.status; $('l-schritte').textContent = f(d.schritte); $('l-werkzeuge').textContent = f(d.werkzeuge);
       $('l-ein').textContent = f(d.token_ein); $('l-aus').textContent = f(d.token_aus); $('l-kosten').textContent = d.kosten_vk; $('l-dauer').textContent = d.dauer_s ? ' · ' + d.dauer_s + ' s' : '';
       $('l-dateien').textContent = d.dateien && d.dateien.length ? 'Geändert: ' + d.dateien.join(', ') : '';
+      const q = d.quellen && Object.keys(d.quellen); const qe = $('l-quellen');
+      if (q && q.length) { qe.hidden = false; qe.innerHTML = '<strong>Externe Medien übernommen – bitte selbst prüfen, ob du alle Rechte und Gesetze korrekt nutzt</strong><ul>' + q.map(p => '<li>' + p.replace(/</g, '&lt;') + ' ← ' + String(d.quellen[p]).replace(/</g, '&lt;') + '</li>').join('') + '</ul>'; }
       if (d.ergebnis !== null) { location.href = '/ki?lauf=' + encodeURIComponent(id); return; }
     } catch (e) {}
     setTimeout(tick, 5000);
