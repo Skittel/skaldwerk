@@ -45,6 +45,11 @@ switch ($weiche->art) {
             $r->patch('webseiten/(:segment)', 'Webseiten::aendern/$1');
             $r->delete('webseiten/(:segment)', 'Webseiten::loeschen/$1');
             $r->delete('webseiten/(:segment)/bearbeitung', 'Bearbeitung::loesen/$1');
+            $r->put('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::setzen/$1');
+            $r->get('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::abholen/$1');
+            $r->get('webseiten/(:segment)/staende', 'Staende::liste/$1');
+            $r->post('webseiten/(:segment)/staende', 'Staende::anlegen/$1');
+            $r->get('webseiten/(:segment)/staende/(:num)/paket', 'Staende::paket/$1/$2');
             $r->get('webseiten/(:segment)/sitzungen', 'Sitzungen::liste/$1');
             $r->post('webseiten/(:segment)/sitzungen', 'Sitzungen::anlegen/$1');
             $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');

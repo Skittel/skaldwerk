@@ -29,6 +29,11 @@ class Webseiten extends ApiController
 
     public function anlegen(): ResponseInterface
     {
+        return $this->idempotent(fn () => $this->anlegenAusfuehren());
+    }
+
+    private function anlegenAusfuehren(): ResponseInterface
+    {
         $b = $this->body();
         if (isset($b['__ungueltig'])) {
             return $this->fehler(422, 'ungueltig', 'Body ist kein gültiges JSON.');

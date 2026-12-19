@@ -19,6 +19,11 @@ class Sitzungen extends ApiController
 
     public function anlegen(string $kennung): ResponseInterface
     {
+        return $this->idempotent(fn () => $this->anlegenAusfuehren($kennung));
+    }
+
+    private function anlegenAusfuehren(string $kennung): ResponseInterface
+    {
         $w = $this->webseite($kennung);
         if (! is_array($w)) {
             return $w;
