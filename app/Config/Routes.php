@@ -20,6 +20,10 @@ switch ($weiche->art) {
         $routes->group('', ['filter' => ['sitzung', 'csrf']], static function (RouteCollection $r): void {
             $r->get('/', 'Editor\Editor::index');
             $r->get('verlauf', 'Editor\Editor::verlauf');
+            $r->get('ki', 'Editor\Ki::index');
+            $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');
+            $r->post('ki/starten', 'Editor\Ki::starten');
+            $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
             $r->get('datei/laden', 'Editor\DateiAktionen::laden');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');

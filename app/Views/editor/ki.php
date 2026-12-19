@@ -1,0 +1,90 @@
+<?= view('editor/kopf', ['seite' => 'ki']) ?>
+<?php
+$darfKi = $haelt && ! $kiAktiv && in_array('ki', $rechte, true);
+$fmt = static fn (string $z): string => substr($z, 0, 16);
+?>
+<main class="ki">
+  <section class="ki-auftrag">
+    <h2>KI-Auftrag</h2>
+    <?php if ($aktiv): ?>
+      <div class="lauf laeuft" id="lauf" data-id="<?= esc($aktiv['id'], 'attr') ?>">
+        <div class="lauf-kopf"><span class="puls"></span><strong id="l-aktion">Wartet auf den Worker …</strong><span class="mut" id="l-dauer"></span>
+          <form class="inline rechts" method="post" action="/ki/abbrechen"><?= csrf_field() ?><input type="hidden" name="lauf" value="<?= esc($aktiv['id'], 'attr') ?>"><button class="knopf klein warnung" type="submit">Abbrechen</button></form></div>
+        <p class="prompt"><?= nl2br(esc($aktiv['prompt'])) ?></p>
+        <dl class="zaehler">
+          <div><dt>Schritte</dt><dd id="l-schritte">0</dd></div>
+          <div><dt>Werkzeuge</dt><dd id="l-werkzeuge">0</dd></div>
+          <div><dt>Token ein / aus</dt><dd><span id="l-ein">0</span> / <span id="l-aus">0</span></dd></div>
+          <div><dt>Kosten</dt><dd id="l-kosten">0,00 €</dd></div>
+          <div><dt>Stufe</dt><dd><?= esc($aktiv['stufe']) ?></dd></div>
+        </dl>
+        <p class="mut" id="l-dateien"></p>
+      </div>
+    <?php else: ?>
+      <?php if ($zeige): ?>
+        <div class="lauf <?= esc($zeige['status'], 'attr') ?>">
+          <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> · <?= number_format((int) $zeige['token_ein']) ?> / <?= number_format((int) $zeige['token_aus']) ?> Token · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?></span>
+            <?php if ($vorschauUrl): ?><a class="knopf klein rechts" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?></div>
+          <p class="prompt"><?= nl2br(esc($zeige['prompt'])) ?></p>
+          <div class="antwort"><?= nl2br(esc((string) $zeige['ergebnis'])) ?></div>
+          <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p><?php endif; ?>
+        </div>
+      <?php endif; ?>
+      <form method="post" action="/ki/starten" class="ki-form">
+        <?= csrf_field() ?>
+        <textarea name="prompt" rows="5" placeholder="Was soll geändert oder erstellt werden? Zum Beispiel: Erstelle eine Startseite für ein Café in Bonn mit Bereichen Über uns, Karte und Kontakt. Kontaktdaten als Platzhalter."<?= $darfKi ? '' : ' disabled' ?> required minlength="3"></textarea>
+        <div class="ki-zeile">
+          <?php foreach ($stufen as $s): ?>
+            <label class="zeile"><input type="radio" name="stufe" value="<?= esc($s, 'attr') ?>"<?= $s === $stufen[0] ? ' checked' : '' ?><?= $darfKi ? '' : ' disabled' ?>> <?= $s === 'gruendlich' ? 'Gründlich (langsamer, teurer, sorgfältiger)' : 'Standard' ?></label>
+          <?php endforeach; ?>
+          <span class="mut limit">Heute: <?= esc(\App\Libraries\Ki\Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(\App\Libraries\Ki\Kosten::euro((float) $limit['limit'])) : ' (kein Limit)' ?></span>
+          <button class="knopf primaer" type="submit"<?= $darfKi ? '' : ' disabled' ?>>Lauf starten</button>
+        </div>
+        <?php if (! in_array('ki', $rechte, true)): ?><p class="mut">Für KI-Läufe fehlt dieser Sitzung das Recht.</p>
+        <?php elseif (! $haelt): ?><p class="mut">Du musst die Bearbeitung halten, um einen Lauf zu starten.</p>
+        <?php elseif ($limit['erschoepft']): ?><p class="mut">Tageslimit erschöpft; Rücksetzung um Mitternacht.</p><?php endif; ?>
+      </form>
+    <?php endif; ?>
+  </section>
+
+  <?php if ($laeufe !== []): ?>
+  <section>
+    <h3>Letzte Läufe</h3>
+    <table>
+      <thead><tr><th>Zeit</th><th>Wer</th><th>Auftrag</th><th>Stufe</th><th class="zahl">Token ein / aus</th><th class="zahl">Kosten</th><th>Ergebnis</th></tr></thead>
+      <tbody>
+      <?php foreach ($laeufe as $l): ?>
+        <tr>
+          <td class="nowrap"><a href="/ki?lauf=<?= esc($l['id'], 'attr') ?>"><?= esc($fmt((string) $l['created_at'])) ?></a></td>
+          <td><?= esc($l['akteur_name']) ?></td>
+          <td class="kurz"><?= esc(mb_substr($l['prompt'], 0, 90)) ?><?= mb_strlen($l['prompt']) > 90 ? '…' : '' ?></td>
+          <td><?= esc($l['stufe']) ?></td>
+          <td class="zahl"><?= number_format((int) $l['token_ein']) ?> / <?= number_format((int) $l['token_aus']) ?></td>
+          <td class="zahl"><?= esc(\App\Libraries\Ki\Kosten::euro((float) $l['kosten_vk_cent'])) ?></td>
+          <td><span class="status <?= esc($l['status'], 'attr') ?>"><?= esc($l['status']) ?></span></td>
+        </tr>
+      <?php endforeach; ?>
+      </tbody>
+    </table>
+  </section>
+  <?php endif; ?>
+</main>
+<script>
+(() => {
+  const el = document.getElementById('lauf'); if (!el) return;
+  const id = el.dataset.id, $ = s => document.getElementById(s), f = n => Number(n).toLocaleString('de-DE');
+  const tick = async () => {
+    try {
+      const r = await fetch('/ki/status/' + encodeURIComponent(id), {cache: 'no-store'}); if (!r.ok) throw 0; const d = await r.json();
+      $('l-aktion').textContent = d.letzte_aktion || d.status; $('l-schritte').textContent = f(d.schritte); $('l-werkzeuge').textContent = f(d.werkzeuge);
+      $('l-ein').textContent = f(d.token_ein); $('l-aus').textContent = f(d.token_aus); $('l-kosten').textContent = d.kosten_vk; $('l-dauer').textContent = d.dauer_s ? ' · ' + d.dauer_s + ' s' : '';
+      $('l-dateien').textContent = d.dateien && d.dateien.length ? 'Geändert: ' + d.dateien.join(', ') : '';
+      if (d.ergebnis !== null) { location.href = '/ki?lauf=' + encodeURIComponent(id); return; }
+    } catch (e) {}
+    setTimeout(tick, 5000);
+  };
+  tick();
+})();
+</script>
+</body>
+</html>

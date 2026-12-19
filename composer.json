@@ -11,7 +11,9 @@
     },
     "require": {
         "php": "^8.2",
-        "codeigniter4/framework": "^4.7"
+        "anthropic-ai/sdk": "^1.23",
+        "codeigniter4/framework": "^4.7",
+        "guzzlehttp/guzzle": "^8.8"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9",
