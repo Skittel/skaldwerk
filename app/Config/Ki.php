@@ -52,6 +52,9 @@ class Ki extends BaseConfig
      */
     public array $internet = ['an' => true, 'maxSuchen' => 15, 'maxAbrufe' => 15];
 
+    /** Größte Mediendatei, die medium_herunterladen übernimmt (Bytes) */
+    public int $maxMediumBytes = 30 * 1024 * 1024;
+
     /** Websuche kostet extra (USD je 1.000 Suchen); der Seitenabruf nur die Token. Stand 20.12.2026. */
     public float $suchePreisUsdJe1000 = 10.0;
 

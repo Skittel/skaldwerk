@@ -22,6 +22,9 @@ final class Werkzeuge
     private $kostenMelden;
     public string $bildStufe = 'standard';
 
+    /** Herkunft heruntergeladener Medien: Pfad → URL (für das Protokoll) */
+    public array $quellen = [];
+
     public function __construct(private Arbeitsstand $arbeit, private array $webseite = [], ?callable $kostenMelden = null)
     {
         $this->dateien = new Dateien($arbeit);
@@ -45,6 +48,7 @@ final class Werkzeuge
             ['name' => 'datei_loeschen', 'description' => 'Löscht eine Datei oder einen Ordner samt Inhalt.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
             ['name' => 'bild_erzeugen', 'description' => 'Erzeugt ein Foto oder eine Grafik mit einem Bildmodell und speichert es als WebP unter bilder/<dateiname>.webp. Der Prompt beschreibt Motiv, Stil, Licht und Stimmung auf Englisch oder Deutsch; kein Text im Bild verlangen. Kostet etwa 1–2 Cent je Bild.', 'inputSchema' => ['type' => 'object', 'properties' => ['prompt' => ['type' => 'string'], 'format' => ['type' => 'string', 'enum' => ['quer', 'hoch', 'quadrat', 'banner'], 'description' => 'quer 16:9 (1280×720), hoch 3:4 (768×1024), quadrat (1024×1024), banner 3:1 (1536×512)'], 'dateiname' => ['type' => 'string', 'description' => 'Name ohne Endung, z. B. "titelbild-cafe"']], 'required' => ['prompt', 'format', 'dateiname']]],
             ['name' => 'bild_bearbeiten', 'description' => 'Verändert ein vorhandenes Bild nach einer Anweisung (z. B. "Himmel blauer", "Person entfernen"). Ergebnis ersetzt das Bild als WebP.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'anweisung' => ['type' => 'string']], 'required' => ['pfad', 'anweisung']]],
+            ['name' => 'medium_herunterladen', 'description' => 'Lädt ein öffentlich erreichbares Bild, Video, Audio, PDF oder eine Schriftdatei von einer http(s)-Adresse in die Webseite – etwa von der bisherigen Webseite des Kunden. Keine HTML-Seiten (dafür web_fetch). Ob ein Medium verwendet werden darf, entscheidet die Person, die den Auftrag gibt.', 'inputSchema' => ['type' => 'object', 'properties' => ['url' => ['type' => 'string', 'description' => 'Vollständige Adresse der Datei'], 'pfad' => ['type' => 'string', 'description' => 'Zielpfad in der Webseite, z. B. bilder/logo.png; fehlt die Endung, wird sie aus dem Dateityp ergänzt']], 'required' => ['url', 'pfad']]],
             ['name' => 'bild_ansehen', 'description' => 'Zeigt dir ein Bild der Webseite, damit du es beschreiben (Alt-Text) oder prüfen kannst.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
         ];
     }
@@ -179,6 +183,32 @@ final class Werkzeuge
                     $this->geaendert[$ziel] = true;
 
                     return [$ziel . ' bearbeitet' . ($ziel !== $pfad ? ' (vorher ' . $pfad . ', Verweise im HTML anpassen)' : '') . '.', false];
+
+                case 'medium_herunterladen':
+                    $url  = (string) ($input['url'] ?? '');
+                    $pfad = $this->pfad($input['pfad'] ?? '');
+                    $erg  = Abruf::holen($url, (int) config('Ki')->maxMediumBytes);
+                    if (Dateien::endung($pfad) === '' && $erg['endung'] !== '') {
+                        $pfad .= '.' . $erg['endung'];
+                    }
+                    if (! Dateien::erlaubt($pfad) || Dateien::istTextEndung($pfad) && Dateien::endung($pfad) !== 'svg') {
+                        return ['FEHLER: ' . $pfad . ' ist kein Medienpfad; Bilder, Video, Audio, PDF oder Schriften mit passender Endung angeben.', true];
+                    }
+                    $this->dateien->schreiben($pfad, $erg['bytes']);
+                    $this->geaendert[$pfad] = true;
+                    $this->quellen[$pfad]   = $erg['url'];
+                    $masse = '';
+                    if (Dateien::istBild($pfad) && Dateien::endung($pfad) !== 'svg') {
+                        try {
+                            $im = new \Imagick($this->dateien->voll($pfad));
+                            $masse = ', ' . $im->getImageWidth() . '×' . $im->getImageHeight() . ' px';
+                            $im->clear();
+                        } catch (\Throwable) {
+                            $masse = '';
+                        }
+                    }
+
+                    return [$pfad . ' gespeichert (' . $erg['typ'] . ', ' . Dateien::groesse(strlen($erg['bytes'])) . $masse . ') aus ' . $erg['url'] . '. Quelle wird im Protokoll des Laufs vermerkt.', false];
 
                 case 'bild_ansehen':
                     $pfad = $this->pfad($input['pfad'] ?? '');

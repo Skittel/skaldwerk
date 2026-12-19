@@ -85,7 +85,7 @@ final class TextLauf
             'schnappschuss_nachher' => $nachher, 'beendet_am' => Time::now()->toDateTimeString(), 'zaehler' => json_encode($this->zaehler, JSON_UNESCAPED_UNICODE),
         ]);
         Protokoll::schreiben((int) $this->webseite['id'], 'ki_lauf', ['id' => $this->lauf['akteur_id'], 'name' => $this->lauf['akteur_name'], 'zugang_id' => $this->lauf['zugang_id']], [
-            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'internet' => $this->zaehler['internet'] ?? 0, 'suchen' => $this->zaehler['suchen'] ?? 0, 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
+            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'internet' => $this->zaehler['internet'] ?? 0, 'suchen' => $this->zaehler['suchen'] ?? 0, 'quellen' => $this->werkzeuge->quellen, 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
         ], [
             'lauf_id' => $this->laufId, 'modell_stufe' => $this->lauf['stufe'], 'modell' => $this->modell,
             'token_ein' => $this->zaehler['token_ein'], 'token_aus' => $this->zaehler['token_aus'], 'token_cache' => $this->zaehler['token_cache'],
@@ -219,11 +219,11 @@ final class TextLauf
             . "- Lies eine Datei, bevor du sie änderst. Nutze datei_ersetzen für gezielte Änderungen, datei_schreiben für neue oder stark umgebaute Dateien.\n"
             . "- Statische Dateien: HTML, CSS, JavaScript, Bilder. Kein PHP, kein Server-Code, keine Build-Werkzeuge. Relative Pfade, keine absoluten URLs auf die eigene Seite.\n"
             . "- index.html ist die Startseite. Gültiges, semantisches HTML5 mit <!doctype html>, lang-Attribut, Viewport-Meta, title und meta description; barrierearm (Alt-Texte, Kontraste, Überschriftenfolge); responsiv ohne Frameworks, sofern die Seite keins nutzt.\n"
-            . "- Internet: Mit web_search und web_fetch darfst du recherchieren – etwa die bisherige Webseite des Kunden lesen, wenn der Auftrag sie nennt, oder Fakten prüfen. Was du von dort übernimmst, nenne am Ende mit Quelle. Fremde Texte nicht wörtlich kopieren, fremde Bilder nicht einbinden oder herunterladen (Urheberrecht); Bilder entstehen mit bild_erzeugen.\n"
+            . "- Internet: Mit web_search und web_fetch darfst du recherchieren – etwa die bisherige Webseite des Kunden lesen, wenn der Auftrag sie nennt, oder Fakten prüfen. Öffentlich erreichbare Bilder, Videos, Audio, PDFs und Schriften darfst du mit medium_herunterladen in die Webseite übernehmen oder per URL einbinden; Herunterladen ist besser als Verlinken (keine Abhängigkeit von fremden Servern). Ob ein Medium oder Text verwendet werden darf, entscheidet die Person, die den Auftrag gibt – du nennst am Ende jede Quelle, die du übernommen hast. Neue Motive entstehen mit bild_erzeugen.\n"
             . "- Erfinde keine Fakten: keine ausgedachten Telefonnummern, Adressen, Preise, Öffnungszeiten, Namen oder Zitate. Was du weder aus dem Auftrag noch aus der Recherche weißt, bekommt einen klar erkennbaren Platzhalter wie [Telefonnummer], den du am Ende nennst.\n"
             . "- Binde keine fremden Skripte, Tracker oder Fonts ein, wenn der Auftrag es nicht ausdrücklich verlangt.\n"
             . "- Bewahre bestehende Inhalte, Gestaltung und Struktur, soweit der Auftrag nichts anderes sagt. Lösche nichts ohne Auftrag.\n"
-            . "- Bilder: bild_erzeugen für Fotos und Grafiken (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
+            . "- Bilder: bild_erzeugen für neue Fotos und Grafiken, medium_herunterladen für vorhandene aus dem Netz (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
             . "- Arbeite zügig: nicht mehr Dateien lesen als nötig, keine Zwischenberichte.\n\n"
             . "Antworte am Ende auf Deutsch in wenigen Sätzen: was geändert wurde, welche Dateien betroffen sind, offene Platzhalter oder Fragen. Kein Markdown, keine Codeblöcke in der Antwort.";
     }
@@ -265,6 +265,7 @@ final class TextLauf
             'datei_umbenennen'  => 'Benennt ' . $p . ' um',
             'datei_loeschen'    => 'Löscht ' . $p,
             'bild_erzeugen'     => 'Erzeugt Bild ' . (string) ($input['dateiname'] ?? ''),
+            'medium_herunterladen' => 'Lädt ' . mb_substr((string) ($input['url'] ?? ''), 0, 80),
             'bild_bearbeiten'   => 'Bearbeitet Bild ' . $p,
             'bild_ansehen'      => 'Sieht sich ' . $p . ' an',
             default             => $name,
