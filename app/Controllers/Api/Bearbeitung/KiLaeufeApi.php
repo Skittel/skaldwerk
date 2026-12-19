@@ -131,7 +131,7 @@ class KiLaeufeApi extends BearbeitungController
             'lauf_id' => $z['id'], 'art' => $z['art'], 'status' => $z['status'], 'stufe' => $z['stufe'], 'modell' => $z['modell'],
             'zaehler' => ['schritte' => (int) ($zaehler['schritte'] ?? 0), 'werkzeugaufrufe' => (int) ($zaehler['werkzeuge'] ?? 0), 'dateien_geaendert' => count($zaehler['dateien'] ?? []), 'sekunden' => $start === null ? 0 : max(0, $ende->getTimestamp() - $start->getTimestamp()), 'letzte_aktion' => $zaehler['letzte_aktion'] ?? null],
             'quellen' => (array) ($zaehler['quellen'] ?? []),
-            'hinweis' => ($zaehler['quellen'] ?? []) !== [] ? 'Externe Medien übernommen – selbst prüfen, ob alle Rechte und Gesetze (Urheberrecht, Persönlichkeitsrechte, Lizenzen) eingehalten sind.' : null,
+            'hinweis' => ($zaehler['quellen'] ?? []) !== [] ? 'Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.' : null,
             'ergebnis' => $fertig ? $z['ergebnis'] : null, 'dateien' => $fertig ? (array) json_decode((string) ($z['dateien'] ?? '[]'), true) : ($zaehler['dateien'] ?? []),
             'token_ein' => (int) $z['token_ein'], 'token_aus' => (int) $z['token_aus'], 'kosten_vk_cent' => (float) $z['kosten_vk_cent'],
             'schnappschuss_vorher' => $z['schnappschuss_vorher'] === null ? null : (int) $z['schnappschuss_vorher'], 'schnappschuss_nachher' => $z['schnappschuss_nachher'] === null ? null : (int) $z['schnappschuss_nachher'],
