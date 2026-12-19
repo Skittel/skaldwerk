@@ -78,6 +78,26 @@ class DateiAktionen extends EditorBasis
         return $this->zurueck($von . ' → ' . $nach . '.' . $hinweis, 'ok', is_file($this->dateien->voll($nach)) ? $nach : null);
     }
 
+    /** Datei löschen (Stefan, 20.12.2026: nachträglich umbenennen, verschieben, löschen) */
+    public function loeschen(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $pfad = $this->pfad('pfad');
+        if ($pfad === null || $pfad === '' || ! $this->dateien->existiert($pfad)) {
+            return $this->zurueck('Datei nicht gefunden.', 'fehler');
+        }
+        try {
+            $n = $this->dateien->loeschen($pfad);
+        } catch (\Throwable $e) {
+            return $this->zurueck('Löschen fehlgeschlagen: ' . $e->getMessage(), 'fehler', $pfad);
+        }
+        $this->festhalten('datei_geloescht', $pfad . ' gelöscht', ['pfad' => $pfad, 'anzahl' => $n]);
+
+        return $this->zurueck($pfad . ' gelöscht' . ($n > 1 ? ' (' . $n . ' Dateien)' : '') . '. Der vorige Stand bleibt im Verlauf; Verweise im HTML/CSS bitte anpassen.', 'ok');
+    }
+
     /** Ganzen Arbeitsstand als ZIP herunterladen – zum Bearbeiten außerhalb */
     public function herunterladen(): ResponseInterface
     {

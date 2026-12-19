@@ -34,6 +34,7 @@ switch ($weiche->art) {
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
             $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');
             $r->post('datei/umbenennen', 'Editor\DateiAktionen::umbenennen'); // Umbenennen/Verschieben ohne Texteditor (Stefan, 20.12.2026)
+            $r->post('datei/loeschen', 'Editor\DateiAktionen::loeschen');
             // Kein Texteditor mehr (Stefan, 19.12.2026): ändern per KI oder ganz herunterladen, extern bearbeiten, als ZIP zurück
             $r->get('arbeitsstand.zip', 'Editor\DateiAktionen::herunterladen');
             $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');

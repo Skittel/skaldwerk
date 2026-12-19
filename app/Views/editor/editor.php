@@ -43,7 +43,10 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
         <div class="aktionen">
           <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1">Herunterladen</a>
-          <?php if ($schreiben): ?><button type="button" class="knopf klein" data-dialog="umbenennen" title="Umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button><?php endif; ?>
+          <?php if ($schreiben): ?>
+            <button type="button" class="knopf klein" data-dialog="umbenennen" title="Umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button>
+            <form method="post" action="/datei/loeschen" class="inline" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Der vorige Stand bleibt im Verlauf.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
+          <?php endif; ?>
         </div>
       </div>
       <?php if ($art === 'text'): ?>

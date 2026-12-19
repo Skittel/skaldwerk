@@ -8,7 +8,7 @@ stellt Sitzungen aus und holt fertige Stände ab. Skaldwerk ruft die Verwaltung 
 
 ## Was Skaldwerk kann
 
-- **Editor** ohne Texteditor: Dateien ansehen, hochladen, umbenennen/verschieben, ganzen Arbeitsstand als ZIP herunterladen und ersetzen; Änderungen am Inhalt macht die KI. Die Vorschau lädt sich bei jeder Änderung am Arbeitsstand von selbst neu
+- **Editor** ohne Texteditor: Dateien ansehen, hochladen, umbenennen/verschieben, löschen, ganzen Arbeitsstand als ZIP herunterladen und ersetzen; Änderungen am Inhalt macht die KI. Die Vorschau lädt sich bei jeder Änderung am Arbeitsstand von selbst neu
 - **KI-Prompts** auf den Arbeitsstand: das Modell liest und ändert Dateien gezielt über Werkzeuge
 - **Bilder und Grafiken** erzeugen und bearbeiten (mit Maske), Stilprofil je Webseite
 - **Arbeitsvorschau** mit Auto-Aktualisierung und **Kundenvorschau**-Links mit Tagesfrist
