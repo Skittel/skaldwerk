@@ -12,7 +12,7 @@ use App\Libraries\Sperre;
 use App\Models\SitzungModel;
 use CodeIgniter\HTTP\ResponseInterface;
 
-/** Editor-Oberfläche: Dateibaum, Datei bearbeiten, Verlauf. */
+/** Editor-Oberfläche: Dateibaum, Datei ansehen, Verlauf. */
 class Editor extends EditorBasis
 {
     public function index(): string

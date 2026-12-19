@@ -47,7 +47,7 @@ form.inline{display:inline}
 .code{flex:1;display:flex;background:var(--code);color:var(--codeink);min-height:0}
 .zeilen{padding:.8rem .5rem .8rem .8rem;text-align:right;color:#6f685c;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
 .code textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:inherit;padding:.8rem .8rem .8rem .3rem;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
-.code textarea[readonly]{color:#b9b1a3}
+.code textarea[readonly]{color:inherit;cursor:default}
 .bild{flex:1;display:grid;place-items:center;padding:2rem;background:repeating-conic-gradient(#e9e5dc 0 25%,#f6f4ef 0 50%) 0 0/24px 24px}
 .bild img{max-width:100%;max-height:70vh;box-shadow:0 2px 12px rgba(0,0,0,.15);background:#fff}
 .leer{flex:1;display:grid;place-items:center;text-align:center;padding:2rem}
@@ -118,3 +118,10 @@ td.kurz{max-width:28rem}
 /* Zugänge */
 .token .token-wert{display:block;margin:.5rem 0;padding:.6rem .8rem;font-size:1rem;background:#fff;border:1px dashed var(--line);word-break:break-all;user-select:all}
 .ki-zeile label.zeile input{margin-right:.2rem}
+
+/* Verbrauch (19.12.2026) */
+.monate{display:grid;grid-template-columns:repeat(auto-fit,minmax(18rem,1fr));gap:1.5rem;margin-top:1rem}
+.monat{background:#fff;border:1px solid var(--line);border-radius:.6rem;padding:1rem 1.25rem}
+.monat h3{margin:0;font-size:1rem;font-weight:600}
+.monat .gross{font-size:2rem;font-weight:600;margin:.2rem 0 .1rem;font-variant-numeric:tabular-nums}
+.monat table{margin-top:.75rem}

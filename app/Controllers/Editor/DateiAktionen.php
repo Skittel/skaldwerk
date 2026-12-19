@@ -9,105 +9,9 @@ use App\Libraries\Dateien;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
 
-/** Schreibende Dateiaktionen des Editors; jede legt einen Schnappschuss an. */
+/** Dateiaktionen des Editors: hochladen, herunterladen, Arbeitsstand aus ZIP ersetzen, zurücksetzen – jede Änderung legt einen Schnappschuss an. Einen Texteditor gibt es nicht (19.12.2026). */
 class DateiAktionen extends EditorBasis
 {
-    public function speichern(): ResponseInterface
-    {
-        if ($r = $this->schreibenErlaubt()) {
-            return $r;
-        }
-        $pfad = $this->pfad('pfad');
-        if ($pfad === null || $pfad === '') {
-            return $this->zurueck('Ungültiger Pfad.', 'fehler');
-        }
-        $inhalt = (string) $this->request->getPost('inhalt');
-        $inhalt = str_replace("\r\n", "\n", $inhalt);
-        if (strlen($inhalt) > Dateien::MAX_TEXT_BYTES) {
-            return $this->zurueck('Datei zu groß für den Texteditor (2 MB).', 'fehler', $pfad);
-        }
-        try {
-            $alt = is_file($this->dateien->voll($pfad)) ? $this->dateien->lesen($pfad) : null;
-            if ($alt === $inhalt) {
-                return $this->zurueck('Keine Änderung.', 'ok', $pfad);
-            }
-            $this->dateien->schreiben($pfad, $inhalt);
-        } catch (RuntimeException $e) {
-            return $this->zurueck($e->getMessage(), 'fehler', $pfad);
-        }
-        $this->festhalten('bearbeitet', $pfad . ' gespeichert', ['pfad' => $pfad, 'bytes' => strlen($inhalt)]);
-
-        return $this->zurueck($pfad . ' gespeichert.', 'ok', $pfad);
-    }
-
-    public function anlegen(): ResponseInterface
-    {
-        if ($r = $this->schreibenErlaubt()) {
-            return $r;
-        }
-        $pfad = $this->pfad('pfad');
-        $typ  = (string) $this->request->getPost('typ') === 'ordner' ? 'ordner' : 'datei';
-        if ($pfad === null || $pfad === '') {
-            return $this->zurueck('Ungültiger Name. Erlaubt sind Buchstaben, Ziffern, Punkt, Minus, Unterstrich.', 'fehler');
-        }
-        if ($this->dateien->existiert($pfad)) {
-            return $this->zurueck($pfad . ' gibt es schon.', 'fehler', $pfad);
-        }
-        try {
-            if ($typ === 'ordner') {
-                $this->dateien->ordnerAnlegen($pfad);
-            } else {
-                $this->dateien->schreiben($pfad, Dateien::endung($pfad) === 'html' ? "<!doctype html>\n<html lang=\"" . esc($this->webseite['sprache'] ?: 'de', 'attr') . "\">\n<head>\n<meta charset=\"utf-8\">\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n<title></title>\n</head>\n<body>\n\n</body>\n</html>\n" : '');
-            }
-        } catch (RuntimeException $e) {
-            return $this->zurueck($e->getMessage(), 'fehler');
-        }
-        if ($typ === 'datei') {
-            $this->festhalten('angelegt', $pfad . ' angelegt', ['pfad' => $pfad]);
-        }
-
-        return $this->zurueck($pfad . ' angelegt.', 'ok', $typ === 'datei' ? $pfad : null);
-    }
-
-    public function umbenennen(): ResponseInterface
-    {
-        if ($r = $this->schreibenErlaubt()) {
-            return $r;
-        }
-        $von  = $this->pfad('von');
-        $nach = $this->pfad('nach');
-        if ($von === null || $von === '' || $nach === null || $nach === '') {
-            return $this->zurueck('Ungültiger Pfad.', 'fehler');
-        }
-        try {
-            $this->dateien->umbenennen($von, $nach);
-        } catch (RuntimeException $e) {
-            return $this->zurueck($e->getMessage(), 'fehler', $von);
-        }
-        $this->festhalten('umbenannt', $von . ' → ' . $nach, ['pfad' => $von, 'nach' => $nach]);
-
-        return $this->zurueck('Umbenannt in ' . $nach . '.', 'ok', is_file($this->dateien->voll($nach)) ? $nach : null);
-    }
-
-    public function loeschen(): ResponseInterface
-    {
-        if ($r = $this->schreibenErlaubt()) {
-            return $r;
-        }
-        $pfad = $this->pfad('pfad');
-        if ($pfad === null || $pfad === '') {
-            return $this->zurueck('Ungültiger Pfad.', 'fehler');
-        }
-        try {
-            $n = $this->dateien->loeschen($pfad);
-        } catch (RuntimeException $e) {
-            return $this->zurueck($e->getMessage(), 'fehler', $pfad);
-        }
-        $this->festhalten('geloescht', $pfad . ' gelöscht', ['pfad' => $pfad, 'anzahl' => $n]);
-
-        return $this->zurueck($pfad . ' gelöscht (im Verlauf wiederherstellbar).', 'ok');
-    }
-
     public function hochladen(): ResponseInterface
     {
         if ($r = $this->schreibenErlaubt('hochladen')) {
@@ -147,6 +51,42 @@ class DateiAktionen extends EditorBasis
         $m = count($ok) . ' Datei(en) hochgeladen.' . ($fehler !== [] ? ' Abgelehnt: ' . implode('; ', $fehler) : '');
 
         return $this->zurueck($m, $fehler === [] ? 'ok' : 'fehler', count($ok) === 1 && is_file($this->dateien->voll($ok[0])) ? $ok[0] : null);
+    }
+
+    /** Ganzen Arbeitsstand als ZIP herunterladen – zum Bearbeiten außerhalb */
+    public function herunterladen(): ResponseInterface
+    {
+        $tmp = tempnam(sys_get_temp_dir(), 'skw');
+        try {
+            $this->arbeit->zipAusArbeit($tmp);
+            $name = $this->webseite['kennung'] . '-arbeitsstand-' . date('Ymd-Hi') . '.zip';
+
+            return $this->response->setHeader('Content-Type', 'application/zip')->setHeader('Cache-Control', 'no-store')->setHeader('X-Robots-Tag', 'noindex')
+                ->setHeader('Content-Disposition', 'attachment; filename="' . $name . '"')->setBody((string) file_get_contents($tmp));
+        } finally {
+            @unlink($tmp);
+        }
+    }
+
+    /** Arbeitsstand komplett durch ein hochgeladenes ZIP ersetzen (außerhalb bearbeitet); der vorige Stand bleibt im Verlauf */
+    public function ersetzen(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('hochladen')) {
+            return $r;
+        }
+        $zip = $this->request->getFile('zip');
+        if ($zip === null || ! $zip->isValid()) {
+            return $this->zurueck('Keine ZIP-Datei erhalten' . ($zip !== null ? ': ' . $zip->getErrorString() : '.'), 'fehler');
+        }
+        $fehler = $this->arbeit->ausZipErsetzen($zip->getTempName());
+        if ($fehler !== []) {
+            return $this->zurueck('ZIP abgelehnt: ' . implode('; ', array_slice($fehler, 0, 5)), 'fehler');
+        }
+        // Kennzahlen kommen aus dem Schnappschuss – also erst festhalten, dann zählen
+        $id = $this->festhalten('hochgeladen', 'Arbeitsstand aus ZIP ersetzt', ['zip' => $zip->getClientName()]);
+        $n  = count($this->arbeit->manifest($id));
+
+        return $this->zurueck('Arbeitsstand ersetzt: ' . $n . ' Dateien. Der vorige Stand steht im Verlauf.', 'ok');
     }
 
     /** Datei roh ausliefern (Bildvorschau, Download) */

@@ -32,11 +32,11 @@ switch ($weiche->art) {
             $r->get('datei/laden', 'Editor\DateiAktionen::laden');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
-            $r->post('datei/speichern', 'Editor\DateiAktionen::speichern');
-            $r->post('datei/anlegen', 'Editor\DateiAktionen::anlegen');
-            $r->post('datei/umbenennen', 'Editor\DateiAktionen::umbenennen');
-            $r->post('datei/loeschen', 'Editor\DateiAktionen::loeschen');
             $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');
+            // Kein Texteditor mehr (Stefan, 19.12.2026): ändern per KI oder ganz herunterladen, extern bearbeiten, als ZIP zurück
+            $r->get('arbeitsstand.zip', 'Editor\DateiAktionen::herunterladen');
+            $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');
+            $r->get('verbrauch', 'Editor\Verbrauch::index');
             $r->post('verlauf/wiederherstellen', 'Editor\DateiAktionen::wiederherstellen');
             $r->get('vorschauen', 'Editor\Vorschauen::index');
             $r->post('vorschauen/anlegen', 'Editor\Vorschauen::anlegen');

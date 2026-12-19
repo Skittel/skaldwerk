@@ -1,5 +1,7 @@
 <?= view('editor/kopf', ['seite' => 'editor']) ?>
 <?php
+// Kein Texteditor (Stefan, 19.12.2026): Inhalte ändert die KI; wer mehr will, lädt alles herunter,
+// bearbeitet außerhalb und lädt das ZIP wieder hoch. „bearbeiten“ gilt noch für KI-Bildänderung und Größenvarianten.
 $schreiben = $haelt && ! $kiAktiv && in_array('bearbeiten', $rechte, true);
 $hochladen = $haelt && ! $kiAktiv && in_array('hochladen', $rechte, true);
 $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen): void {
@@ -19,11 +21,10 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
   <aside class="baum">
     <div class="baum-kopf">
       <strong>Dateien</strong>
-      <?php if ($schreiben): ?>
-        <button type="button" class="knopf klein" data-dialog="neu">Neu</button>
-      <?php endif; ?>
+      <a class="knopf klein still" href="/arbeitsstand.zip" title="Alle Dateien als ZIP herunterladen">ZIP ↓</a>
       <?php if ($hochladen): ?>
         <button type="button" class="knopf klein" data-dialog="hochladen">Hochladen</button>
+        <button type="button" class="knopf klein" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen">ZIP ↑</button>
       <?php endif; ?>
     </div>
     <nav class="baum-liste">
@@ -35,28 +36,19 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <?php if ($datei === ''): ?>
       <div class="leer">
         <h2>Wähle links eine Datei</h2>
-        <p class="mut">Oder lege mit „Neu“ eine an. Die Startseite ist <code>index.html</code>.</p>
+        <p class="mut">Inhalte ändert die <a href="/ki">KI</a>. Für Handarbeit: alles als ZIP herunterladen, außerhalb bearbeiten und als ZIP wieder hochladen.</p>
       </div>
     <?php else: ?>
       <div class="blatt-kopf">
         <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
         <div class="aktionen">
           <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1">Herunterladen</a>
-          <?php if ($schreiben): ?>
-            <button type="button" class="knopf klein still" data-dialog="umbenennen" data-pfad="<?= esc($datei, 'attr') ?>">Umbenennen</button>
-            <form class="inline" method="post" action="/datei/loeschen" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Über den Verlauf wiederherstellbar.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
-          <?php endif; ?>
-          <?php if ($art === 'text' && $schreiben): ?>
-            <button class="knopf klein primaer" type="submit" form="editorform" title="Strg+S">Speichern</button>
-          <?php endif; ?>
         </div>
       </div>
       <?php if ($art === 'text'): ?>
-        <form id="editorform" method="post" action="/datei/speichern" class="editorform">
-          <?= csrf_field() ?>
-          <input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
-          <div class="code"><div class="zeilen" aria-hidden="true"></div><textarea name="inhalt" spellcheck="false" wrap="off" data-endung="<?= esc(\App\Libraries\Dateien::endung($datei), 'attr') ?>"<?= $schreiben ? '' : ' readonly' ?>><?= esc($inhalt) ?></textarea></div>
-        </form>
+        <div class="editorform">
+          <div class="code"><div class="zeilen" aria-hidden="true"></div><textarea spellcheck="false" wrap="off" readonly aria-label="Dateiinhalt (nur lesen)"><?= esc($inhalt) ?></textarea></div>
+        </div>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
 
@@ -84,25 +76,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
   </main>
 </div>
 
-<?php if ($schreiben): ?>
-<dialog id="dialog-neu">
-  <form method="post" action="/datei/anlegen"><?= csrf_field() ?>
-    <h3>Neu anlegen</h3>
-    <label>Pfad <input name="pfad" placeholder="z. B. kontakt.html oder bilder/" required autofocus></label>
-    <label class="zeile"><input type="radio" name="typ" value="datei" checked> Datei</label>
-    <label class="zeile"><input type="radio" name="typ" value="ordner"> Ordner</label>
-    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Anlegen</button></menu>
-  </form>
-</dialog>
-<dialog id="dialog-umbenennen">
-  <form method="post" action="/datei/umbenennen"><?= csrf_field() ?>
-    <h3>Umbenennen oder verschieben</h3>
-    <input type="hidden" name="von" value="">
-    <label>Neuer Pfad <input name="nach" required></label>
-    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Umbenennen</button></menu>
-  </form>
-</dialog>
-<?php endif; ?>
 <?php if ($hochladen): ?>
 <dialog id="dialog-hochladen">
   <form method="post" action="/datei/hochladen" enctype="multipart/form-data"><?= csrf_field() ?>
@@ -111,6 +84,14 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <label>Dateien <input type="file" name="dateien[]" multiple required></label>
     <p class="mut">Gleichnamige Dateien werden ersetzt. Keine Skripte für den Server (php, cgi …).</p>
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Hochladen</button></menu>
+  </form>
+</dialog>
+<dialog id="dialog-zip">
+  <form method="post" action="/arbeitsstand/ersetzen" enctype="multipart/form-data" onsubmit="return confirm('Alle Dateien durch den Inhalt des ZIP ersetzen? Der jetzige Stand bleibt im Verlauf.')"><?= csrf_field() ?>
+    <h3>Arbeitsstand aus ZIP ersetzen</h3>
+    <label>ZIP-Datei <input type="file" name="zip" accept=".zip,application/zip" required></label>
+    <p class="mut">Ersetzt <strong>alle</strong> Dateien durch den Inhalt des ZIP – so, wie „ZIP ↓“ sie geliefert hat. Ordner im ZIP bleiben Ordner; Serverskripte werden abgelehnt.</p>
+    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Ersetzen</button></menu>
   </form>
 </dialog>
 <?php endif; ?>
