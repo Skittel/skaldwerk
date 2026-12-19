@@ -15,6 +15,7 @@ stellt Sitzungen aus und holt fertige Stände ab. Skaldwerk ruft die Verwaltung 
 - **Schnappschüsse** nach jeder Aktion (Rückgängig wie in Word), **Stände** zum Abholen durch die Verwaltung
 - **Bearbeitungs-API** mit Tagesaktivierung für KI-Agenten auf fremden Servern
 - **Ein Tageslimit je Webseite** in VK-Cent mit Faktor EK→VK, Log mit Token und Kosten je Lauf
+- **Internetrecherche** des Modells über die Server-Werkzeuge von Anthropic (Websuche, Seitenabruf) – ohne Zugriff auf diesen Server oder andere Webseiten; jeder Verlaufseintrag trägt eine Kennung `yymmdd-xxxx-xxxx`
 
 Die Schnittstelle zur Verwaltung ist in [docs/api-vertrag.md](docs/api-vertrag.md) festgelegt.
 

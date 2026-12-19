@@ -45,6 +45,16 @@ class Ki extends BaseConfig
     ];
 
     /** Grenzen je Lauf */
+    /**
+     * Internetzugriff des Modells (Stefan, 20.12.2026: „die ki soll vollständig auf das internet zugreifen
+     * dürfen“): Websuche und Seitenabruf laufen als Server-Werkzeuge bei Anthropic, nicht auf diesem
+     * Server – das Modell erreicht damit weder das System noch die Dateien anderer Webseiten.
+     */
+    public array $internet = ['an' => true, 'maxSuchen' => 15, 'maxAbrufe' => 15];
+
+    /** Websuche kostet extra (USD je 1.000 Suchen); der Seitenabruf nur die Token. Stand 20.12.2026. */
+    public float $suchePreisUsdJe1000 = 10.0;
+
     public int $maxSchritte      = 60;
     public int $maxSekunden      = 900;
     public int $maxTokensAntwort = 16000;

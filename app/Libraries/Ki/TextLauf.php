@@ -85,7 +85,7 @@ final class TextLauf
             'schnappschuss_nachher' => $nachher, 'beendet_am' => Time::now()->toDateTimeString(), 'zaehler' => json_encode($this->zaehler, JSON_UNESCAPED_UNICODE),
         ]);
         Protokoll::schreiben((int) $this->webseite['id'], 'ki_lauf', ['id' => $this->lauf['akteur_id'], 'name' => $this->lauf['akteur_name'], 'zugang_id' => $this->lauf['zugang_id']], [
-            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
+            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'internet' => $this->zaehler['internet'] ?? 0, 'suchen' => $this->zaehler['suchen'] ?? 0, 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
         ], [
             'lauf_id' => $this->laufId, 'modell_stufe' => $this->lauf['stufe'], 'modell' => $this->modell,
             'token_ein' => $this->zaehler['token_ein'], 'token_aus' => $this->zaehler['token_aus'], 'token_cache' => $this->zaehler['token_cache'],
@@ -109,6 +109,11 @@ final class TextLauf
             ],
         ]];
         $tools   = Werkzeuge::definitionen();
+        if (! empty($cfgKi->internet['an'])) {
+            // Server-Werkzeuge bei Anthropic: Suche und Seitenabruf laufen dort, nicht hier
+            $tools[] = ['type' => 'web_search_20260209', 'name' => 'web_search', 'maxUses' => (int) $cfgKi->internet['maxSuchen']];
+            $tools[] = ['type' => 'web_fetch_20260209', 'name' => 'web_fetch', 'maxUses' => (int) $cfgKi->internet['maxAbrufe']];
+        }
         $antwort = '';
         $maxTokensGetroffen = false;
 
@@ -129,7 +134,7 @@ final class TextLauf
 
             // Cache-Markierung nur auf dem letzten Block der letzten Nutzernachricht
             $letzte = count($messages) - 1;
-            if (is_array($messages[$letzte]['content'])) {
+            if ($messages[$letzte]['role'] === 'user' && is_array($messages[$letzte]['content'])) {
                 $n = count($messages[$letzte]['content']) - 1;
                 $messages[$letzte]['content'][$n]['cacheControl'] = ['type' => 'ephemeral'];
             }
@@ -144,7 +149,7 @@ final class TextLauf
                 messages: $messages,
                 requestOptions: ['timeout' => 300.0, 'maxRetries' => 2],
             );
-            if (is_array($messages[$letzte]['content'])) {
+            if ($messages[$letzte]['role'] === 'user' && is_array($messages[$letzte]['content'])) {
                 unset($messages[$letzte]['content'][$n]['cacheControl']);
             }
             $this->verbuchen($response->usage);
@@ -164,6 +169,11 @@ final class TextLauf
                     $toolResults[] = $tr;
                 } elseif ($block->type === 'text') {
                     $texte[] = $block->text;
+                } elseif ($block->type === 'server_tool_use') {
+                    // Websuche oder Seitenabruf bei Anthropic
+                    $this->zaehler['internet'] = ($this->zaehler['internet'] ?? 0) + 1;
+                    $eingabe = (array) $block->input;
+                    $this->fortschritt($block->name === 'web_fetch' ? 'Liest ' . mb_substr((string) ($eingabe['url'] ?? ''), 0, 80) : 'Sucht im Internet: ' . mb_substr((string) ($eingabe['query'] ?? ''), 0, 80));
                 }
             }
             if ($texte !== []) {
@@ -172,6 +182,12 @@ final class TextLauf
 
             if ($response->stopReason === 'refusal') {
                 return ['abgelehnt', $antwort, 'Das Modell hat den Auftrag abgelehnt' . ($response->stopDetails?->category ? ' (' . $response->stopDetails->category . ')' : '') . '.'];
+            }
+            if ($response->stopReason === 'pause_turn') {
+                // Die Server-Schleife (Suche/Abruf) hat ihre Rundenzahl erreicht; ohne neue Nutzernachricht weitermachen
+                $messages[] = ['role' => 'assistant', 'content' => $response->content];
+                $this->fortschritt('Internetrecherche geht weiter …');
+                continue;
             }
             if ($response->stopReason === 'tool_use' && $toolResults !== []) {
                 $messages[] = ['role' => 'assistant', 'content' => $response->content];
@@ -203,7 +219,8 @@ final class TextLauf
             . "- Lies eine Datei, bevor du sie änderst. Nutze datei_ersetzen für gezielte Änderungen, datei_schreiben für neue oder stark umgebaute Dateien.\n"
             . "- Statische Dateien: HTML, CSS, JavaScript, Bilder. Kein PHP, kein Server-Code, keine Build-Werkzeuge. Relative Pfade, keine absoluten URLs auf die eigene Seite.\n"
             . "- index.html ist die Startseite. Gültiges, semantisches HTML5 mit <!doctype html>, lang-Attribut, Viewport-Meta, title und meta description; barrierearm (Alt-Texte, Kontraste, Überschriftenfolge); responsiv ohne Frameworks, sofern die Seite keins nutzt.\n"
-            . "- Erfinde keine Fakten: keine ausgedachten Telefonnummern, Adressen, Preise, Öffnungszeiten, Namen oder Zitate. Fehlt etwas, setze einen klar erkennbaren Platzhalter wie [Telefonnummer] und nenne ihn am Ende.\n"
+            . "- Internet: Mit web_search und web_fetch darfst du recherchieren – etwa die bisherige Webseite des Kunden lesen, wenn der Auftrag sie nennt, oder Fakten prüfen. Was du von dort übernimmst, nenne am Ende mit Quelle. Fremde Texte nicht wörtlich kopieren, fremde Bilder nicht einbinden oder herunterladen (Urheberrecht); Bilder entstehen mit bild_erzeugen.\n"
+            . "- Erfinde keine Fakten: keine ausgedachten Telefonnummern, Adressen, Preise, Öffnungszeiten, Namen oder Zitate. Was du weder aus dem Auftrag noch aus der Recherche weißt, bekommt einen klar erkennbaren Platzhalter wie [Telefonnummer], den du am Ende nennst.\n"
             . "- Binde keine fremden Skripte, Tracker oder Fonts ein, wenn der Auftrag es nicht ausdrücklich verlangt.\n"
             . "- Bewahre bestehende Inhalte, Gestaltung und Struktur, soweit der Auftrag nichts anderes sagt. Lösche nichts ohne Auftrag.\n"
             . "- Bilder: bild_erzeugen für Fotos und Grafiken (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
@@ -217,7 +234,9 @@ final class TextLauf
         $aus = $u->outputTokens;
         $cl  = (int) ($u->cacheReadInputTokens ?? 0);
         $cs  = (int) ($u->cacheCreationInputTokens ?? 0);
-        $ek  = Kosten::ekCent($this->modell, $ein, $aus, $cl, $cs);
+        $su  = (int) ($u->serverToolUse?->webSearchRequests ?? 0);
+        $ek  = Kosten::ekCent($this->modell, $ein, $aus, $cl, $cs, $su);
+        $this->zaehler['suchen'] = ($this->zaehler['suchen'] ?? 0) + $su;
         $this->zaehler['token_ein'] += $ein;
         $this->zaehler['token_aus'] += $aus;
         $this->zaehler['token_cache'] += $cl;

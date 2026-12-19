@@ -50,6 +50,25 @@ final class Arbeitsstand
      *
      * @param array{typ: string, id: string, name: string} $akteur
      */
+    /**
+     * Kennung eines Verlaufseintrags: yymmdd-xxxx-xxxx (Stefan, 20.12.2026). Zufallsteil ohne
+     * verwechselbare Zeichen (0/o, 1/l/i), damit sie sich am Telefon durchsagen lässt.
+     */
+    public static function kennungNeu(Time $zeit): string
+    {
+        $zeichen = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $teil    = static function () use ($zeichen): string {
+            $s = '';
+            for ($i = 0; $i < 4; $i++) {
+                $s .= $zeichen[random_int(0, strlen($zeichen) - 1)];
+            }
+
+            return $s;
+        };
+
+        return $zeit->format('ymd') . '-' . $teil() . '-' . $teil();
+    }
+
     public function schnappschuss(array $akteur, string $aktion, ?string $bemerkung = null): int
     {
         $db       = db_connect();
@@ -77,9 +96,14 @@ final class Arbeitsstand
             }
         }
         ksort($manifest);
+        $jetzt = Time::now();
+        do {
+            $kennung = self::kennungNeu($jetzt);
+        } while ($db->table('schnappschuesse')->where('kennung', $kennung)->countAllResults() > 0);
         $db->table('schnappschuesse')->insert([
+            'kennung'     => $kennung,
             'webseite_id' => (int) $this->webseite['id'],
-            'zeit'        => Time::now()->toDateTimeString(),
+            'zeit'        => $jetzt->toDateTimeString(),
             'akteur_typ'  => $akteur['typ'],
             'akteur_id'   => $akteur['id'],
             'akteur_name' => $akteur['name'],

@@ -38,7 +38,7 @@ Antworten sind JSON (außer Dateiinhalte). Fehler: `{"fehler":{"code":"…","mel
 Nicht erlaubt sind Serverskripte (php, cgi, sh …): 422. Jede Änderung legt automatisch einen Schnappschuss an.
 
 ## Verlauf
-- `GET /schnappschuesse` – Verlauf mit `geaendert` (neu/geaendert/geloescht je Schnappschuss).
+- `GET /schnappschuesse` – Verlauf (jeder Eintrag mit `kennung` yymmdd-xxxx-xxxx) mit `geaendert` (neu/geaendert/geloescht je Schnappschuss).
 - `POST /schnappschuesse` `{"bemerkung":"vor dem Umbau"}` – Schnappschuss von Hand, z. B. vor einer größeren Änderung.
 - `POST /schnappschuesse/{id}/zurueck` – Arbeitsstand auf diesen Schnappschuss zurücksetzen (legt vorher selbst einen an).
 

@@ -16,7 +16,7 @@ class SchnappschuesseApi extends BearbeitungController
 {
     public function liste(): ResponseInterface
     {
-        $zeilen = db_connect()->table('schnappschuesse')->select('id, zeit, akteur_typ, akteur_name, aktion, bemerkung, dateien, bytes, manifest')->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(101)->get()->getResultArray();
+        $zeilen = db_connect()->table('schnappschuesse')->select('id, kennung, zeit, akteur_typ, akteur_name, aktion, bemerkung, dateien, bytes, manifest')->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(101)->get()->getResultArray();
         $aus = [];
         for ($i = 0; $i < min(100, count($zeilen)); $i++) {
             $vorher = isset($zeilen[$i + 1]) ? (array) json_decode((string) $zeilen[$i + 1]['manifest'], true) : [];

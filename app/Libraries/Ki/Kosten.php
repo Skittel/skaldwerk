@@ -10,11 +10,12 @@ use CodeIgniter\I18n\Time;
 final class Kosten
 {
     /** EK in Cent (Dezimal) für einen API-Aufruf */
-    public static function ekCent(string $modell, int $ein, int $aus, int $cacheLesen, int $cacheSchreiben): float
+    public static function ekCent(string $modell, int $ein, int $aus, int $cacheLesen, int $cacheSchreiben, int $suchen = 0): float
     {
         $cfg = config('Ki');
         $p   = $cfg->preise[$modell] ?? $cfg->preise[$cfg->anthropic['modellGruendlich']];
-        $usd = ($ein * $p['ein'] + $aus * $p['aus'] + $cacheLesen * $p['cache_lesen'] + $cacheSchreiben * $p['cache_schreiben']) / 1_000_000;
+        $usd = ($ein * $p['ein'] + $aus * $p['aus'] + $cacheLesen * $p['cache_lesen'] + $cacheSchreiben * $p['cache_schreiben']) / 1_000_000
+            + $suchen * $cfg->suchePreisUsdJe1000 / 1000;
 
         return round($usd * (float) $cfg->kurs['usd'] * 100, 4);
     }

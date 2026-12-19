@@ -136,6 +136,7 @@ Skaldwerk kennt nur Schnappschüsse (Rückgängig) und **Stände**: ein Stand is
 ```
 {
   "nummer":      12,
+  "schnappschuss_kennung": "261220-k7mq-x3hd",
   "erstellt_am": "2026-12-19T14:07:31+01:00",
   "dateien":     38,
   "bytes":       1843211,

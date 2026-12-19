@@ -49,6 +49,7 @@ class Staende extends ApiController
         $db->transStart();
         $nummer = (int) $db->table('staende')->selectMax('nummer')->where('webseite_id', $w['id'])->get()->getRow()->nummer + 1;
         $schnappschussId = $arbeit->schnappschuss($akteur, 'stand', 'Stand ' . $nummer . ($bemerkung !== null ? ': ' . $bemerkung : ''));
+        $schnappschussKennung = (string) ($db->table('schnappschuesse')->select('kennung')->where('id', $schnappschussId)->get()->getRow()->kennung ?? '');
         $paket = $arbeit->zipAusSchnappschuss($schnappschussId, $arbeit->paketPfad($nummer));
         $manifest = $arbeit->manifest($schnappschussId);
         $warnungen = $arbeit->warnungen($manifest);
@@ -66,7 +67,7 @@ class Staende extends ApiController
         ], ['schnappschuss_nachher' => $schnappschussId]);
 
         return $this->response->setStatusCode(201)->setJSON($this->ausgabe($w, [
-            'nummer' => $nummer, 'erstellt_am' => $jetzt->toDateTimeString(), 'dateien' => $paket['dateien'], 'paket_bytes' => $paket['bytes'], 'paket_sha256' => $paket['sha256'],
+            'nummer' => $nummer, 'schnappschuss_kennung' => $schnappschussKennung, 'erstellt_am' => $jetzt->toDateTimeString(), 'dateien' => $paket['dateien'], 'paket_bytes' => $paket['bytes'], 'paket_sha256' => $paket['sha256'],
             'warnungen' => json_encode($warnungen), 'gueltig_bis' => $gueltigBis->toDateTimeString(), 'benutzer_id' => $benutzerId ?: null, 'benutzer_name' => $benutzerName ?: null, 'bemerkung' => $bemerkung,
         ]));
     }
