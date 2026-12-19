@@ -87,6 +87,7 @@ switch ($weiche->art) {
         $routes->get('/', 'Start::index');
         $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1', 'filter' => 'verwaltungsApi'], static function (RouteCollection $r): void {
             $r->get('ping', 'Ping::index');
+            $r->get('status', 'Status::index');
             $r->get('webseiten', 'Webseiten::liste');
             $r->post('webseiten', 'Webseiten::anlegen');
             $r->get('webseiten/(:segment)', 'Webseiten::lesen/$1');

@@ -171,6 +171,7 @@ EK rechnet Skaldwerk aus einer hinterlegten Preistabelle je Modell (Token-Preise
 |  |  |
 |----|----|
 | `GET /ping` | Prüft IP-Filter und Signatur in einem Schritt. Antwort: `verwaltung` (Name zur Kid), `zeit` (Serverzeit), `version` (Skaldwerk-Version), `abweichung_s` (Uhrenabstand). |
+| `GET /status` | Zustand des Servers für die Serverübersicht der Verwaltung (20.12.2026): `gesund` (bool) und `stoerungen` (Liste), `version` {skaldwerk, commit, php, datenbank}, `system` (CPU, Last 1/5/15, RAM, Speicher, Laufzeit, Adressen, Software – Felder wie `tools/systemwerte.sh`), `dienste` {ki_worker, aufraeumen_timer, apache2, mysql, aufraeumen_naechster, aufraeumen_letzter}, `zertifikate` [{host, gueltig_bis, tage}], `zahlen.gesamt` und `zahlen.eigene` (Webseiten, in Löschfrist, aktive Sitzungen, KI-Läufe wartend/laufend/heute, Kosten heute EK/VK, Stände, Schnappschüsse; gesamt zusätzlich Blobs und Verwaltungen), `protokoll_heute` {critical, error, letzter_fehler}, `ablage` {pfad, frei_bytes, gesamt_bytes}. Dauert etwa eine Sekunde (CPU-Messung). |
 
 Fehler kommen als `{ "fehler": { "code": "…", "meldung": "…" } }`:
 
