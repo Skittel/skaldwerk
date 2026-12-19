@@ -55,7 +55,16 @@ class Webseiten extends ApiController
         if ($felder !== []) {
             return $this->fehler(422, 'ungueltig', 'Feldfehler.', $felder);
         }
-        if ($this->webseiten->where('kennung', $kennung)->first() !== null) {
+        $vorhanden = $this->webseiten->where('kennung', $kennung)->first();
+        if ($vorhanden !== null) {
+            // Eigene Webseite in der Löschfrist: wiederherstellen statt 409 (19.12.2026) – die Verwaltung
+            // hat die Betriebsart zurückgewechselt; Arbeitsstand und Verlauf sind noch da.
+            if ((int) $vorhanden['verwaltung_id'] === (int) $this->verwaltung()['id'] && $vorhanden['geloescht_am'] !== null) {
+                $this->webseiten->update($vorhanden['id'], array_merge(['geloescht_am' => null, 'name' => $name, 'sprache' => (string) ($b['sprache'] ?? $vorhanden['sprache'])], $pruef));
+
+                return $this->response->setJSON(['wiederhergestellt' => true] + $this->voll($this->webseiten->find($vorhanden['id'])));
+            }
+
             return $this->fehler(409, 'kennung_vergeben', 'Die Kennung ist bereits vergeben.');
         }
 
