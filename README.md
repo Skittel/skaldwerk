@@ -1,0 +1,49 @@
+# Skaldwerk
+
+Hosting für statische Webseiten mit KI-Anbindung – **ohne eigene Verwaltung**.
+
+Skaldwerk kennt keine Benutzer, Rechte, Kunden oder Tarife. Eine externe Verwaltung
+(Referenz: [Kuratoron Static](https://kuratoron.online)) legt Webseiten per signierter API an,
+stellt Sitzungen aus und holt fertige Stände ab. Skaldwerk ruft die Verwaltung nie selbst auf.
+
+## Was Skaldwerk kann
+
+- **Editor** für Textdateien (HTML, CSS, JS), Upload (auch ZIP), Umbenennen, Löschen
+- **KI-Prompts** auf den Arbeitsstand: das Modell liest und ändert Dateien gezielt über Werkzeuge
+- **Bilder und Grafiken** erzeugen und bearbeiten (mit Maske), Stilprofil je Webseite
+- **Arbeitsvorschau** mit Auto-Aktualisierung und **Kundenvorschau**-Links mit Tagesfrist
+- **Schnappschüsse** nach jeder Aktion (Rückgängig wie in Word), **Stände** zum Abholen durch die Verwaltung
+- **Bearbeitungs-API** mit Tagesaktivierung für KI-Agenten auf fremden Servern
+- **Ein Tageslimit je Webseite** in VK-Cent mit Faktor EK→VK, Log mit Token und Kosten je Lauf
+
+Die Schnittstelle zur Verwaltung ist in [docs/api-vertrag.md](docs/api-vertrag.md) festgelegt.
+
+## Technik
+
+CodeIgniter 4, PHP 8.5, MySQL 8, Apache. KI über die Anthropic-API (offizielles PHP-SDK) mit eigenen
+Datei-Werkzeugen; Bilder über den IONOS AI Model Hub (FLUX). Beide hinter einer Anbieter-Schnittstelle.
+
+## Einrichtung
+
+```bash
+git clone https://github.com/Skittel/skaldwerk.git
+cd skaldwerk
+composer install
+cp .env.example .env     # Werte eintragen, Datei nie committen
+php spark migrate
+```
+
+Hostschema: Editor unter `<kennung>.skaldwerk.site`, Vorschauen unter `<zufall>-<kennung>.skaldwerk.site`
+(Wildcard-Zertifikat nötig). Cookies werden host-genau mit dem Präfix `__Host-` gesetzt.
+
+## Lizenz und Nennung
+
+Apache License 2.0, siehe [LICENSE](LICENSE). Private und gewerbliche Nutzung, Änderung und Weitergabe
+sind frei. Wer Skaldwerk weitergibt, nennt bitte das Original-Repository in der Dokumentation
+(siehe [NOTICE](NOTICE)); eine Nennung im sichtbaren Webauftritt ist nicht verlangt.
+Der Name „Skaldwerk" bleibt dem Urheber vorbehalten (Apache 2.0, Abschnitt 6).
+
+## Sicherheit
+
+Dieses Repository enthält keine Zugangsdaten und keine Kundendaten. Schlüssel liegen ausschließlich
+in der lokalen `.env`. Sicherheitshinweise bitte nicht als öffentliches Issue, sondern an den Betreiber.

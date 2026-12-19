@@ -1,0 +1,5 @@
+#!/bin/sh
+# Verhindert, dass Zugangsdaten ins öffentliche Repo gelangen.
+if command -v gitleaks >/dev/null 2>&1; then
+  gitleaks protect --staged --redact -v || { echo "gitleaks: Verdacht auf Zugangsdaten – Commit abgebrochen"; exit 1; }
+fi
