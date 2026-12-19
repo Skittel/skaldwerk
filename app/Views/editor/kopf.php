@@ -16,6 +16,8 @@
     <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
     <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
+    <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
+    <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>
   <?php foreach ($knoepfe as $k): if (($k['stelle'] ?? 'kopf') !== 'kopf') continue;
       $q = array_merge($k['parameter'] ?? [], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
@@ -35,7 +37,7 @@
   <div class="hinweis">
     Nur lesen –
     <?php if ($sperre['art'] === 'frei'): ?>die Bearbeitung ist frei.
-    <?php elseif ($sperre['art'] === 'api_zugang'): ?>API-Zugang „<?= esc($sperre['inhaber']) ?>“ ist bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> aktiv.
+    <?php elseif ($sperre['art'] === 'api_zugang'): ?><?= esc($sperre['inhaber']) ?> ist bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> aktiv.
     <?php else: ?><?= esc($sperre['inhaber']) ?> bearbeitet seit <?= esc(substr((string) $sperre['seit'], 11, 5)) ?>.<?php endif; ?>
     <?php if (in_array('bearbeiten', $rechte, true) && $sperre['art'] !== 'api_zugang'): ?>
       <form class="inline" method="post" action="/uebernehmen"><?= csrf_field() ?><button class="knopf klein" type="submit"><?= $sperre['art'] === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?></button></form>

@@ -114,3 +114,7 @@ td.kurz{max-width:28rem}
 .zeile-form input[name=anweisung]{flex:1;min-width:14rem}
 .mut.klein{font-size:.82rem;margin:0}
 .ki-zeile label{font-size:.9rem;color:var(--mut)}
+
+/* Zugänge */
+.token .token-wert{display:block;margin:.5rem 0;padding:.6rem .8rem;font-size:1rem;background:#fff;border:1px dashed var(--line);word-break:break-all;user-select:all}
+.ki-zeile label.zeile input{margin-right:.2rem}

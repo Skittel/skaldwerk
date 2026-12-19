@@ -28,7 +28,13 @@ class KiWorker extends BaseCommand
         // Liegengebliebene Läufe nach Neustart des Dienstes als Fehler abschließen
         $db->table('ki_laeufe')->where('status', 'laeuft')->update(['status' => 'fehler', 'ergebnis' => 'Lauf wurde durch einen Neustart des Dienstes unterbrochen.', 'beendet_am' => Time::now()->toDateTimeString()]);
 
+        $aufgeraeumt = 0;
         do {
+            // Nebenbei einmal je Stunde: unbenutzte API-Zugänge entfernen (Vertrag 11.1)
+            if (time() - $aufgeraeumt > 3600) {
+                \App\Libraries\ApiZugaenge::aufraeumen();
+                $aufgeraeumt = time();
+            }
             $z = $db->table('ki_laeufe')->where('status', 'wartet')->orderBy('created_at', 'ASC')->limit(1)->get()->getRowArray();
             if ($z === null) {
                 if ($einmal) {

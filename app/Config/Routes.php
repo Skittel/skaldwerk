@@ -38,6 +38,37 @@ switch ($weiche->art) {
             $r->post('datei/loeschen', 'Editor\DateiAktionen::loeschen');
             $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');
             $r->post('verlauf/wiederherstellen', 'Editor\DateiAktionen::wiederherstellen');
+            $r->get('vorschauen', 'Editor\Vorschauen::index');
+            $r->post('vorschauen/anlegen', 'Editor\Vorschauen::anlegen');
+            $r->post('vorschauen/widerrufen', 'Editor\Vorschauen::widerrufen');
+            $r->get('zugaenge', 'Editor\Zugaenge::index');
+            $r->post('zugaenge/anlegen', 'Editor\Zugaenge::anlegen');
+            $r->post('zugaenge/aktivieren', 'Editor\Zugaenge::aktivieren');
+            $r->post('zugaenge/deaktivieren', 'Editor\Zugaenge::deaktivieren');
+            $r->post('zugaenge/loeschen', 'Editor\Zugaenge::loeschen');
+        });
+        // Bearbeitungs-API für KI-Agenten (Vertrag 11): Bearer-Token statt Cookie, kein CSRF
+        $routes->get('api/bearbeitung/v1/anleitung', 'Api\Bearbeitung\Anleitung::index');
+        $routes->group('api/bearbeitung/v1', ['namespace' => 'App\Controllers\Api\Bearbeitung', 'filter' => 'bearbeitungsApi'], static function (RouteCollection $r): void {
+            $r->get('webseite', 'WebseiteApi::lesen');
+            $r->get('vorschau', 'WebseiteApi::vorschau');
+            $r->get('log', 'WebseiteApi::log');
+            $r->get('dateien', 'DateienApi::liste');
+            $r->post('dateien', 'DateienApi::zip');
+            $r->post('dateien/(.+)/ersetzen', 'DateienApi::ersetzen/$1');
+            $r->post('dateien/(.+)/umbenennen', 'DateienApi::umbenennen/$1');
+            $r->get('dateien/(.+)', 'DateienApi::lesen/$1');
+            $r->put('dateien/(.+)', 'DateienApi::schreiben/$1');
+            $r->delete('dateien/(.+)', 'DateienApi::loeschen/$1');
+            $r->get('schnappschuesse', 'SchnappschuesseApi::liste');
+            $r->post('schnappschuesse', 'SchnappschuesseApi::anlegen');
+            $r->post('schnappschuesse/(:num)/zurueck', 'SchnappschuesseApi::zurueck/$1');
+            $r->post('ki-laeufe', 'KiLaeufeApi::starten');
+            $r->get('ki-laeufe/(:segment)', 'KiLaeufeApi::status/$1');
+            $r->delete('ki-laeufe/(:segment)', 'KiLaeufeApi::abbrechen/$1');
+            $r->post('bilder/erzeugen', 'KiLaeufeApi::bildErzeugen');
+            $r->post('bilder/(.+)/bearbeiten', 'KiLaeufeApi::bildBearbeiten/$1');
+            $r->post('bilder/(.+)/ableiten', 'KiLaeufeApi::bildAbleiten/$1');
         });
         $routes->set404Override('App\Controllers\Editor\Anmeldung::unbekannt');
         break;
@@ -75,6 +106,10 @@ switch ($weiche->art) {
             $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');
             $r->patch('sitzungen/(:segment)', 'Sitzungen::aendern/$1');
             $r->delete('sitzungen/(:segment)', 'Sitzungen::beenden/$1');
+            $r->get('webseiten/(:segment)/api-zugaenge', 'Zugaenge::liste/$1');
+            $r->delete('api-zugaenge/(:num)', 'Zugaenge::loeschen/$1');
+            $r->get('webseiten/(:segment)/vorschauen', 'Vorschauen::liste/$1');
+            $r->delete('vorschauen/(:num)', 'Vorschauen::widerrufen/$1');
         });
         break;
 }

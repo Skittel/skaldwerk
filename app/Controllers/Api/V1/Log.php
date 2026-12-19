@@ -104,7 +104,7 @@ class Log extends ApiController
         return $s;
     }
 
-    private static function eintrag(array $z): array
+    public static function eintrag(array $z): array
     {
         $e = [
             'id' => (int) $z['id'], 'zeit' => Time::parse($z['zeit'])->format(DATE_ATOM),

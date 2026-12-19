@@ -252,6 +252,10 @@ Basis `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`, Kopfzeile `Authori
 | 409 | `gesperrt`, `ki_lauf_aktiv`, `mehrdeutig` | Sperre hält jemand anderes (kann nach einem Notfall-Löschen durch die Verwaltung vorkommen); Lauf läuft; Ersetzen nicht eindeutig |
 | 413 / 422 / 429 | `zu_gross`, `ungueltig`, `limit_tag`, `zu_viele_aufrufe` | Datei \> 50 MB; Feld- oder Pfadfehler; Limits; mehr als 300 Aufrufe je Minute je Zugang |
 
+### 11.4 Umgesetzt (19.12.2026)
+
+Zusätzlich zum Vertragstext: `GET /webseiten/{kennung}/vorschauen?gueltig=1` listet die Kundenvorschau-Links der Webseite (id, url solange gültig, kommentar, ausgegeben_von, angelegt_am, gueltig_bis, widerrufen_am), `DELETE /vorschauen/{id}` widerruft einen; beides für die Verwaltung, ausgegeben werden die Links nur im Editor (Tab „Kundenvorschau“, Dauer 1/7/30 Tage). Im Bearbeitungs-API-Status heißt der Lauf `lauf_id`, `zaehler` enthält zusätzlich `schritte` und `letzte_aktion`; `GET /webseite` liefert außerdem `stilprofil`, `ki_lauf_aktiv` und `kennzahlen`. `PUT /dateien/{pfad}` antwortet 201 beim Anlegen, 200 beim Ändern, `geaendert: false` bei gleichem Inhalt. Die Anleitung liegt unter `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/anleitung`.
+
 ## 12. Geklärte Fragen
 
 *Alle drei offenen Punkte hat der Betreiber am 19.12.2026 entschieden:*

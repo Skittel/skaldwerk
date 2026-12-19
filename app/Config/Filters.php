@@ -36,6 +36,7 @@ class Filters extends BaseFilters
         'performance'   => PerformanceMetrics::class,
         'verwaltungsApi' => \App\Filters\VerwaltungsApi::class,
         'sitzung' => \App\Filters\Sitzung::class,
+        'bearbeitungsApi' => \App\Filters\BearbeitungsApi::class,
     ];
 
     /**
