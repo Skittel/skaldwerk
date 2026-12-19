@@ -8,7 +8,7 @@ use App\Libraries\Ki\Kosten;
 use CodeIgniter\I18n\Time;
 
 /** Verbrauch der Webseite in Euro (VK): dieser und der letzte Monat, je Person (Stefan, 19.12.2026). */
-class Verbrauch extends EditorBasis
+class Verbrauch extends Editor
 {
     private const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 
