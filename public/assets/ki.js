@@ -10,7 +10,7 @@
   // Vorgabe (Stefan, 20.12.2026): 36 % der Breite, mindestens 420, höchstens 800 px
   const vorgabe = () => Math.max(420, Math.min(800, Math.round(seite.clientWidth * 0.36)));
   const begrenzen = b => Math.max(420, Math.min(b, Math.floor(seite.clientWidth * 0.6)));
-  const setzen = b => { seite.style.setProperty('--ki-b', begrenzen(b) + 'px'); if (window.swRahmenPassen) window.swRahmenPassen(); if (typeof kuerzen === 'function') kuerzen(liste); };
+  const setzen = b => { seite.style.setProperty('--ki-b', begrenzen(b) + 'px'); if (window.swRahmenPassen) window.swRahmenPassen(); kuerzen(liste); };
   let gemerkt = null; try { gemerkt = parseInt(localStorage.getItem('sw-ki-b') || '', 10) || null; } catch (e) {}
   setzen(gemerkt || vorgabe());
   addEventListener('resize', () => setzen(gemerkt || vorgabe()));
@@ -37,12 +37,12 @@
   verlauf.addEventListener('scroll', () => { neuester.hidden = nahUnten(); });
   neuester.addEventListener('click', () => { verlauf.scrollTo({top: verlauf.scrollHeight, behavior: 'smooth'}); });
   // „Mehr anzeigen“ nur, wenn wirklich Text abgeschnitten ist; wird nach Breitenänderungen neu geprüft
-  const kuerzen = wurzel => wurzel.querySelectorAll('.le-text.lang').forEach(t => {
+  function kuerzen(wurzel) { wurzel.querySelectorAll('.le-text.lang').forEach(t => {
     const knopf = t.nextElementSibling; if (!knopf || !knopf.classList.contains('le-mehr')) return;
     if (!t.dataset.verdrahtet) { t.dataset.verdrahtet = '1'; knopf.addEventListener('click', () => { const offen = t.classList.toggle('offen'); knopf.textContent = offen ? 'Weniger anzeigen' : 'Mehr anzeigen'; }); }
     if (t.classList.contains('offen')) return;
     knopf.hidden = t.scrollHeight <= t.clientHeight + 2;
-  });
+  }); }
   addEventListener('resize', () => kuerzen(liste));
   const verdrahten = wurzel => {
     kuerzen(wurzel);
