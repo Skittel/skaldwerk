@@ -337,10 +337,7 @@ class BilderSeite extends Editor
         return $id;
     }
 
-    private function stufen(): array
-    {
-        return array_values(array_intersect(SitzungModel::STUFEN, (array) json_decode((string) $this->sitzung['ki_modelle'], true) ?: ['standard']));
-    }
+    // stufen() kommt seit der Editor-Modernisierung (05b9b10) aus Editor; die private Kopie hier löste seitdem einen Fatal Error aus (behoben 20.12.2026, UI-Auftrag Phase 1)
 
     private function kiErlaubt(): ?ResponseInterface
     {

@@ -11,7 +11,7 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
     <ol class="schritte">
       <li><strong>Ändern</strong> – unter <a href="/ki">KI</a> einen Auftrag in eigenen Worten geben<br><span class="einrueck">oder unter <a href="/dateien">Dateien</a> selbst Hand anlegen.</span></li>
       <li><strong>Ansehen</strong> – die <a href="/vorschau">Vorschau</a> zeigt den Arbeitsstand sofort, für Desktop und Mobil.</li>
-      <li><strong>Veröffentlichen</strong> – „Besucherversion erstellen“ friert den Stand ein und übergibt ihn an Kuratoron, das ihn für Besucher ausliefert.</li>
+      <li><strong>Veröffentlichen</strong> – „Online stellen“ wechselt zu <?= esc($verwaltungName) ?>; dort wird der Arbeitsstand veröffentlicht.</li>
     </ol>
     <p class="mut klein">Mehr dazu unter <a href="/tipps">Tipps</a>.</p>
   </section>
@@ -32,23 +32,12 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
       <h3>Arbeitsstand</h3>
       <p class="gross"><?= (int) $zahlen['dateien'] ?> <span class="mut">Dateien</span></p>
       <p class="mut klein"><?= $kb((int) $zahlen['bytes']) ?> · zuletzt geändert <?= esc($zeit($zahlen['geaendert_am'])) ?></p>
-      <p class="mut klein"><?= $sperre['art'] === 'frei' ? 'Niemand bearbeitet gerade.' : esc($sperre['inhaber']) . ' bearbeitet' . ($haelt ? ' (das bist du).' : '.') ?><?= $kiAktiv ? ' Ein KI-Lauf arbeitet.' : '' ?></p>
+      <p class="mut klein"><?= $sperre['art'] === 'frei' ? 'Niemand bearbeitet gerade.' : esc($sperre['inhaber']) . ' bearbeitet' . ($haelt ? ' (das bist du).' : '.') ?><?= $kiAktiv ? ' Ein KI-Auftrag wird ausgeführt.' : '' ?></p>
     </div>
     <div class="kachel">
-      <h3>Besucherversion</h3>
-      <?php if ($zahlen['letzter_stand'] !== null): ?>
-        <p class="gross">Stand <?= (int) $zahlen['letzter_stand'] ?></p>
-        <p class="mut klein">vom <?= esc($zeit($zahlen['letzter_stand_am'])) ?><?= $zahlen['geaendert_seit_stand'] ? ' – seitdem geändert' : ' – unverändert seitdem' ?></p>
-      <?php else: ?>
-        <p class="gross">noch keine</p>
-        <p class="mut klein">„Besucherversion erstellen“ oben rechts übergibt den Arbeitsstand an Kuratoron.</p>
-      <?php endif; ?>
-      <p class="mut klein"><?= (int) $staende ?> Stände bisher.</p>
-    </div>
-    <div class="kachel">
-      <h3>KI diesen Monat</h3>
+      <h3>KI-Verbrauch diesen Monat</h3>
       <p class="gross"><?= esc(Kosten::euro($monat['vk_cent'])) ?></p>
-      <p class="mut klein"><?= (int) $monat['laeufe'] ?> Läufe<?= $monat['bilder'] ? ', davon ' . (int) $monat['bilder'] . ' Bilder' : '' ?><?= $limit['limit'] !== null ? ' · Limit ' . esc(Kosten::euro((float) $limit['limit'])) : ' · kein Limit' ?></p>
+      <p class="mut klein"><?= (int) $monat['laeufe'] ?> KI-Aufträge<?= $monat['bilder'] ? ', davon ' . (int) $monat['bilder'] . ' Bilder' : '' ?><?= $limit['limit'] !== null ? ' · Limit ' . esc(Kosten::euro((float) $limit['limit'])) : ' · kein Limit' ?></p>
       <p class="mut klein"><a href="/verbrauch">Verbrauch im Einzelnen</a></p>
     </div>
   </section>

@@ -143,6 +143,8 @@ class Editor extends EditorBasis
         $sperre   = (new Sperre())->lesen((int) $this->webseite['id']);
         $vorschau = db_connect()->table('vorschauen')->where('sitzung_id', $this->sitzung['id'])->where('art', 'arbeit')->where('widerrufen_am', null)->get()->getRowArray();
         $letzter  = db_connect()->table('schnappschuesse')->select('id, zeit, aktion, akteur_name')->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
+        // Bezeichnung des angebundenen Verwaltungssystems (UI-Auftrag Phase 1, §2.2): aus verwaltungen, kein fester Name in der Oberfläche
+        $verwaltung = db_connect()->table('verwaltungen')->select('name, anzeigename')->where('id', $this->webseite['verwaltung_id'])->get()->getRowArray();
 
         return [
             'sitzung'     => $this->sitzung,
@@ -154,6 +156,7 @@ class Editor extends EditorBasis
             'vorschauUrl' => $vorschau === null ? null : 'https://' . $vorschau['zufall'] . '-' . $this->webseite['kennung'] . '.' . config('Skaldwerk')->domain . '/',
             'letzter'     => $letzter,
             'kiAktiv'     => $this->arbeit->kiLaufAktiv(),
+            'verwaltungName' => trim((string) ($verwaltung['anzeigename'] ?? '')) !== '' ? (string) $verwaltung['anzeigename'] : (string) ($verwaltung['name'] ?? 'Verwaltung'),
         ];
     }
 }

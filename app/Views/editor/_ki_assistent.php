@@ -125,7 +125,7 @@ $kIkon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24"
           <details class="menue-verbrauch oben">
             <summary data-tipp="KI-Verbrauch in diesem Monat"><span id="ki-stand-text"><?= esc($kiStand['verbraucht']) ?><?= $kiStand['limit'] !== null ? ' / ' . esc($kiStand['limit']) : '' ?></span>
               <?php if ($kiStand['prozent'] !== null): ?>
-                <span class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $kiStand['prozent'] ?>" aria-label="Anteil am Monatslimit"><span class="<?= $kiStand['prozent'] >= 90 ? 'rot' : ($kiStand['prozent'] >= 75 ? 'orange' : '') ?>" style="width:<?= (int) $kiStand['prozent'] ?>%"></span></span>
+                <?= view('editor/_verbrauch_balken', ['prozent' => $kiStand['prozent'], 'klasse' => 'ki-balken']) ?>
               <?php endif; ?>
             </summary>
             <div class="menue" id="ki-stand-menue">

@@ -1,3 +1,8 @@
+/* ===== Design-Tokens (UI-Auftrag Phase 1, 20.12.2026, §3) – Grundlage für Vorschau, Verlauf, Kundenvorschau, API-Zugänge, Verbrauch, Startseite ===== */
+:root{--sw-bg:#F5F7FA;--sw-flaeche:#FFFFFF;--sw-primaer:#0DBFAF;--sw-primaer-dunkel:#09B0A0;--sw-aktiv-bg:#D5F5F1;--sw-aktiv-ink:#076B63;--sw-hover:#F0F5F5;
+  --sw-kopf:#10233F;--sw-text:#344054;--sw-sek:#667085;--sw-linie:#E5E9EF;--sw-ok:#15803D;--sw-warn:#B45309;--sw-fehler:#B42318;--sw-orange:#F59E0B;
+  --sw-radius:12px;--sw-radius-klein:8px;--sw-wechsel:150ms;--sw-schatten:0 1px 2px rgba(16,35,63,.06),0 4px 14px rgba(16,35,63,.06);--sw-schatten-stark:0 10px 30px rgba(16,35,63,.16);
+  --sw-rahmen-desktop:#DDE3EA;--sw-rahmen-geraet:#293241}
 :root{--bg:#f6f4ef;--flaeche:#fff;--ink:#2b2a27;--mut:#6b675f;--line:#e2ddd2;--akzent:#b5473f;--akzent2:#2f6f6a;--code:#ffffff;--codeink:#1f1d1a;
   /* Navigation (Auftrag Stefan, 20.12.2026) */
   --nav-ink:#525866;--nav-hover-bg:#F0F5F5;--nav-hover-ink:#087F76;--nav-aktiv-bg:#D5F5F1;--nav-aktiv-ink:#076B63;--online-bg:#0DBFAF;--online-ink:#10233F;--nav-radius:6px;--nav-wechsel:150ms}
@@ -163,15 +168,15 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 /* Include-Zeile auffällig, aber keine Warnfarbe (20.12.2026) */
 
 /* Namensmenü oben rechts, KI-Auftrag unter dem Editor, Hochladen per Ziehen (20.12.2026) */
-.menue-wer,.menue-kuratoron{position:relative}
-.menue-wer summary,.menue-kuratoron summary{list-style:none;cursor:pointer;color:var(--ink)}
-.menue-wer summary::-webkit-details-marker,.menue-kuratoron summary::-webkit-details-marker{display:none}
+.menue-wer,.menue-verwaltung{position:relative}
+.menue-wer summary,.menue-verwaltung summary{list-style:none;cursor:pointer;color:var(--ink)}
+.menue-wer summary::-webkit-details-marker,.menue-verwaltung summary::-webkit-details-marker{display:none}
 .menue .menue-eintrag{display:block;padding:.4rem .6rem;border-radius:.4rem;text-decoration:none;color:var(--ink);white-space:nowrap}
 .menue .menue-eintrag:hover{background:var(--bg)}
 .menue .menue-eintrag.primaer{color:#061c46;background:#0bc5b3;font-weight:600}
 .menue .menue-eintrag.primaer:hover{background:#09b0a0}
 .menue .menue-eintrag.warnung{color:var(--akzent)}
-.menue-wer .menue,.menue-kuratoron .menue{position:absolute;right:0;top:calc(100% + .3rem);z-index:20;min-width:13rem;padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:.5rem}
+.menue-wer .menue,.menue-verwaltung .menue{position:absolute;right:0;top:calc(100% + .3rem);z-index:20;min-width:13rem;padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:.5rem}
 .ki-datei{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .8rem .6rem;border-top:1px solid var(--line);background:var(--flaeche)}
 .ki-datei textarea{flex:1;font:inherit;font-size:.92rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.4rem;resize:vertical;min-height:2.6rem}
 .ki-datei textarea:disabled{background:var(--bg);color:var(--mut)}
@@ -336,7 +341,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 @media (max-width:1100px){.kopf-unten{gap:.4rem}.haupt{gap:.05rem}.haupt a,.haupt summary{padding:.3rem .5rem}}
 
 /* ===== KI-Assistent (Auftrag Stefan, 20.12.2026) ===== */
-:root{--ka-text:#344054;--ka-sek:#667085;--ka-kopf:#10233F;--ka-linie:#E5E9EF;--ka-flaeche:#F5F7FA;--ka-blase:#F0F5F5;--ka-ok:#15803D;--ka-warn:#B45309;--ka-fehler:#B42318}
+:root{--ka-text:var(--sw-text);--ka-sek:var(--sw-sek);--ka-kopf:var(--sw-kopf);--ka-linie:var(--sw-linie);--ka-flaeche:var(--sw-bg);--ka-blase:var(--sw-hover);--ka-ok:var(--sw-ok);--ka-warn:var(--sw-warn);--ka-fehler:var(--sw-fehler)} /* Aliasse auf die Design-Tokens (UI-Auftrag Phase 1) */
 .ki-seite{--ki-b:460px;flex:1;min-height:0;display:grid;grid-template-columns:var(--ki-b) 6px minmax(0,1fr);overflow:hidden;padding:0;max-width:none;color:var(--ka-text);font-size:14.5px}
 .ki-seite.nur-vorschau{grid-template-columns:0 0 minmax(0,1fr)}
 .ki-seite.nur-vorschau .ki-links,.ki-seite.nur-vorschau .ki-griff{display:none}
@@ -1205,3 +1210,61 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .fe-zahlen b{color:var(--ka-kopf)}
 .fe-warn{color:#B45309;font-size:12.5px;margin-top:4px}
 .vg-aktionen{display:flex;gap:8px;align-items:center;margin-left:auto}
+
+
+/* ===== Gemeinsame Komponenten (UI-Auftrag Phase 1, §4) – zentrierte Seiten, Karten, leere Zustände, Verbrauchsbalken, Statusmarken ===== */
+.sw-seite{flex:1;width:100%;max-width:var(--sw-max,1280px);margin:0 auto;padding:24px 24px 40px;color:var(--sw-text);font-size:14.5px;display:flex;flex-direction:column;gap:24px}
+.sw-seite h2,.sw-seite .sw-titel{margin:0;font-size:25px;line-height:1.2;color:var(--sw-kopf);font-weight:600;text-wrap:balance}
+.sw-seite h3{margin:0;font-size:17px;color:var(--sw-kopf);font-weight:600}
+.sw-seite h4{margin:0;font-size:15px;color:var(--sw-kopf);font-weight:600}
+.sw-seite p{margin:0;line-height:1.55}
+.sw-seite .mut,.sw-sek{color:var(--sw-sek)}
+.sw-intro{max-width:64ch;color:var(--sw-sek);font-size:14.5px}
+.sw-kopfzeile{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.sw-karte{background:var(--sw-flaeche);border:1px solid var(--sw-linie);border-radius:var(--sw-radius);padding:20px;box-shadow:var(--sw-schatten);display:flex;flex-direction:column;gap:12px;min-width:0}
+.sw-karte.hervor{background:var(--sw-aktiv-bg);border-color:#BFECE6}
+.sw-karte-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.sw-raster{display:grid;gap:24px}
+.sw-leer{padding:28px 20px;text-align:center;color:var(--sw-sek);background:var(--sw-flaeche);border:1px dashed var(--sw-linie);border-radius:var(--sw-radius);line-height:1.5}
+.sw-leer svg{display:block;margin:0 auto 10px;color:#A7B0BE}
+.sw-balken{display:block;height:4px;width:100%;background:var(--sw-linie);border-radius:2px;overflow:hidden}
+.sw-balken span{display:block;height:100%;background:var(--sw-primaer);transition:width .3s}
+.sw-balken span.orange{background:var(--sw-orange)}
+.sw-balken span.rot{background:var(--sw-fehler)}
+.sw-balken.gross{height:8px;border-radius:4px}
+.sw-status{display:inline-flex;align-items:center;gap:5px;padding:2px 9px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1.5;background:#EEF1F5;color:var(--sw-sek);white-space:nowrap}
+.sw-status::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;opacity:.8}
+.sw-status.gruen{background:#E6F4EA;color:var(--sw-ok)}
+.sw-status.orange{background:#FDF1E1;color:var(--sw-warn)}
+.sw-status.rot{background:#FBE9E7;color:var(--sw-fehler)}
+.sw-status.tuerkis{background:var(--sw-aktiv-bg);color:var(--sw-aktiv-ink)}
+.sw-pfeil-link{display:inline-flex;align-items:center;gap:4px;color:var(--sw-aktiv-ink);text-decoration:none;font-weight:600;font-size:14px;border-radius:6px;transition:color var(--sw-wechsel)}
+.sw-pfeil-link:hover{color:var(--sw-primaer-dunkel);text-decoration:underline}
+.sw-pfeil-link:focus-visible,.sw-karte a:focus-visible,.sw-seite button:focus-visible{outline:2px solid var(--sw-aktiv-ink);outline-offset:2px}
+.sw-trenner{border:0;border-top:1px solid var(--sw-linie);margin:0}
+.sw-dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;margin:0;font-size:14px}
+.sw-dl dt{color:var(--sw-sek)}
+.sw-dl dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.sw-kennzahl{font-size:26px;font-weight:600;color:var(--sw-kopf);font-variant-numeric:tabular-nums;line-height:1.15}
+.sw-klein{font-size:12.5px;color:var(--sw-sek)}
+.sw-feld{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--sw-text)}
+.sw-feld input,.sw-feld select,.sw-feld textarea{font:inherit;font-size:14.5px;padding:8px 11px;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);background:var(--sw-flaeche);color:var(--sw-text);transition:border-color var(--sw-wechsel),box-shadow var(--sw-wechsel)}
+.sw-feld input:focus,.sw-feld select:focus,.sw-feld textarea:focus{outline:none;border-color:var(--sw-primaer);box-shadow:0 0 0 3px var(--sw-aktiv-bg)}
+.sw-knopfzeile{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.sw-seite .knopf{border-radius:var(--sw-radius-klein);min-height:34px;display:inline-flex;align-items:center;gap:6px;color:var(--sw-text);border-color:var(--sw-linie);transition:background var(--sw-wechsel),border-color var(--sw-wechsel),color var(--sw-wechsel)}
+.sw-seite .knopf:hover{background:var(--sw-hover);border-color:#CBD3DE}
+.sw-seite .knopf.primaer{background:var(--sw-primaer);border-color:var(--sw-primaer);color:#061c46}
+.sw-seite .knopf.primaer:hover{background:var(--sw-primaer-dunkel);border-color:var(--sw-primaer-dunkel)}
+.sw-seite .knopf.gefahr{color:var(--sw-fehler);border-color:#F0C6C0}
+.sw-seite .knopf.gefahr:hover{background:#FBE9E7}
+.sw-seite .knopf.klein{min-height:30px;padding:4px 10px;font-size:13.5px}
+.sw-seite .ikon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:transparent;border-radius:var(--sw-radius-klein);color:var(--sw-sek);cursor:pointer;transition:background var(--sw-wechsel),color var(--sw-wechsel)}
+.sw-seite .ikon:hover{background:var(--sw-hover);color:var(--sw-aktiv-ink)}
+.sw-seite .ikon.ok{color:var(--sw-ok)}
+.sw-seite table.sw-tabelle{width:100%;border-collapse:collapse;font-size:14px;background:var(--sw-flaeche)}
+.sw-tabelle th{text-align:left;font-weight:600;font-size:12.5px;color:var(--sw-sek);text-transform:uppercase;letter-spacing:.03em;padding:8px 10px;border-bottom:1px solid var(--sw-linie)}
+.sw-tabelle td{padding:9px 10px;border-bottom:1px solid var(--sw-linie);vertical-align:top}
+.sw-tabelle tr:last-child td{border-bottom:0}
+.sw-tabelle td.zahl,.sw-tabelle th.zahl{text-align:right;font-variant-numeric:tabular-nums}
+.sw-tabelle tfoot td{font-weight:600;border-top:2px solid var(--sw-linie)}
+@media (max-width:900px){.sw-seite{padding:16px 12px 32px;gap:16px}.sw-karte{padding:16px}.sw-seite h2{font-size:22px}}
