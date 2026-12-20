@@ -11,6 +11,7 @@
 </head>
 <body>
 <header class="kopf">
+  <a class="logo" href="/" title="Skaldwerk – zu den Dateien"><img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28"></a>
   <h1><?= esc($webseite['name']) ?> <span class="mut">· <?= esc($webseite['kennung']) ?></span></h1>
   <nav class="haupt">
     <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
@@ -31,7 +32,6 @@
     <a class="<?= esc($klasse, 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
   <?php endforeach; ?>
   <div class="rechts">
-    <a class="logo" href="https://skaldwerk.online" target="_blank" rel="noopener" title="Skaldwerk"><img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28"></a>
     <?php if ($vorschauUrl): ?><a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?>
     <span class="wer" title="Sitzung <?= esc($sitzung['id'], 'attr') ?>, läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 0, 16), 'attr') ?>"><?= esc($sitzung['benutzer_name']) ?></span>
     <form class="inline" method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>

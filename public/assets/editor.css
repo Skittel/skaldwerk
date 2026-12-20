@@ -145,6 +145,6 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .baum-liste summary[draggable],.baum-liste a[draggable]{cursor:grab}
 .zieh-hinweis{margin:.8rem .3rem 0}
 
-/* Logo oben rechts (Wiki Medien, 20.12.2026) */
-.kopf .logo{display:inline-flex;align-items:center;order:-1;margin-right:.4rem}
+/* Logo oben links, an der Stelle des früheren „S“ (Stefan, 20.12.2026) */
+.kopf .logo{display:inline-flex;align-items:center;margin-right:.2rem}
 .kopf .logo img{height:28px;width:auto;display:block}
