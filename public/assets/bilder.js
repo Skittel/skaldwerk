@@ -195,9 +195,8 @@
     else if (erschoepft) hinweis('Monatslimit erschöpft, Rücksetzung am Monatsersten.');
     else hinweis('');
   }
-  function hoehe() { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(140, ta.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * (seite.classList.contains('ki-gross-feld') ? 0.6 : 0.35))) + 'px'; }
+  function hoehe() { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(140, ta.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * 0.35)) + 'px'; }
   ta.addEventListener('input', function () { hoehe(); kostenAnzeigen(); }); hoehe();
-  $('bl-gross').addEventListener('click', function () { seite.classList.toggle('ki-gross-feld'); hoehe(); });
   form.addEventListener('change', kostenAnzeigen);
   ta.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!start.disabled) form.requestSubmit(); } });
   document.querySelectorAll('#bl-erstellen [data-beispiel]').forEach(function (b) { b.addEventListener('click', function () {
@@ -394,8 +393,7 @@
     } else {
       h += '<form id="bl-form-bearbeiten" autocomplete="off"><input type="hidden" name="pfad" value="' + esc(info.pfad) + '">'
         + '<label class="bl-label" for="bl-anweisung">Was möchten Sie an diesem Bild ändern?</label>'
-        + '<div class="ki-feld"><textarea id="bl-anweisung" name="anweisung" class="bl-textarea" rows="3" maxlength="4000" placeholder="Beschreiben Sie beispielsweise, welche Farben, Gegenstände oder Details verändert werden sollen …"' + (darfKi ? '' : ' disabled') + '></textarea>'
-        + '<button type="button" class="ikon ki-gross" id="bl-gross-bearbeiten" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern">' + galerie.svg('gross', 16) + '</button></div>'
+        + '<textarea id="bl-anweisung" name="anweisung" class="bl-textarea" rows="3" maxlength="4000" placeholder="Beschreiben Sie beispielsweise, welche Farben, Gegenstände oder Details verändert werden sollen …"' + (darfKi ? '' : ' disabled') + '></textarea>'
         + '<div class="bl-vorschlaege">' + SCHNELL.map(function (s) { return '<button type="button" data-vorschlag="' + esc(s[1]) + '"' + (s[2] ? ' data-tipp="' + esc(s[2]) + '"' : '') + '>' + esc(s[0]) + '</button>'; }).join('') + '</div>'
         + '<div class="bl-label">Ergebnis speichern</div>'
         + '<label class="bl-wahl"><input type="radio" name="ersetzen" value="0" checked><span><b>Als neues Bild speichern</b><small>Das Original bleibt unverändert erhalten.</small></span></label>'
@@ -427,9 +425,8 @@
     var fb = $('bl-form-bearbeiten');
     if (fb) {
       var an = $('bl-anweisung');
-      var hoeheAn = function () { an.style.height = 'auto'; an.style.height = Math.min(Math.max(140, an.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * (seite.classList.contains('ki-gross-feld') ? 0.6 : 0.35))) + 'px'; };
+      var hoeheAn = function () { an.style.height = 'auto'; an.style.height = Math.min(Math.max(140, an.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * 0.35)) + 'px'; };
       an.addEventListener('input', function () { hoeheAn(); kostenAnzeigen(); }); hoeheAn();
-      $('bl-gross-bearbeiten').addEventListener('click', function () { seite.classList.toggle('ki-gross-feld'); hoeheAn(); hoehe(); an.focus(); });
       an.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!start.disabled) fb.requestSubmit(); } });
       fb.querySelectorAll('[data-vorschlag]').forEach(function (v) { v.addEventListener('click', function () {
         var t = v.dataset.vorschlag, alt = an.value.replace(/\s+$/, '');

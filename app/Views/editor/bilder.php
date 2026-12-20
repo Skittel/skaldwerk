@@ -62,7 +62,6 @@ $sperreKnopf = ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 
           <p class="bl-hilfe">Beschreiben Sie das gewünschte Motiv. Berücksichtigen Sie beispielsweise Personen, Umgebung, Perspektive und Lichtverhältnisse.</p>
           <div class="ki-feld">
             <textarea name="prompt" id="bl-prompt" class="bl-textarea" rows="4" placeholder="Beschreiben Sie Ihr gewünschtes Bild möglichst genau …" maxlength="4000"<?= $darfKi ? '' : ' disabled' ?>><?= esc($vorgabe) ?></textarea>
-            <button type="button" class="ikon ki-gross" id="bl-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern"><?= $ikon('gross') ?></button>
           </div>
           <details class="bl-klapp">
             <summary>Beispiele für gute Bildbeschreibungen</summary>
