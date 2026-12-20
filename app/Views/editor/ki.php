@@ -66,38 +66,33 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
           <?php else: ?>
             <input type="hidden" name="stufe" value="<?= esc($stufen[0] ?? 'standard', 'attr') ?>">
           <?php endif; ?>
-          <span class="ki-hinweis mut" id="ki-hinweis">
-            <?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.
-            <?php elseif ($kiAktiv): ?>Ein Auftrag wird gerade bearbeitet.
-            <?php elseif (! $haelt): ?>Zum Starten erst „Bearbeitung übernehmen“.
-            <?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?>
-          </span>
+          <div class="ki-mitte">
+            <details class="menue-verbrauch oben">
+              <summary data-tipp="KI-Verbrauch in diesem Monat"><span id="ki-stand-text"><?= esc($stand['verbraucht']) ?><?= $stand['limit'] !== null ? ' / ' . esc($stand['limit']) : '' ?></span>
+                <?php if ($stand['prozent'] !== null): ?>
+                  <span class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $stand['prozent'] ?>" aria-label="Anteil am Monatslimit"><span class="<?= $stand['prozent'] >= 90 ? 'rot' : ($stand['prozent'] >= 75 ? 'orange' : '') ?>" style="width:<?= (int) $stand['prozent'] ?>%"></span></span>
+                <?php endif; ?>
+              </summary>
+              <div class="menue" id="ki-stand-menue">
+                <dl>
+                  <dt>Abrechnungsmonat</dt><dd data-stand="monat"><?= esc($stand['monat']) ?></dd>
+                  <dt>Bisheriger Verbrauch</dt><dd data-stand="verbraucht"><?= esc($stand['verbraucht']) ?></dd>
+                  <?php if ($stand['limit'] !== null): ?>
+                    <dt>Verfügbar</dt><dd data-stand="frei"><?= esc((string) $stand['frei']) ?></dd>
+                    <dt>Monatslimit</dt><dd data-stand="limit"><?= esc($stand['limit']) ?></dd>
+                  <?php else: ?>
+                    <dt>Monatslimit</dt><dd>unbegrenzt</dd>
+                  <?php endif; ?>
+                </dl>
+                <a class="menue-eintrag" href="/verbrauch">Detaillierte Verbrauchsübersicht</a>
+              </div>
+            </details>
+          </div>
           <button class="knopf primaer ki-start" type="submit" id="ki-start" data-tipp="Strg + Enter" disabled><?= $sparkles ?> Auftrag starten</button>
         </div>
+        <div class="ki-hinweis mut" id="ki-hinweis"><?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.<?php elseif ($kiAktiv): ?>Ein Auftrag wird gerade bearbeitet.<?php elseif (! $haelt): ?>Zum Starten erst „Bearbeitung übernehmen“.<?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?></div>
         <div class="ki-fehler" id="ki-fehler" hidden></div>
       </form>
-      <div class="ki-stand-zeile">
-        <details class="menue-verbrauch oben">
-          <summary data-tipp="KI-Verbrauch in diesem Monat" id="ki-stand-text"><?= esc($stand['verbraucht']) ?><?= $stand['limit'] !== null ? ' / ' . esc($stand['limit']) : '' ?></summary>
-          <div class="menue" id="ki-stand-menue">
-            <dl>
-              <dt>Abrechnungsmonat</dt><dd data-stand="monat"><?= esc($stand['monat']) ?></dd>
-              <dt>Bisheriger Verbrauch</dt><dd data-stand="verbraucht"><?= esc($stand['verbraucht']) ?></dd>
-              <?php if ($stand['limit'] !== null): ?>
-                <dt>Verfügbar</dt><dd data-stand="frei"><?= esc((string) $stand['frei']) ?></dd>
-                <dt>Monatslimit</dt><dd data-stand="limit"><?= esc($stand['limit']) ?></dd>
-              <?php else: ?>
-                <dt>Monatslimit</dt><dd>unbegrenzt</dd>
-                <?php endif; ?>
-            </dl>
-            <a class="menue-eintrag" href="/verbrauch">Detaillierte Verbrauchsübersicht</a>
-          </div>
-        </details>
-      </div>
-        <?php if ($stand['prozent'] !== null): ?>
-        <div class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $stand['prozent'] ?>" aria-label="Anteil am Monatslimit"><span class="<?= $stand['prozent'] >= 90 ? 'rot' : ($stand['prozent'] >= 75 ? 'orange' : '') ?>" style="width:<?= (int) $stand['prozent'] ?>%"></span></div>
-        <?php endif; ?>
-      </div>
     </div>
   </section>
 
@@ -126,6 +121,7 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
 
   <dialog id="bild-gross" class="bild-gross"><img alt=""><form method="dialog"><button class="knopf klein">Schließen</button></form></dialog>
 </main>
+<style>body{overflow:hidden}</style>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 <script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>
 </body>

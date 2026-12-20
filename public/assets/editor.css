@@ -408,8 +408,9 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .menue-verbrauch dt{color:var(--ka-sek)}
 .menue-verbrauch dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .menue-verbrauch.oben .menue{top:auto;bottom:calc(100% + 6px);right:auto;left:50%;transform:translateX(-50%)}
-.ki-stand-zeile{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:10px}
-.ki-balken{height:3px;width:220px;max-width:100%;background:var(--ka-linie);border-radius:2px;overflow:hidden}
+.ki-mitte{flex:1;display:flex;justify-content:center;min-width:0}
+.menue-verbrauch.oben summary{display:inline-flex;flex-direction:column;align-items:center;gap:4px;line-height:1.2}
+.ki-balken{display:block;height:3px;width:100%;min-width:90px;background:var(--ka-linie);border-radius:2px;overflow:hidden}
 .ki-balken span{display:block;height:100%;background:var(--online-bg);transition:width .3s}
 .ki-balken span.orange{background:#F59E0B}
 .ki-balken span.rot{background:var(--ka-fehler)}
@@ -482,8 +483,10 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .ki-fuss .tipps-knopf:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
 .ki-stufe{font-size:12.5px;color:var(--ka-sek);display:inline-flex;align-items:center;gap:6px}
 .ki-stufe select{font:inherit;font-size:13px;padding:4px 8px;border:1px solid var(--ka-linie);border-radius:6px;background:#fff;color:var(--ka-text)}
-.ki-hinweis{flex:1;font-size:12.5px}
-.ki-start{display:inline-flex;align-items:center;gap:6px;margin-left:auto;padding:.5rem .9rem;border-radius:8px}
+.ki-hinweis{font-size:12.5px;margin-top:6px;text-align:center}
+.ki-hinweis:empty{display:none}
+.ki-links,.ki-rechts{overflow:hidden}
+.ki-start{display:inline-flex;align-items:center;gap:6px;padding:.5rem .9rem;border-radius:8px}
 .ki-start:disabled{opacity:.5;cursor:not-allowed}
 .ki-fehler{margin-top:8px;font-size:12.5px;color:var(--ka-fehler)}
 .ki-fehler.ok{color:var(--ka-ok)}
