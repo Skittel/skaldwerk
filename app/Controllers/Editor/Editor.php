@@ -17,43 +17,17 @@ class Editor extends EditorBasis
 {
     public function index(): string
     {
+        // Editor-Modernisierung (20.12.2026): die Seite bekommt Baum und Startdatei als JSON; alles Weitere lädt der Editor per fetch.
         $datei = Dateien::normalisieren((string) $this->request->getGet('datei'));
-        $inhalt = null;
-        $art    = 'keine';
-        $bytes  = 0;
-        if ($datei !== null && $datei !== '' && is_file($this->dateien->voll($datei))) {
-            $bytes = filesize($this->dateien->voll($datei));
-            if (Dateien::istBild($datei) && Dateien::endung($datei) !== 'svg') {
-                $art = 'bild';
-            } elseif (Dateien::istTextEndung($datei) && $bytes <= Dateien::MAX_TEXT_BYTES) {
-                $art    = 'text';
-                $inhalt = $this->dateien->lesen($datei);
-                if (! mb_check_encoding($inhalt, 'UTF-8')) {
-                    $art = 'binaer';
-                    $inhalt = null;
-                }
-            } else {
-                $art = 'binaer';
-            }
-        } elseif ($datei !== '' && $datei !== null) {
-            $datei = null;
+        if ($datei === null || $datei === '' || ! is_file($this->dateien->voll($datei))) {
+            $datei = $this->request->getGet('datei') === null && is_file($this->dateien->voll('index.html')) ? 'index.html' : '';
         }
-        if (($datei === null || $datei === '') && $this->request->getGet('datei') === null && is_file($this->dateien->voll('index.html'))) {
-            $datei  = 'index.html';
-            $inhalt = $this->dateien->lesen($datei);
-            $art    = mb_check_encoding($inhalt, 'UTF-8') ? 'text' : 'binaer';
-            $bytes  = strlen($inhalt);
-        }
-        $datei ??= '';
+        $start = $datei !== '' ? DateiAktionen::dateiDaten($this->dateien, $datei) : null;
 
         return view('editor/editor', $this->ansicht() + [
-            'baum'   => $this->dateien->baum(),
-            'datei'  => $datei,
-            'art'    => $art,
-            'inhalt' => $inhalt,
-            'bytes'  => $bytes,
-            'masse'  => $art === 'bild' ? \App\Libraries\Bild\Galerie::masse($this->dateien->voll($datei), $datei) : null,
-            'begleit' => $art === 'bild' && is_file($this->dateien->voll(preg_replace('/\.[a-z0-9]+$/i', '', $datei) . '.json')) ? json_decode($this->dateien->lesen(preg_replace('/\.[a-z0-9]+$/i', '', $datei) . '.json'), true) : null,
+            'baum'  => $this->dateien->baum(),
+            'datei' => $datei,
+            'start' => $start,
         ]);
     }
 

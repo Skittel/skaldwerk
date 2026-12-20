@@ -65,10 +65,22 @@ class Tipps extends Editor
             'ki'    => null,
         ],
         [
-            'titel' => 'Kleine Handgriffe im Editor',
-            'text'  => 'Dateien lassen sich mit der Maus in einen Ordner ziehen; auf die Liste ziehen legt sie zurück in die Wurzel. Strg+S speichert die geöffnete Datei, Tab rückt zwei Leerzeichen ein. „Neue Datei“ legt eine leere Textdatei an, „Grafik mit KI“ führt zur Bildseite.',
+            'id'    => 'editor',
+            'titel' => 'Der Editor: Tabs, Suche, Tastenkürzel',
+            'text'  => 'Der Editor öffnet Dateien in Tabs (Mittelklick schließt, Ziehen sortiert). Gespeichert wird nur ausdrücklich – ein Punkt im Tab zeigt ungespeicherte Änderungen. Der Pfeil in der Randspalte blendet eingebundene Teile (SSI-Includes) und verwiesene Dateien unter der Zeile ein, Strg + Klick auf einen Pfad öffnet ihn. Vor Farbwerten in CSS steht ein Farbfeld, ein Klick darauf öffnet den Farbwähler. Dateien lassen sich im Baum ziehen; Dateien vom Rechner auf den Baum ziehen lädt sie hoch. Rechtsklick auf Datei, Ordner oder Tab zeigt alle Aktionen.',
             'code'  => null,
             'ki'    => null,
+            'tasten' => [
+                ['Strg + S', 'Aktuelle Datei speichern'], ['Strg + Umschalt + S', 'Alle geänderten Dateien speichern'],
+                ['Strg + F', 'In der Datei suchen'], ['Strg + H', 'Suchen und Ersetzen'], ['F3 / Umschalt + F3', 'Nächster / vorheriger Treffer'],
+                ['Strg + G', 'Zu Zeile springen'], ['Strg + Z / Strg + Y', 'Rückgängig / Wiederholen'],
+                ['Strg + D', 'Zeile oder Auswahl duplizieren'], ['Strg + Q', 'Kommentar setzen oder entfernen'],
+                ['Alt + ↑ / Alt + ↓', 'Zeile nach oben / unten verschieben'], ['Strg + Umschalt + K', 'Zeile löschen'],
+                ['Tab / Umschalt + Tab', 'Einrücken / Ausrücken'], ['Strg + P', 'Datei über die Schnellauswahl öffnen'],
+                ['Strg + B', 'Dateibaum ein- oder ausblenden'], ['Alt + Z', 'Zeilenumbruch umschalten'],
+                ['Strg + Tab', 'Nächster Tab'], ['Strg + W', 'Tab schließen'],
+                ['Strg + Enter', 'KI-Auftrag im Promptfeld absenden'], ['Escape', 'Dialog, Menü, Suche oder Einblendung schließen'],
+            ],
         ],
     ];
 }

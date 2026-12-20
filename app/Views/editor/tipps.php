@@ -4,15 +4,20 @@
   <nav class="tipps-liste" aria-label="Tipps">
     <p class="mut klein">Dinge, die hier anders laufen als gewohnt oder die man schlicht wissen muss.</p>
     <?php foreach ($tipps as $i => $t): ?>
-      <a href="#tipp-<?= $i + 1 ?>" data-ziel="tipp-<?= $i + 1 ?>"<?= $i === 0 ? ' class="aktiv"' : '' ?>><?= esc($t['titel']) ?></a>
+      <a href="#tipp-<?= esc($t['id'] ?? $i + 1, 'attr') ?>" data-ziel="tipp-<?= esc($t['id'] ?? $i + 1, 'attr') ?>"<?= $i === 0 ? ' class="aktiv"' : '' ?>><?= esc($t['titel']) ?></a>
     <?php endforeach; ?>
   </nav>
   <div class="tipps-inhalt">
   <?php foreach ($tipps as $i => $t): ?>
-  <section class="tipp" id="tipp-<?= $i + 1 ?>"<?= $i === 0 ? '' : ' hidden' ?>>
+  <section class="tipp" id="tipp-<?= esc($t['id'] ?? $i + 1, 'attr') ?>"<?= $i === 0 ? '' : ' hidden' ?>>
     <h3><?= esc($t['titel']) ?></h3>
     <p><?= esc($t['text']) ?></p>
     <?php if ($t['code'] !== null): ?><pre class="tipp-code"><code><?= esc($t['code']) ?></code></pre><?php endif; ?>
+    <?php if (! empty($t['tasten'])): // Tastenkürzel des Editors (Editor-Modernisierung, 20.12.2026) ?>
+    <table class="tipp-tasten"><thead><tr><th>Tastenkürzel</th><th>Funktion</th></tr></thead><tbody>
+      <?php foreach ($t['tasten'] as [$k, $f]): ?><tr><td><kbd><?= esc($k) ?></kbd></td><td><?= esc($f) ?></td></tr><?php endforeach; ?>
+    </tbody></table>
+    <?php endif; ?>
     <?php if ($t['ki'] !== null): ?>
     <div class="ki-satz">
       <span class="ki-satz-marke">Satz für die KI</span>

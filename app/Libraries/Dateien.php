@@ -89,10 +89,53 @@ final class Dateien
                 $dateien[$name] = ['typ' => 'datei', 'name' => $name, 'pfad' => $kind, 'bytes' => filesize($voll . '/' . $name)];
             }
         }
+        // Skaldwerk-Systemdateien kennzeichnen (Editor-Modernisierung, 20.12.2026): JSON-Begleitdateien der Bilder
+        foreach ($dateien as $name => $d) {
+            if (self::endung($name) === 'json' && $this->istBegleitdatei($d['pfad'], array_keys($dateien))) {
+                $dateien[$name]['system'] = true;
+            }
+        }
         ksort($ordner, SORT_NATURAL | SORT_FLAG_CASE);
         ksort($dateien, SORT_NATURAL | SORT_FLAG_CASE);
 
         return array_values(array_merge($ordner, $dateien));
+    }
+
+    /**
+     * Begleitdatei eines Bildes? Gleichnamige Bilddatei im selben Ordner und die Struktur, die
+     * Bilder::speichern schreibt (breite, hoehe, zeit) – nicht nur die Endung.
+     *
+     * @param string[]|null $nachbarn Dateinamen im selben Ordner, falls schon bekannt
+     */
+    public function istBegleitdatei(string $rel, ?array $nachbarn = null): bool
+    {
+        if (self::endung($rel) !== 'json') {
+            return false;
+        }
+        $voll  = $this->voll($rel);
+        $stamm = preg_replace('/\.json$/i', '', basename($rel));
+        $nachbarn ??= is_dir(dirname($voll)) ? (scandir(dirname($voll)) ?: []) : [];
+        $bild = false;
+        foreach ($nachbarn as $n) {
+            if ($n !== basename($rel) && preg_replace('/\.[a-z0-9]+$/i', '', $n) === $stamm && self::istBild($n)) {
+                $bild = true;
+                break;
+            }
+        }
+        if (! $bild || ! is_file($voll) || filesize($voll) > 65536) {
+            return false;
+        }
+        $d = json_decode((string) file_get_contents($voll), true);
+
+        return is_array($d) && isset($d['breite'], $d['hoehe'], $d['zeit']);
+    }
+
+    /** SHA-256 des aktuellen Dateiinhalts (für den Versionsabgleich beim Speichern) */
+    public function sha256(string $rel): ?string
+    {
+        $voll = $this->voll($rel);
+
+        return is_file($voll) ? hash_file('sha256', $voll) : null;
     }
 
     public function lesen(string $rel): string

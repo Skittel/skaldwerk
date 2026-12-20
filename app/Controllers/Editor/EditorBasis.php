@@ -13,6 +13,7 @@ use App\Libraries\Sperre;
 use App\Models\SitzungModel;
 use CodeIgniter\Controller;
 use CodeIgniter\HTTP\RedirectResponse;
+use CodeIgniter\HTTP\ResponseInterface;
 
 /** Gemeinsames für den Editor: Sitzung, Webseite, Rechte, Sperre, Schnappschuss nach Änderungen. */
 abstract class EditorBasis extends Controller
@@ -41,8 +42,8 @@ abstract class EditorBasis extends Controller
         return (new Sperre())->haelt((int) $this->webseite['id'], 'sitzung', $this->sitzung['id']);
     }
 
-    /** Schreibender Zugriff erlaubt? Sonst Weiterleitung mit Meldung. */
-    protected function schreibenErlaubt(string $recht = 'bearbeiten'): ?RedirectResponse
+    /** Schreibender Zugriff erlaubt? Sonst Weiterleitung (oder JSON-Fehler) mit Meldung. */
+    protected function schreibenErlaubt(string $recht = 'bearbeiten'): ?ResponseInterface
     {
         if (! $this->darf($recht)) {
             return $this->zurueck('Dafür fehlt das Recht „' . $recht . '“.', 'fehler');
@@ -57,11 +58,31 @@ abstract class EditorBasis extends Controller
         return null;
     }
 
-    protected function zurueck(string $meldung, string $art = 'ok', ?string $datei = null): RedirectResponse
+    /**
+     * Antwort nach einer Aktion: Weiterleitung zum Editor mit Meldung – oder, wenn die Anfrage per fetch kam
+     * (X-Requested-With), JSON {ok, meldung, datei, csrf, …} (Editor-Modernisierung, 20.12.2026).
+     */
+    protected function zurueck(string $meldung, string $art = 'ok', ?string $datei = null, array $extra = [], int $status = 0): ResponseInterface
     {
+        if ($this->ajax()) {
+            return $this->json($art === 'ok', $extra + ['meldung' => $meldung, 'datei' => $datei], $status ?: ($art === 'ok' ? 200 : 400));
+        }
         $ziel = Hostweiche::url('/dateien') . ($datei !== null && $datei !== '' ? '?datei=' . rawurlencode($datei) : '');
 
         return redirect()->to($ziel)->with('meldung', $meldung)->with('meldung_art', $art);
+    }
+
+    /** Kam die Anfrage per fetch aus dem Editor? */
+    protected function ajax(): bool
+    {
+        return strtolower((string) $this->request->getHeaderLine('X-Requested-With')) === 'xmlhttprequest';
+    }
+
+    /** JSON-Antwort mit frischem CSRF-Token (das Token wechselt nach jedem POST) */
+    protected function json(bool $ok, array $daten = [], int $status = 200): ResponseInterface
+    {
+        return $this->response->setStatusCode($status)->setHeader('Cache-Control', 'no-store')
+            ->setJSON(['ok' => $ok, 'csrf' => [csrf_token() => csrf_hash()]] + $daten);
     }
 
     protected function akteur(): array

@@ -40,6 +40,10 @@ switch ($weiche->art) {
             $r->post('bilder/hochladen', 'Editor\BilderSeite::hochladen');
             $r->post('bilder/aktion', 'Editor\BilderSeite::aktion');
             $r->get('datei/laden', 'Editor\DateiAktionen::laden');
+            $r->get('datei/inhalt', 'Editor\DateiAktionen::inhalt'); // Editor-Modernisierung (20.12.2026): Inhalt + SHA als JSON
+            $r->get('datei/baum', 'Editor\DateiAktionen::baum');
+            $r->post('datei/ordner', 'Editor\DateiAktionen::ordner');
+            $r->post('datei/duplizieren', 'Editor\DateiAktionen::duplizieren');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
             $r->post('datei/hochladen', 'Editor\DateiAktionen::hochladen');

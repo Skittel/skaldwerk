@@ -1,189 +1,208 @@
 <?= view('editor/kopf', ['seite' => 'editor']) ?>
 <?php
-// Editor für alle Textdateien mit Speichern-Knopf und Syntaxhervorhebung (Stefan, 20.12.2026; die Nur-lesen-Fassung
-// vom 19.12. ist damit Geschichte). Daneben: Hochladen, neue Datei, umbenennen/verschieben (auch mit der Maus), löschen, ZIP.
+/**
+ * Editor (Modernisierung, Auftrag Stefan 20.12.2026): drei Spalten – Dateibaum, Quellcode mit Tabs (CodeMirror 5),
+ * Werkzeugbereich mit Vorschau und KI. Baum und Startdatei kommen als JSON mit; alles Weitere lädt editor.js per fetch.
+ * Rechte, Sperre und KI-Lauf entscheiden serverseitig (DateiAktionen); hier nur, was angezeigt wird.
+ */
 $schreiben = $haelt && ! $kiAktiv && in_array('bearbeiten', $rechte, true);
 $hochladen = $haelt && ! $kiAktiv && in_array('hochladen', $rechte, true);
-// Verschieben mit der Maus (Stefan, 20.12.2026): Dateien und Ordner sind ziehbar, Ordner und die Wurzel nehmen sie an
-$zieh = $schreiben ? ' draggable="true"' : '';
-// Kleine Strich-Icons (Stefan, 20.12.2026: Leiste und Dateiaktionen als Icons)
-$ikon = static fn (string $name): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
-    'download' => '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
-    'upload'   => '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
-    'loeschen' => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>',
-    'neu'      => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
-    'zip-ab'   => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 10v6"/><path d="m9.5 13.5 2.5 2.5 2.5-2.5"/>',
-    'zip-auf'  => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 16v-6"/><path d="m9.5 12.5 2.5-2.5 2.5 2.5"/>',
-    'stift'    => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
-][$name] . '</svg>';
-$baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen, $zieh, $schreiben, $ikon): void {
-    foreach ($knoten as $k) {
-        if ($k['typ'] === 'ordner') {
-            $offen = $aktiv !== '' && str_starts_with($aktiv, $k['pfad'] . '/');
-            echo '<details class="ordner"', $offen || $tiefe === 0 ? ' open' : '', ' data-pfad="', esc($k['pfad'], 'attr'), '"><summary', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '"', $schreiben ? ' data-ziel="' . esc($k['pfad'], 'attr') . '"' : '', '><span class="sym">▸</span>', esc($k['name']), '</summary>';
-            $baumZeichnen($k['kinder'], $aktiv, $tiefe + 1);
-            echo '</details>';
-        } else {
-            // Beim Überfahren erscheinen rechts Herunterladen und Löschen (Stefan, 20.12.2026)
-            echo '<div class="datei-zeile', $k['pfad'] === $aktiv ? ' aktiv' : '', '"><a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '"', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '" href="/dateien?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>',
-                '<span class="datei-aktionen"><a class="ikon" href="/datei/laden?pfad=', rawurlencode($k['pfad']), '&amp;download=1" title="', esc($k['name'], 'attr'), ' herunterladen" aria-label="Herunterladen">', $ikon('download'), '</a>',
-                $schreiben ? '<button type="button" class="ikon" data-umbenennen title="' . esc($k['name'], 'attr') . ' umbenennen" aria-label="Umbenennen">' . $ikon('stift') . '</button>' : '',
-                $schreiben ? '<button type="button" class="ikon warnung" data-loeschen="' . esc($k['pfad'], 'attr') . '" title="' . esc($k['name'], 'attr') . ' löschen" aria-label="Löschen">' . $ikon('loeschen') . '</button>' : '',
-                '</span></div>';
-        }
-    }
-};
+$darfKi    = in_array('ki', $rechte, true);
+$knopfText = (($sperre['art'] ?? 'frei') === 'frei') ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen';
+$lesehinweis = $haelt
+    ? ($kiAktiv ? 'Ein KI-Auftrag wird gerade bearbeitet – solange nur lesen.' : 'Zum Bearbeiten fehlt das Recht „bearbeiten“.')
+    : 'Zum Bearbeiten bitte zuerst „' . $knopfText . '“ auswählen.';
+$ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" width="' . $g . '" height="' . $g . '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
+    'neu'        => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+    'ordner-neu' => '<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M12 11v6M9 14h6"/>',
+    'upload'     => '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
+    'filter'     => '<path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/>',
+    'mehr'       => '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    'speichern'  => '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/>',
+    'alle'       => '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/><path d="M21 8v13H9"/>',
+    'undo'       => '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
+    'redo'       => '<path d="m15 14 5-5-5-5"/><path d="M20 9H10a6 6 0 0 0 0 12h3"/>',
+    'suche'      => '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
+    'ersetzen'   => '<path d="M4 7h9"/><path d="m10 4 3 3-3 3"/><path d="M20 17h-9"/><path d="m14 14-3 3 3 3"/>',
+    'umbruch'    => '<path d="M3 6h18"/><path d="M3 12h13a3 3 0 0 1 0 6h-4"/><path d="m14 16-2 2 2 2"/><path d="M3 18h5"/>',
+    'format'     => '<path d="M4 6h16"/><path d="M8 12h12"/><path d="M4 18h16"/>',
+    'mond'       => '<path d="M21 13A9 9 0 1 1 11 3a7 7 0 0 0 10 10Z"/>',
+    'baum'       => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
+    'seite'      => '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/>',
+    'maxi'       => '<path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/>',
+    'mini'       => '<path d="M4 14h6v6"/><path d="M20 10h-6V4"/><path d="M14 10l7-7"/><path d="M3 21l7-7"/>',
+    'zu'         => '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
+    'hoch'       => '<path d="m18 15-6-6-6 6"/>',
+    'runter'     => '<path d="m6 9 6 6 6-6"/>',
+    'tab'        => '<path d="M7 17 17 7"/><path d="M8 7h9v9"/>',
+    'neu-laden'  => '<path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/>',
+    'sparkles'   => '<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>',
+    'ablage'     => '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M4 17v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/>',
+][$n] . '</svg>';
+$ansichten  = \App\Controllers\Editor\Vorschauseite::ANSICHTEN;
+$daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 ?>
-<?php $mitSeite = $datei !== '' && $art === 'text' && $vorschauUrl; // rechte Spalte Vorschau + KI (Stefan, 20.12.2026) ?>
-<div class="raum<?= $mitSeite ? ' mit-seite' : '' ?>" id="raum">
-<script>(function(r){try{var a=sessionStorage.getItem('sw-b1'),b=sessionStorage.getItem('sw-b2');if(a)r.style.setProperty('--b1',a);if(b)r.style.setProperty('--b2',b);}catch(e){}})(document.getElementById('raum'));</script>
-  <aside class="baum">
+<div class="raum ed" id="raum"
+  data-schreiben="<?= $schreiben ? '1' : '0' ?>" data-hochladen="<?= $hochladen ? '1' : '0' ?>" data-ki="<?= $darfKi && $haelt && ! $kiAktiv ? '1' : '0' ?>"
+  data-haelt="<?= $haelt ? '1' : '0' ?>" data-ki-aktiv="<?= $kiAktiv ? '1' : '0' ?>"
+  data-webseite="<?= esc($webseite['kennung'], 'attr') ?>" data-benutzer="<?= esc((string) $sitzung['benutzer_id'], 'attr') ?>"
+  data-vorschau="<?= esc((string) ($vorschauUrl ?? ''), 'attr') ?>" data-lesehinweis="<?= esc($lesehinweis, 'attr') ?>"
+  data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
+<script type="application/json" id="ed-daten"><?= json_encode($daten, JSON_HEX_TAG | JSON_HEX_AMP | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) ?></script>
+<script>(function(r){try{var k='sw-ed-'+r.dataset.webseite+'-'+r.dataset.benutzer,a=localStorage.getItem(k+'-b1'),b=localStorage.getItem(k+'-b2'),l=localStorage.getItem(k+'-layout');if(a)r.style.setProperty('--b1',JSON.parse(a)+'px');if(b){var t=JSON.parse(b);r.style.setProperty('--b2',t+'fr');r.style.setProperty('--b3',(1-t).toFixed(3)+'fr');}if(l){var o=JSON.parse(l);if(o.baum===false)r.classList.add('ohne-baum');if(o.seite===false)r.classList.add('ohne-seite');}}catch(e){}})(document.getElementById('raum'));</script>
+
+  <aside class="baum" id="baum" aria-label="Dateien">
     <div class="baum-kopf">
       <strong>Dateien</strong>
-      <?php // Leiste nur mit Icons (Stefan, 20.12.2026); „Grafik mit KI“ entfällt, Herunterladen/Löschen stehen an der Datei ?>
+      <div class="baum-knoepfe">
+        <?php if ($schreiben): ?>
+          <button type="button" class="ikon" data-aktion="neu" data-tipp="Neue Datei" aria-label="Neue Datei"><?= $ikon('neu') ?></button>
+          <button type="button" class="ikon" data-aktion="ordner" data-tipp="Neuer Ordner" aria-label="Neuer Ordner"><?= $ikon('ordner-neu') ?></button>
+        <?php endif; ?>
+        <?php if ($hochladen): ?>
+          <button type="button" class="ikon" data-dialog="hochladen" data-tipp="Dateien hochladen" aria-label="Hochladen"><?= $ikon('upload') ?></button>
+        <?php endif; ?>
+        <button type="button" class="ikon" data-aktion="filtern" data-tipp="Dateien filtern" aria-label="Dateien filtern"><?= $ikon('filter') ?></button>
+        <button type="button" class="ikon" data-aktion="baum-mehr" data-tipp="Weitere Aktionen" aria-label="Weitere Aktionen"><?= $ikon('mehr') ?></button>
+      </div>
+    </div>
+    <div class="baum-filter" id="baum-filter" hidden><input type="search" id="baum-suche" placeholder="Dateien filtern …" aria-label="Dateien filtern" autocomplete="off" spellcheck="false"></div>
+    <nav class="baum-liste" id="baum-liste" data-ziel="" role="tree" aria-label="Dateibaum"></nav>
+    <?php if ($hochladen): ?><div class="bl-ablage ed-ablage" id="baum-ablage" hidden><div><?= $ikon('ablage', 28) ?><p>Dateien hier ablegen, um sie hochzuladen</p><p class="bl-ablage-zaehler" hidden></p></div></div><?php endif; ?>
+  </aside>
+  <div class="griff" data-griff="1" title="Spaltenbreite ziehen · Doppelklick: Vorgabe" role="separator" aria-orientation="vertical"></div>
+
+  <main class="blatt" id="blatt">
+    <div class="tabs" id="tabs" role="tablist" aria-label="Geöffnete Dateien"></div>
+    <div class="ed-leiste" id="ed-leiste">
+      <div class="ed-leiste-knoepfe" id="ed-leiste-knoepfe">
+        <?php if ($schreiben): ?>
+          <button type="button" class="ikon" data-befehl="speichern" data-tipp="Speichern (Strg + S)" aria-label="Speichern"><?= $ikon('speichern') ?></button>
+          <button type="button" class="ikon" data-befehl="alle-speichern" data-tipp="Alle geänderten Dateien speichern (Strg + Umschalt + S)" aria-label="Alle speichern"><?= $ikon('alle') ?></button>
+          <span class="ed-trenner"></span>
+          <button type="button" class="ikon" data-befehl="rueckgaengig" data-tipp="Rückgängig (Strg + Z)" aria-label="Rückgängig"><?= $ikon('undo') ?></button>
+          <button type="button" class="ikon" data-befehl="wiederholen" data-tipp="Wiederholen (Strg + Y)" aria-label="Wiederholen"><?= $ikon('redo') ?></button>
+          <span class="ed-trenner"></span>
+        <?php endif; ?>
+        <button type="button" class="ikon" data-befehl="suchen" data-tipp="Suchen (Strg + F)" aria-label="Suchen"><?= $ikon('suche') ?></button>
+        <?php if ($schreiben): ?><button type="button" class="ikon" data-befehl="ersetzen" data-tipp="Suchen und Ersetzen (Strg + H)" aria-label="Suchen und Ersetzen"><?= $ikon('ersetzen') ?></button><?php endif; ?>
+        <span class="ed-trenner"></span>
+        <button type="button" class="ikon" data-befehl="umbruch" data-tipp="Zeilenumbruch umschalten (Alt + Z)" aria-label="Zeilenumbruch" aria-pressed="false"><?= $ikon('umbruch') ?></button>
+        <?php if ($schreiben): ?><button type="button" class="ikon" data-befehl="formatieren" data-tipp="Quellcode formatieren (HTML, CSS, JavaScript, JSON)" aria-label="Formatieren"><?= $ikon('format') ?></button><?php endif; ?>
+        <button type="button" class="ikon" data-befehl="dunkel" data-tipp="Dark Mode für den Quellcode umschalten" aria-label="Dark Mode" aria-pressed="false"><?= $ikon('mond') ?></button>
+      </div>
+      <div class="ed-leiste-rechts">
+        <button type="button" class="ikon" data-befehl="baum" data-tipp="Dateibaum ein- oder ausblenden (Strg + B)" aria-label="Dateibaum" aria-pressed="true"><?= $ikon('baum') ?></button>
+        <button type="button" class="ikon" data-befehl="seite" data-tipp="Werkzeuge (Vorschau und KI) ein- oder ausblenden" aria-label="Werkzeuge" aria-pressed="true"><?= $ikon('seite') ?></button>
+        <button type="button" class="ikon" data-befehl="maximieren" data-tipp="Editor maximieren" aria-label="Editor maximieren"><span class="an"><?= $ikon('maxi') ?></span><span class="aus" hidden><?= $ikon('mini') ?></span></button>
+        <button type="button" class="ikon" data-befehl="mehr" data-tipp="Weitere Einstellungen" aria-label="Weitere Einstellungen"><?= $ikon('mehr') ?></button>
+      </div>
+    </div>
+    <div class="ed-suche" id="ed-suche" hidden>
+      <div class="ed-suche-zeile">
+        <label class="ed-suche-feld"><?= $ikon('suche', 14) ?><input type="text" id="ed-such-begriff" placeholder="Suchen …" aria-label="Suchbegriff" autocomplete="off" spellcheck="false"><span class="ed-such-zahl" id="ed-such-zahl"></span></label>
+        <button type="button" class="ed-such-opt" data-such-opt="gross" data-tipp="Groß-/Kleinschreibung beachten" aria-pressed="false">Aa</button>
+        <button type="button" class="ed-such-opt" data-such-opt="wort" data-tipp="Nur ganze Wörter" aria-pressed="false"><u>ab</u></button>
+        <button type="button" class="ed-such-opt" data-such-opt="regex" data-tipp="Regulärer Ausdruck" aria-pressed="false">.*</button>
+        <button type="button" class="ed-such-opt" data-such-opt="auswahl" data-tipp="Nur in der Auswahl suchen" aria-pressed="false">≡</button>
+        <button type="button" class="ikon" data-such="zurueck" data-tipp="Vorheriger Treffer (Umschalt + F3)" aria-label="Vorheriger Treffer"><?= $ikon('hoch') ?></button>
+        <button type="button" class="ikon" data-such="weiter" data-tipp="Nächster Treffer (F3)" aria-label="Nächster Treffer"><?= $ikon('runter') ?></button>
+        <button type="button" class="ikon" data-such="zu" data-tipp="Schließen (Escape)" aria-label="Suche schließen"><?= $ikon('zu') ?></button>
+      </div>
       <?php if ($schreiben): ?>
-        <button type="button" class="knopf klein ikon-knopf" data-dialog="neu" title="Neue leere Textdatei anlegen" aria-label="Neue Datei"><?= $ikon('neu') ?></button>
-      <?php endif; ?>
-      <?php if ($hochladen): ?>
-        <button type="button" class="knopf klein ikon-knopf" data-dialog="hochladen" title="Dateien hochladen" aria-label="Hochladen"><?= $ikon('upload') ?></button>
-      <?php endif; ?>
-      <a class="knopf klein ikon-knopf" href="/arbeitsstand.zip" title="Alle Dateien als ZIP herunterladen" aria-label="ZIP herunterladen"><?= $ikon('zip-ab') ?></a>
-      <?php if ($hochladen): ?>
-        <button type="button" class="knopf klein ikon-knopf" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen" aria-label="ZIP hochladen"><?= $ikon('zip-auf') ?></button>
+      <div class="ed-suche-zeile ed-ersetzen" id="ed-ersetzen" hidden>
+        <label class="ed-suche-feld"><?= $ikon('ersetzen', 14) ?><input type="text" id="ed-ersatz" placeholder="Ersetzen durch …" aria-label="Ersetzen durch" autocomplete="off" spellcheck="false"></label>
+        <button type="button" class="knopf klein" data-such="ersetzen">Ersetzen</button>
+        <button type="button" class="knopf klein" data-such="alle-ersetzen">Alle ersetzen</button>
+      </div>
       <?php endif; ?>
     </div>
-    <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
-      <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
-    </nav>
-    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Doppelklick auf einen Namen benennt um. Ziehen verschiebt in einen Ordner, auf die Liste ziehen legt in die Wurzel. Dateien vom Rechner hierher ziehen lädt sie hoch.</div><?php endif; ?>
-    <?php if ($schreiben): ?><form method="post" action="/datei/loeschen" id="form-loeschen" hidden><?= csrf_field() ?><input type="hidden" name="pfad"></form><?php endif; ?>
-    <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
-  </aside>
-  <div class="griff" data-griff="1" title="Spaltenbreite ziehen"></div>
-
-  <main class="blatt">
-    <?php if ($datei === ''): ?>
-      <div class="leer">
-        <h2>Wähle links eine Datei</h2>
-        <p class="mut">Inhalte ändert die <a href="/ki">KI</a>. Für Handarbeit: alles als ZIP herunterladen, außerhalb bearbeiten und als ZIP wieder hochladen.</p>
+    <div class="ed-flaeche" id="ed-flaeche">
+      <div class="ed-leer" id="ed-leer">
+        <h2>Wählen Sie links eine Datei</h2>
+        <p class="mut">Klicken Sie im Dateibaum auf eine Datei oder öffnen Sie eine mit <kbd>Strg</kbd> + <kbd>P</kbd> über die Schnellauswahl.</p>
       </div>
-    <?php else: ?>
-      <div class="blatt-kopf">
-        <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
-        <?php if ($mitSeite): ?><button type="button" class="knopf klein ms-auto" id="seite-knopf" title="Rechte Spalte mit Vorschau und KI ein- oder ausblenden">Vorschau &amp; KI ⟩</button><?php endif; ?>
-      </div>
-      <?php if ($art === 'text'): ?>
-        <?php
-        // Sprache für die Hervorhebung nach Endung (Stefan, 20.12.2026: „besonders für html“)
-        $sprache = ['html' => 'xml', 'htm' => 'xml', 'xml' => 'xml', 'svg' => 'xml', 'rss' => 'xml', 'atom' => 'xml', 'webmanifest' => 'json', 'css' => 'css', 'js' => 'javascript', 'mjs' => 'javascript', 'json' => 'json', 'map' => 'json', 'md' => 'markdown', 'yml' => 'yaml', 'yaml' => 'yaml', 'toml' => 'ini', 'ini' => 'ini', 'htaccess' => 'apache'][\App\Libraries\Dateien::endung($datei)] ?? 'plaintext';
-        ?>
-        <form method="post" action="/datei/speichern" class="editorform" id="editorform" data-sprache="<?= $sprache ?>"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
-          <div class="code"><div class="zeilen" aria-hidden="true"></div>
-            <div class="flaeche"><pre class="hl" aria-hidden="true"><code class="language-<?= $sprache ?>"></code></pre><textarea name="inhalt" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="Dateiinhalt"<?= $schreiben ? '' : ' readonly' ?>><?= esc($inhalt) ?></textarea></div>
-          </div>
-          <div class="editor-fuss">
-            <?php if ($schreiben): ?>
-              <button class="knopf primaer" type="submit" id="speichern">Speichern</button><span class="mut klein" id="editor-zustand">Strg+S speichert.</span>
-            <?php else: ?>
-              <span class="mut klein"><?= $haelt ? ($kiAktiv ? 'Ein KI-Lauf läuft – solange nur lesen.' : 'Zum Bearbeiten fehlt das Recht „bearbeiten“.') : 'Zum Bearbeiten bitte zuerst „' . (($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen') . '“ auswählen.' ?></span>
-            <?php endif; ?>
-          </div>
-        </form>
-        <link rel="stylesheet" href="/assets/hljs/github.min.css"><script src="/assets/hljs/highlight.min.js"></script>
-      <?php elseif ($art === 'bild'): // Bildansicht (Stefan, 20.12.2026): gemeinsame Vorschau wie in der Bilderverwaltung; KI-Bearbeitung und Größenvarianten dort
-          [$mB, $mH] = $masse ?? [null, null];
-          $zIkon = static fn (string $d): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>'; ?>
-        <div class="bild-ansicht" id="bild-ansicht">
-          <div class="ki-werkzeuge bl-werkzeuge">
-            <span class="bl-vorschau-name" title="<?= esc('/' . $datei, 'attr') ?>">/<?= esc($datei) ?></span>
-            <div class="ki-werkzeuge-rechts">
-              <button type="button" class="ikon" data-zoom="aus" data-tipp="Bild verkleinern" aria-label="Bild verkleinern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>') ?></button>
-              <button type="button" class="bl-zoom-wert" data-zoom-wert data-tipp="Bild in Originalgröße anzeigen">100 %</button>
-              <button type="button" class="ikon" data-zoom="ein" data-tipp="Bild vergrößern" aria-label="Bild vergrößern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>') ?></button>
-              <button type="button" class="ikon" data-zoom="original" data-tipp="Bild in Originalgröße anzeigen" aria-label="Originalgröße"><?= $zIkon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>') ?></button>
-              <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Bild auf die verfügbare Fläche vergrößern oder verkleinern" aria-label="Einpassen"><?= $zIkon('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>') ?></button>
-              <button type="button" class="ikon" data-kopieren="/<?= esc($datei, 'attr') ?>" data-tipp="Dateipfad kopieren" aria-label="Dateipfad kopieren"><?= $zIkon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>') ?></button>
-              <a class="ikon" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" data-tipp="Bild herunterladen" aria-label="Bild herunterladen"><?= $zIkon('<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>') ?></a>
-              <a class="knopf klein" href="/bilder?bild=<?= rawurlencode($datei) ?>" data-tipp="Mit KI bearbeiten, Größe und Format ändern, umbenennen">In Bilderverwaltung öffnen</a>
-              <?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/ki?bilder=<?= rawurlencode($datei) ?>" data-tipp="Dieses Bild dem nächsten KI-Auftrag beigeben"><?= $zIkon('<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>') ?> Auf Website verwenden</a><?php endif; ?>
-            </div>
-          </div>
-          <div class="bl-buehne" id="bild-buehne"><div class="bl-leinwand"><img id="bild-vorschau" class="<?= in_array(strtolower(pathinfo($datei, PATHINFO_EXTENSION)), ['png', 'webp', 'gif', 'svg', 'avif'], true) ? 'schach' : '' ?>" src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>" draggable="false" data-breite="<?= (int) $mB ?>" data-hoehe="<?= (int) $mH ?>"></div></div>
-          <div class="bild-werkzeuge bild-zeile">
-            <span><?= esc(basename($datei)) ?></span>
-            <?php if ($mB): ?><span class="mut"><?= (int) $mB ?> × <?= (int) $mH ?> px</span><?php endif; ?>
-            <span class="mut"><?= esc(\App\Libraries\Dateien::groesse((int) $bytes)) ?></span>
-            <span class="mut"><?= esc(strtoupper(pathinfo($datei, PATHINFO_EXTENSION))) ?></span>
-            <?php if ($begleit): ?><span class="mut">KI-Bild<?= isset($begleit['modell']) ? ' · ' . esc($begleit['modell']) : '' ?><?= isset($begleit['prompt']) ? ' · „' . esc(mb_substr($begleit['prompt'], 0, 120)) . '“' : '' ?><?= isset($begleit['anweisung']) ? ' · Anweisung „' . esc(mb_substr($begleit['anweisung'], 0, 120)) . '“' : '' ?></span><?php endif; ?>
-          </div>
-        </div>
-      <?php else: ?>
-        <div class="leer"><p class="mut">Diese Datei lässt sich hier nicht anzeigen. Du kannst sie herunterladen oder ersetzen, indem du eine gleichnamige Datei hochlädst.</p></div>
-      <?php endif; ?>
-    <?php endif; ?>
+      <div class="ed-code" id="ed-code" hidden></div>
+      <div class="ed-bilder" id="ed-bilder"></div>
+    </div>
+    <div class="ed-status" id="ed-status">
+      <span class="ed-status-links" id="ed-status-links"><?= $schreiben ? '' : esc($lesehinweis) ?></span>
+      <span class="ed-status-rechts" id="ed-status-rechts"></span>
+    </div>
   </main>
-  <?php if ($mitSeite): ?><div class="griff" data-griff="2" title="Spaltenbreite ziehen"></div><?php endif; ?>
-  <?php if ($mitSeite):
-      $vorschauPfad = in_array(strtolower(pathinfo($datei, PATHINFO_EXTENSION)), ['html', 'htm'], true) ? $datei : '';
-      $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>
-  <aside class="seite" id="seite">
+  <div class="griff" data-griff="2" title="Spaltenbreite ziehen · Doppelklick: Vorgabe" role="separator" aria-orientation="vertical"></div>
+
+  <aside class="seite" id="seite" aria-label="Werkzeuge">
     <div class="seite-leiste">
       <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#seite-geraet">
-        <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
+        <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>" data-tipp="<?= esc($name) ?> · <?= $b ?> × <?= $h ?>"><?= esc($name) ?></button><?php endforeach; ?>
       </nav>
       <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
-      <a class="knopf klein still" data-gross="/vorschau?ansicht={a}<?= $vorschauPfad !== '' ? '&amp;pfad=' . rawurlencode($vorschauPfad) : '' ?>" href="/vorschau?ansicht=desktop<?= $vorschauPfad !== '' ? '&amp;pfad=' . rawurlencode($vorschauPfad) : '' ?>" title="Große Vorschau in neuem Tab, in der gewählten Ansicht" target="skaldwerk-vorschau">↗</a>
+      <div class="ki-werkzeuge-rechts">
+        <button type="button" class="ikon" id="seite-neu-laden" data-tipp="Vorschau aktualisieren" aria-label="Vorschau aktualisieren"><?= $ikon('neu-laden') ?></button>
+        <a class="ikon" id="seite-gross" data-gross="/vorschau?ansicht={a}" href="/vorschau?ansicht=desktop" target="skaldwerk-vorschau" data-tipp="Vorschau in neuem Tab öffnen" aria-label="Vorschau in neuem Tab öffnen"><?= $ikon('tab') ?></a>
+      </div>
     </div>
     <div class="seite-vorschau rahmen-platz">
-      <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl . $vorschauPfad, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
+      <?php if ($vorschauUrl): ?>
+        <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
+      <?php else: ?>
+        <p class="mut" style="padding:1rem">Keine Vorschau verfügbar.</p>
+      <?php endif; ?>
     </div>
-    <?php if (in_array('ki', $rechte, true)): ?>
+    <?php if ($darfKi): ?>
     <div class="seite-ki">
       <form method="post" action="/ki/starten" class="ki-datei" id="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard"><input type="hidden" name="quelle" value="editor">
-        <textarea name="prompt" rows="3" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>In der Datei /<?= esc($datei) ?>: </textarea>
-        <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
+        <textarea name="prompt" id="ki-datei-prompt" rows="3" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei" placeholder="Was möchten Sie ändern oder erstellen? (Strg + Enter startet)"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>></textarea>
+        <button class="knopf primaer" type="submit" data-tipp="Strg + Enter"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>><?= $ikon('sparkles', 15) ?> Auftrag starten</button>
       </form>
       <div class="ki-stand" id="ki-stand" hidden></div>
-      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Lauf arbeitet gerade – <a href="/ki">zur KI-Seite</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten bitte zuerst „<?= ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?>“ auswählen.</p><?php endif; ?>
+      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Auftrag wird gerade bearbeitet – <a href="/ki">zum KI-Assistenten</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten bitte zuerst „<?= esc($knopfText) ?>“ auswählen.</p><?php endif; ?>
     </div>
     <?php endif; ?>
   </aside>
-  <?php endif; ?>
 </div>
+
+<div class="ed-menue" id="ed-menue" hidden role="menu"></div>
+<div class="ed-farbe" id="ed-farbe" hidden></div>
+
+<dialog id="dialog-frage" class="ed-dialog"><h3 id="dialog-frage-titel"></h3><p id="dialog-frage-text"></p><menu id="dialog-frage-knoepfe"></menu></dialog>
+<dialog id="dialog-eingabe" class="ed-dialog"><form method="dialog"><h3 id="dialog-eingabe-titel"></h3><p class="mut" id="dialog-eingabe-text"></p><label><span id="dialog-eingabe-label">Pfad</span><input id="dialog-eingabe-feld" autocomplete="off" spellcheck="false"></label><p class="ed-dialog-fehler" id="dialog-eingabe-fehler" hidden></p><menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer" value="ok" id="dialog-eingabe-ok">OK</button></menu></form></dialog>
+<dialog id="dialog-schnell" class="ed-dialog ed-schnell"><input id="schnell-feld" placeholder="Datei öffnen … (Name oder Pfad)" aria-label="Datei öffnen" autocomplete="off" spellcheck="false"><div id="schnell-liste" class="ed-schnell-liste" role="listbox"></div></dialog>
 
 <?php if ($hochladen): ?>
 <dialog id="dialog-hochladen">
-  <form method="post" action="/datei/hochladen" enctype="multipart/form-data"><?= csrf_field() ?>
+  <form method="post" action="/datei/hochladen" enctype="multipart/form-data" id="form-hochladen"><?= csrf_field() ?>
     <h3>Dateien hochladen</h3>
-    <label>In Ordner <input name="ordner" value="<?= esc($datei !== '' && str_contains($datei, '/') ? dirname($datei) : '', 'attr') ?>" placeholder="leer = Wurzel"></label>
+    <label>In Ordner <input name="ordner" id="hochladen-ordner" value="" placeholder="leer = Wurzel" autocomplete="off" spellcheck="false"></label>
     <label>Dateien <input type="file" name="dateien[]" multiple required></label>
     <p class="mut">Gleichnamige Dateien werden ersetzt. Keine Skripte für den Server (php, cgi …).</p>
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Hochladen</button></menu>
   </form>
 </dialog>
-<?php if ($schreiben): ?>
-<dialog id="dialog-neu">
-  <form method="post" action="/datei/anlegen"><?= csrf_field() ?>
-    <h3>Neue leere Datei</h3>
-    <label>Pfad <input name="pfad" placeholder="z. B. impressum.html oder css/extra.css" required autocomplete="off" spellcheck="false"></label>
-    <p class="mut">Legt eine leere Textdatei an (html, css, js, json, txt, md, xml, svg …) und öffnet sie im Editor. Ordner im Pfad werden angelegt.</p>
-    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Anlegen</button></menu>
-  </form>
-</dialog>
-<?php endif; ?>
 <dialog id="dialog-zip">
-  <form method="post" action="/arbeitsstand/ersetzen" enctype="multipart/form-data" onsubmit="return confirm('Alle Dateien durch den Inhalt des ZIP ersetzen? Der jetzige Stand bleibt im Verlauf.')"><?= csrf_field() ?>
+  <form method="post" action="/arbeitsstand/ersetzen" enctype="multipart/form-data" id="form-zip"><?= csrf_field() ?>
     <h3>Arbeitsstand aus ZIP ersetzen</h3>
     <label>ZIP-Datei <input type="file" name="zip" accept=".zip,application/zip" required></label>
-    <p class="mut">Ersetzt <strong>alle</strong> Dateien durch den Inhalt des ZIP – so, wie „ZIP ↓“ sie geliefert hat. Ordner im ZIP bleiben Ordner; Serverskripte werden abgelehnt.</p>
+    <p class="mut">Ersetzt <strong>alle</strong> Dateien durch den Inhalt des ZIP – so, wie „ZIP herunterladen“ sie geliefert hat. Ordner im ZIP bleiben Ordner; Serverskripte werden abgelehnt. Der jetzige Stand bleibt im Verlauf.</p>
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Ersetzen</button></menu>
   </form>
 </dialog>
 <?php endif; ?>
-<script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
+
+<link rel="stylesheet" href="/assets/codemirror/lib/codemirror.min.css">
+<link rel="stylesheet" href="/assets/codemirror/addon/fold/foldgutter.min.css">
+<link rel="stylesheet" href="/assets/codemirror/addon/search/matchesonscrollbar.min.css">
+<script src="/assets/codemirror/lib/codemirror.min.js"></script>
+<?php foreach (['mode/xml/xml', 'mode/javascript/javascript', 'mode/css/css', 'mode/htmlmixed/htmlmixed', 'mode/markdown/markdown', 'mode/yaml/yaml', 'mode/toml/toml', 'mode/properties/properties',
+    'addon/search/searchcursor', 'addon/search/match-highlighter', 'addon/scroll/annotatescrollbar', 'addon/search/matchesonscrollbar', 'addon/edit/matchbrackets', 'addon/edit/matchtags', 'addon/fold/xml-fold',
+    'addon/fold/foldcode', 'addon/fold/foldgutter', 'addon/fold/brace-fold', 'addon/fold/indent-fold', 'addon/fold/comment-fold', 'addon/comment/comment', 'addon/selection/active-line', 'addon/display/placeholder', 'keymap/sublime'] as $s): ?>
+<script src="/assets/codemirror/<?= $s ?>.min.js"></script>
+<?php endforeach; ?>
+<script src="/assets/js-beautify/beautify.min.js"></script><script src="/assets/js-beautify/beautify-css.min.js"></script><script src="/assets/js-beautify/beautify-html.min.js"></script>
+<script src="/assets/farben.js?v=<?= filemtime(FCPATH . 'assets/farben.js') ?>"></script>
+<script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
-<?php if ($art === 'bild'): ?><script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
-<script>window.swBildZoom(document.getElementById('bild-buehne'), document.getElementById('bild-vorschau'), document.getElementById('bild-ansicht'), {speicher: 'sw-bl-zoom'});
-document.querySelectorAll('#bild-ansicht [data-kopieren]').forEach(function (k) { k.addEventListener('click', function () { navigator.clipboard.writeText(k.dataset.kopieren).then(function () { k.classList.add('ok'); setTimeout(function () { k.classList.remove('ok'); }, 1200); }); }); });</script><?php endif; ?>
+<script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 </body>
 </html>

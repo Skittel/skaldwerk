@@ -9,7 +9,11 @@ use App\Libraries\Dateien;
 use CodeIgniter\HTTP\ResponseInterface;
 use RuntimeException;
 
-/** Dateiaktionen des Editors: hochladen, herunterladen, Arbeitsstand aus ZIP ersetzen, zurücksetzen – jede Änderung legt einen Schnappschuss an. Einen Texteditor gibt es nicht (19.12.2026). */
+/**
+ * Dateiaktionen des Editors: hochladen, herunterladen, anlegen, speichern, umbenennen, löschen, Arbeitsstand aus ZIP
+ * ersetzen, zurücksetzen – jede Änderung legt einen Schnappschuss an. Seit der Editor-Modernisierung (20.12.2026)
+ * antworten alle Aktionen bei fetch-Anfragen als JSON; dazu Inhalt/Baum als JSON, Ordner anlegen, duplizieren.
+ */
 class DateiAktionen extends EditorBasis
 {
     public function hochladen(): ResponseInterface
@@ -50,7 +54,7 @@ class DateiAktionen extends EditorBasis
         }
         $m = count($ok) . ' Datei(en) hochgeladen.' . ($fehler !== [] ? ' Abgelehnt: ' . implode('; ', $fehler) : '');
 
-        return $this->zurueck($m, $fehler === [] ? 'ok' : 'fehler', count($ok) === 1 && is_file($this->dateien->voll($ok[0])) ? $ok[0] : null);
+        return $this->zurueck($m, $fehler === [] ? 'ok' : 'fehler', count($ok) === 1 && is_file($this->dateien->voll($ok[0])) ? $ok[0] : null, ['pfade' => $ok, 'abgelehnt' => $fehler], $ok !== [] ? 200 : 0);
     }
 
     /** Datei oder Ordner umbenennen bzw. in einen anderen Ordner verschieben (Stefan, 20.12.2026) */
@@ -118,17 +122,131 @@ class DateiAktionen extends EditorBasis
         if (strlen($inhalt) > Dateien::MAX_TEXT_BYTES) {
             return $this->zurueck('Die Datei ist größer als ' . Dateien::groesse(Dateien::MAX_TEXT_BYTES) . ' – bitte als Upload.', 'fehler', $pfad);
         }
-        if ($this->dateien->existiert($pfad) && $this->dateien->lesen($pfad) === $inhalt) {
-            return $this->zurueck('Keine Änderung.', 'ok', $pfad);
+        $aktuell = $this->dateien->sha256($pfad);
+        // Versionsabgleich (Editor-Modernisierung, 20.12.2026): „basis“ ist der SHA-256 der Fassung, die der Editor
+        // geladen hat. Weicht der Server ab, hat jemand anderes (oder die KI) inzwischen gespeichert → 409 mit Serverstand.
+        $basis = $this->request->getPost('basis');
+        if ($basis !== null && (string) $basis !== ($aktuell ?? '')) {
+            $server = $aktuell === null ? null : $this->dateien->lesen($pfad);
+
+            return $this->zurueck('Die Datei wurde inzwischen von jemand anderem geändert. Ihre Fassung wurde nicht gespeichert.', 'fehler', $pfad, ['konflikt' => true, 'sha256' => $aktuell, 'inhalt' => $server, 'bytes' => $server === null ? null : strlen($server)], 409);
+        }
+        if ($aktuell !== null && $aktuell === hash('sha256', $inhalt)) {
+            return $this->zurueck('Keine Änderung.', 'ok', $pfad, ['sha256' => $aktuell, 'bytes' => strlen($inhalt), 'unveraendert' => true]);
         }
         try {
             $this->dateien->schreiben($pfad, $inhalt);
         } catch (\Throwable $e) {
             return $this->zurueck('Speichern fehlgeschlagen: ' . $e->getMessage(), 'fehler', $pfad);
         }
-        $this->festhalten('datei_geaendert', $pfad . ' im Editor gespeichert', ['pfad' => $pfad, 'bytes' => strlen($inhalt)]);
+        $id = $this->festhalten('datei_geaendert', $pfad . ' im Editor gespeichert', ['pfad' => $pfad, 'bytes' => strlen($inhalt)]);
 
-        return $this->zurueck($pfad . ' gespeichert (' . Dateien::groesse(strlen($inhalt)) . ').', 'ok', $pfad);
+        return $this->zurueck($pfad . ' gespeichert (' . Dateien::groesse(strlen($inhalt)) . ').', 'ok', $pfad, ['sha256' => hash('sha256', $inhalt), 'bytes' => strlen($inhalt), 'schnappschuss' => $id]);
+    }
+
+    /** Ordner anlegen (Editor-Modernisierung, 20.12.2026). Leere Ordner liegen in keinem Schnappschuss – nur Protokoll. */
+    public function ordner(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $pfad = $this->pfad('pfad');
+        if ($pfad === null || $pfad === '') {
+            return $this->zurueck('Bitte einen gültigen Ordnernamen angeben (Buchstaben, Ziffern, Punkt, Bindestrich, Unterstrich).', 'fehler');
+        }
+        if ($this->dateien->existiert($pfad)) {
+            return $this->zurueck('Diesen Pfad gibt es schon.', 'fehler');
+        }
+        try {
+            $this->dateien->ordnerAnlegen($pfad);
+        } catch (\Throwable $e) {
+            return $this->zurueck('Anlegen fehlgeschlagen: ' . $e->getMessage(), 'fehler');
+        }
+        \App\Libraries\Protokoll::schreiben((int) $this->webseite['id'], 'ordner_angelegt', ['id' => $this->sitzung['benutzer_id'], 'name' => $this->sitzung['benutzer_name']], ['pfad' => $pfad, 'sitzung_id' => $this->sitzung['id']]);
+
+        return $this->zurueck('Ordner ' . $pfad . ' angelegt.', 'ok', null, ['pfad' => $pfad]);
+    }
+
+    /** Datei duplizieren (Editor-Modernisierung, 20.12.2026): „nach“ optional, sonst name-kopie.endung */
+    public function duplizieren(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $von = $this->pfad('pfad');
+        if ($von === null || $von === '' || ! is_file($this->dateien->voll($von))) {
+            return $this->zurueck('Datei nicht gefunden.', 'fehler');
+        }
+        $nach = $this->request->getPost('nach') !== null && trim((string) $this->request->getPost('nach')) !== '' ? $this->pfad('nach') : null;
+        if ($nach === null) {
+            $endung = Dateien::endung($von);
+            $stamm  = $endung === '' ? $von : substr($von, 0, -strlen($endung) - 1);
+            $n      = 1;
+            do {
+                $nach = $stamm . '-kopie' . ($n > 1 ? $n : '') . ($endung === '' ? '' : '.' . $endung);
+                $n++;
+            } while ($this->dateien->existiert($nach) && $n < 100);
+        }
+        if ($nach === '' || ! Dateien::erlaubt($nach)) {
+            return $this->zurueck('Ungültiger Zielpfad.', 'fehler', $von);
+        }
+        if ($this->dateien->existiert($nach)) {
+            return $this->zurueck('Das Ziel gibt es schon.', 'fehler', $von);
+        }
+        try {
+            $this->dateien->schreiben($nach, $this->dateien->lesen($von));
+        } catch (\Throwable $e) {
+            return $this->zurueck('Duplizieren fehlgeschlagen: ' . $e->getMessage(), 'fehler', $von);
+        }
+        $this->festhalten('datei_angelegt', $von . ' dupliziert nach ' . $nach, ['pfad' => $nach, 'von' => $von]);
+
+        return $this->zurueck($nach . ' angelegt (Kopie von ' . $von . ').', 'ok', $nach, ['pfad' => $nach]);
+    }
+
+    /**
+     * Inhalt einer Datei als JSON (Editor-Modernisierung, 20.12.2026): Art (text/bild/binaer), Bytes, SHA-256,
+     * Text (nur Textdateien bis 2 MB in UTF-8), Maße und Begleitdaten bei Bildern.
+     */
+    public function inhalt(): ResponseInterface
+    {
+        $pfad = $this->pfad('pfad', false);
+        if ($pfad === null || $pfad === '' || ! is_file($this->dateien->voll($pfad))) {
+            return $this->json(false, ['meldung' => 'Datei nicht gefunden.', 'pfad' => $pfad], 404);
+        }
+
+        return $this->json(true, self::dateiDaten($this->dateien, $pfad));
+    }
+
+    /** Daten einer Datei für den Editor (auch für den Seitenstart in Editor::index) */
+    public static function dateiDaten(Dateien $dateien, string $pfad): array
+    {
+        $voll  = $dateien->voll($pfad);
+        $bytes = (int) filesize($voll);
+        $d     = ['pfad' => $pfad, 'name' => basename($pfad), 'bytes' => $bytes, 'sha256' => hash_file('sha256', $voll), 'art' => 'binaer', 'inhalt' => null, 'system' => $dateien->istBegleitdatei($pfad)];
+        if (Dateien::istBild($pfad) && Dateien::endung($pfad) !== 'svg') {
+            $d['art']   = 'bild';
+            $d['masse'] = \App\Libraries\Bild\Galerie::masse($voll, $pfad);
+            $begleit = \App\Libraries\Bild\Galerie::begleitPfad($pfad);
+            $d['begleit'] = $dateien->existiert($begleit) ? (json_decode($dateien->lesen($begleit), true) ?: null) : null;
+        } elseif (Dateien::istTextEndung($pfad) && $bytes <= Dateien::MAX_TEXT_BYTES) {
+            $inhalt = $dateien->lesen($pfad);
+            if (mb_check_encoding($inhalt, 'UTF-8')) {
+                $d['art']    = 'text';
+                $d['inhalt'] = $inhalt;
+                $d['crlf']   = str_contains($inhalt, "\r\n");
+                if (Dateien::endung($pfad) === 'svg') {
+                    $d['masse'] = \App\Libraries\Bild\Galerie::masse($voll, $pfad);
+                }
+            }
+        }
+
+        return $d;
+    }
+
+    /** Dateibaum als JSON (Editor-Modernisierung, 20.12.2026) */
+    public function baum(): ResponseInterface
+    {
+        return $this->json(true, ['baum' => $this->dateien->baum()]);
     }
 
     /** Datei löschen (Stefan, 20.12.2026: nachträglich umbenennen, verschieben, löschen) */
