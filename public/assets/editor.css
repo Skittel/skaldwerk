@@ -44,7 +44,7 @@ form.inline{display:inline}
 .baum-liste details[open]>summary .sym{transform:rotate(90deg)}
 .baum-liste a.datei{display:block;flex:1;min-width:0;padding:.22rem .5rem;border-radius:.3rem;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .baum-liste a.datei:hover{background:var(--bg)}
-.baum-liste a.datei.aktiv{background:var(--ink);color:#fff}
+.baum-liste a.datei.aktiv{background:#0bc5b3;color:#061c46}
 .blatt{display:flex;flex-direction:column;min-height:0;min-width:0}
 .blatt-kopf{display:flex;align-items:center;gap:.6rem;padding:.55rem .9rem;border-bottom:1px solid var(--line);background:var(--flaeche)}
 .blatt-kopf h2{font-size:.95rem;margin:0;font-weight:600;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -317,15 +317,15 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .datei-zeile{display:flex;align-items:center;gap:.1rem;border-radius:.3rem}
 .datei-zeile:hover{background:var(--bg)}
 .datei-zeile:hover a.datei{background:transparent}
-.datei-zeile.aktiv{background:var(--ink)}
-.datei-zeile.aktiv a.datei{background:transparent;color:#fff}
+.datei-zeile.aktiv{background:#0bc5b3}
+.datei-zeile.aktiv a.datei{background:transparent;color:#061c46;font-weight:600}
 .datei-aktionen{display:none;align-items:center;gap:.05rem;padding-right:.2rem}
 .datei-zeile:hover .datei-aktionen,.datei-zeile:focus-within .datei-aktionen{display:inline-flex}
 .ikon{display:inline-flex;align-items:center;justify-content:center;width:1.55rem;height:1.55rem;border:0;border-radius:.3rem;background:none;color:var(--mut);cursor:pointer;padding:0;line-height:0}
 .ikon:hover{background:rgba(0,0,0,.07);color:var(--ink)}
 .ikon.warnung:hover{color:var(--akzent)}
-.datei-zeile.aktiv .ikon{color:rgba(255,255,255,.75)}
-.datei-zeile.aktiv .ikon:hover{background:rgba(255,255,255,.15);color:#fff}
+.datei-zeile.aktiv .ikon{color:rgba(6,28,70,.65)}
+.datei-zeile.aktiv .ikon:hover{background:rgba(6,28,70,.12);color:#061c46}
 .baum-liste details>.datei-zeile{margin-left:.9rem}
 
 /* Spaltengriffe (20.12.2026) */
@@ -348,3 +348,9 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .menue.info dd{margin:0;display:flex;align-items:center;gap:.3rem;min-width:0;white-space:nowrap}
 .menue.info code{font-size:.85rem}
 .ikon.kopieren.ok{color:var(--akzent2)}
+
+/* Zweite Kopfzeile: Bereiche links, „Online stellen“ rechts (20.12.2026) */
+.kopf-unten{display:flex;align-items:center;justify-content:space-between;gap:.6rem}
+.kopf-unten .haupt{align-self:auto}
+.online-knopf{white-space:nowrap}
+#dialog-online{min-width:28rem}

@@ -54,6 +54,11 @@
       </details>
     </div>
   </div>
+  <?php // „Online stellen“ unter dem Namen (Stefan, 20.12.2026): wie der Kuratoron-Knopf mit online=1, vorher Pflichtfeld Beschreibung
+  $onlineKnopf = null;
+  foreach ($knoepfe as $k) { if ((string) ((array) ($k['parameter'] ?? []))['online'] ?? '' === '1') { $onlineKnopf = $k; break; } }
+  if ($onlineKnopf !== null) { $onlineQ = array_merge((array) $onlineKnopf['parameter'], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]); } ?>
+  <div class="kopf-unten">
   <nav class="haupt" aria-label="Bereiche">
     <?php // Reihenfolge für Menschen, die vor allem mit der KI arbeiten (Stefan, 20.12.2026) ?>
     <a href="/" class="<?= ($seite ?? '') === 'start' ? 'aktiv' : '' ?>">Start</a>
@@ -67,8 +72,23 @@
     <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
     <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>
+  <?php if ($onlineKnopf !== null): ?>
+    <button type="button" class="knopf primaer online-knopf" data-dialog-kopf="online" title="<?= esc($onlineKnopf['text'], 'attr') ?>">Online stellen</button>
+    <dialog id="dialog-online">
+      <form method="get" action="<?= esc($onlineKnopf['url'], 'attr') ?>">
+        <?php foreach ($onlineQ as $n => $v): ?><input type="hidden" name="<?= esc($n, 'attr') ?>" value="<?= esc((string) $v, 'attr') ?>"><?php endforeach; ?>
+        <h3>Online stellen</h3>
+        <p class="mut klein">Der aktuelle Arbeitsstand wird als Besucherversion erstellt und sofort online gestellt. Bis Wächter und Webnodes sie ausliefern, dauert es in der Regel zwei bis drei Minuten.</p>
+        <label>Was wurde geändert? <span class="mut">(steht bei der Version in Kuratoron)</span><input name="remark" required minlength="3" maxlength="180" autocomplete="off" placeholder="z. B. Öffnungszeiten aktualisiert, neue Leistungsseite"></label>
+        <menu><button type="button" class="knopf" data-schliessen>Abbrechen</button><button type="submit" class="knopf primaer">Jetzt online stellen</button></menu>
+      </form>
+    </dialog>
+  <?php endif; ?>
+  </div>
 </header>
 <script>document.querySelectorAll('.menue-info [data-kopieren]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); navigator.clipboard.writeText(b.dataset.kopieren).then(function () { b.classList.add('ok'); b.title = 'Kopiert'; setTimeout(function () { b.classList.remove('ok'); b.title = 'Kennung kopieren'; }, 1500); }); }); });
+document.querySelectorAll('[data-dialog-kopf]').forEach(function (b) { b.addEventListener('click', function () { var d = document.getElementById('dialog-' + b.dataset.dialogKopf); if (!d) return; d.showModal(); var i = d.querySelector('input:not([type=hidden])'); if (i) i.focus(); }); });
+document.querySelectorAll('#dialog-online [data-schliessen]').forEach(function (b) { b.addEventListener('click', function () { b.closest('dialog').close(); }); });
 document.addEventListener('click', function (e) { document.querySelectorAll('details.menue-info[open], details.menue-wer[open], details.menue-kuratoron[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; }); });</script>
 <?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung <?= esc(session()->getFlashdata('meldung_art') ?? 'ok', 'attr') ?>"><?= esc($m) ?></div><?php endif; ?>
 <?php if ($kiAktiv): ?>
