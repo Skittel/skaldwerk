@@ -34,11 +34,19 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         <button type="button" class="knopf klein" data-dialog="hochladen">Hochladen</button>
         <button type="button" class="knopf klein" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen">ZIP ↑</button>
       <?php endif; ?>
+      <?php if ($datei !== ''): // Knöpfe zur geöffneten Datei stehen bei den anderen (Stefan, 20.12.2026) ?>
+        <span class="trenner"></span>
+        <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" title="<?= esc($datei, 'attr') ?> herunterladen">Herunterladen</a>
+        <?php if ($schreiben): ?>
+          <button type="button" class="knopf klein" data-dialog="umbenennen" title="<?= esc($datei, 'attr') ?> umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button>
+          <form method="post" action="/datei/loeschen" class="inline" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Der vorige Stand bleibt im Verlauf.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
+        <?php endif; ?>
+      <?php endif; ?>
     </div>
     <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
       <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
     </nav>
-    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Ziehen verschiebt eine Datei in einen Ordner; auf die Liste ziehen legt sie in die Wurzel.</div><?php endif; ?>
+    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Doppelklick auf einen Namen benennt um. Ziehen verschiebt in einen Ordner; auf die Liste ziehen legt in die Wurzel.</div><?php endif; ?>
     <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
 
@@ -51,13 +59,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <?php else: ?>
       <div class="blatt-kopf">
         <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
-        <div class="aktionen">
-          <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1">Herunterladen</a>
-          <?php if ($schreiben): ?>
-            <button type="button" class="knopf klein" data-dialog="umbenennen" title="Umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button>
-            <form method="post" action="/datei/loeschen" class="inline" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Der vorige Stand bleibt im Verlauf.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
-          <?php endif; ?>
-        </div>
       </div>
       <?php if ($art === 'text'): ?>
         <?php

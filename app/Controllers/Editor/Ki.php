@@ -32,6 +32,7 @@ class Ki extends Editor
             'zeige'   => $zeige,
             'stufen'  => array_values(array_intersect(SitzungModel::STUFEN, (array) json_decode((string) $this->sitzung['ki_modelle'], true) ?: ['standard'])),
             'limit'   => Kosten::limitStand($this->webseite),
+            'vorgabe' => mb_substr(trim((string) $this->request->getGet('prompt')), 0, 20000), // aus der Tipps-Seite (20.12.2026)
         ]);
     }
 

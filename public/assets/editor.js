@@ -25,6 +25,29 @@
         ziehForm.querySelector('[name=von]').value = von; ziehForm.querySelector('[name=nach]').value = nach; ziehForm.submit();
       });
     });
+
+    // Doppelklick auf einen Namen: Eingabefeld ohne Pfad, Enter oder OK benennt um, Escape bricht ab (Stefan, 20.12.2026)
+    const umbenennen = el => {
+      if (el.querySelector('input')) return;
+      const pfad = el.dataset.pfad, name = pfad.split('/').pop(), ordner = pfad.includes('/') ? pfad.slice(0, pfad.lastIndexOf('/')) : '';
+      const alt = el.innerHTML, box = document.createElement('span'), inp = document.createElement('input'), ok = document.createElement('button');
+      box.className = 'umbenennen'; inp.value = name; inp.spellcheck = false; inp.setAttribute('aria-label', 'Neuer Name');
+      ok.type = 'button'; ok.textContent = 'OK'; ok.className = 'knopf klein primaer';
+      box.append(inp, ok); el.textContent = ''; el.appendChild(box); el.draggable = false;
+      inp.focus(); const punkt = name.lastIndexOf('.'); inp.setSelectionRange(0, punkt > 0 ? punkt : name.length);
+      let fertig = false;
+      const ende = () => { if (fertig) return; fertig = true; el.innerHTML = alt; el.draggable = true; };
+      const senden = () => {
+        const neu = inp.value.trim();
+        if (fertig || neu === '' || neu === name || neu.includes('/') || neu.includes('\\')) { ende(); return; }
+        fertig = true; ziehForm.querySelector('[name=von]').value = pfad; ziehForm.querySelector('[name=nach]').value = (ordner ? ordner + '/' : '') + neu; ziehForm.submit();
+      };
+      ok.addEventListener('mousedown', e => { e.preventDefault(); senden(); });
+      inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { e.preventDefault(); senden(); } if (e.key === 'Escape') { e.preventDefault(); ende(); } });
+      inp.addEventListener('blur', () => setTimeout(ende, 120));
+      box.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
+    };
+    document.querySelectorAll('.baum-liste a.datei, .baum-liste summary').forEach(el => el.addEventListener('dblclick', e => { e.preventDefault(); umbenennen(el); }));
   }
 
   // Editor (20.12.2026): Textarea über einer hervorgehobenen Kopie (highlight.js), Zeilennummern, Strg+S, Hinweis bei ungespeicherten Änderungen

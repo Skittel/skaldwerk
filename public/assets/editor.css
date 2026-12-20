@@ -152,3 +152,21 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 /* Logo oben links, an der Stelle des früheren „S“ (Stefan, 20.12.2026) */
 .kopf .logo{display:inline-flex;align-items:center;margin-right:.2rem}
 .kopf .logo img{height:28px;width:auto;display:block}
+
+/* Tipps-Seite (20.12.2026) */
+.tipps .tipp{max-width:48rem;padding:1rem 0;border-bottom:1px solid var(--line)}
+.tipps .tipp:last-child{border-bottom:0}
+.tipps .tipp h3{margin:0 0 .4rem;font-size:1.05rem}
+.tipps .tipp p{margin:0 0 .5rem;line-height:1.5}
+.tipp-code{margin:.3rem 0 .6rem;padding:.5rem .7rem;background:#f3f1ec;border:1px solid var(--line);border-radius:.4rem;overflow-x:auto}
+.tipp-code code{background:transparent;padding:0}
+.ki-satz{margin-top:.6rem;padding:.6rem .8rem;border-left:3px solid var(--akzent2);background:#f0f6f5;border-radius:0 .4rem .4rem 0}
+.ki-satz-marke{display:block;font-size:.75rem;text-transform:uppercase;letter-spacing:.04em;color:var(--akzent2);margin-bottom:.2rem}
+.ki-satz p{margin:0 0 .5rem}
+.ki-satz-knoepfe{display:flex;gap:.4rem;flex-wrap:wrap}
+
+/* Umbenennen per Doppelklick, Knopfleiste (20.12.2026) */
+.baum-liste .umbenennen{display:flex;gap:.3rem;align-items:center}
+.baum-liste .umbenennen input{flex:1;min-width:0;font:inherit;font-size:.9rem;padding:.1rem .35rem;border:1px solid var(--akzent2);border-radius:.3rem;color:var(--ink);background:#fff}
+.baum-liste .umbenennen .knopf{padding:.1rem .45rem;font-size:.8rem}
+.baum-kopf .trenner{flex-basis:100%;height:1px;background:var(--line);margin:.15rem 0}

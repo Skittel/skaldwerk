@@ -40,6 +40,14 @@ class Vorschau extends Controller
 
         $inhalt = (string) file_get_contents($ziel);
         if (in_array($endung, ['html', 'htm'], true)) {
+            // Gemeinsame Teile (teile/kopf.html …) per SSI-Markierung zusammensetzen (Stefan, 20.12.2026)
+            $wurzelReal = realpath($wurzel) ?: $wurzel;
+            $inhalt     = \App\Libraries\Einbinden::aufloesen($inhalt, $pfad, static function (string $rel) use ($wurzel, $wurzelReal): ?string {
+                $voll = $wurzel . '/' . $rel;
+                $real = is_file($voll) ? realpath($voll) : false;
+
+                return $real !== false && str_starts_with($real, $wurzelReal . '/') ? (string) file_get_contents($real) : null;
+            });
             // Automatisches Neuladen, sobald sich der Arbeitsstand ändert (Stefan, 20.12.2026)
             $skript = '<script data-skaldwerk-vorschau>(function(){var s=' . json_encode(self::standKennzeichen($wurzel)) . ';function t(){fetch("/__skaldwerk/stand",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.stand!==s){location.reload()}else{setTimeout(t,2500)}}).catch(function(){setTimeout(t,5000)})}setTimeout(t,2500)})();</script>';
             $inhalt = preg_match('#</body>#i', $inhalt) ? preg_replace('#</body>#i', $skript . '</body>', $inhalt, 1) : $inhalt . $skript;

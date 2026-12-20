@@ -19,6 +19,7 @@
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
     <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
     <a href="/verbrauch" class="<?= ($seite ?? '') === 'verbrauch' ? 'aktiv' : '' ?>">Verbrauch</a>
+    <a href="/tipps" class="<?= ($seite ?? '') === 'tipps' ? 'aktiv' : '' ?>">Tipps</a>
     <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
     <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>

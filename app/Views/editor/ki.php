@@ -40,7 +40,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
       <?php endif; ?>
       <form method="post" action="/ki/starten" class="ki-form">
         <?= csrf_field() ?>
-        <textarea name="prompt" rows="5" placeholder="Was soll geändert oder erstellt werden? Zum Beispiel: Erstelle eine Startseite für ein Café in Bonn mit Bereichen Über uns, Karte und Kontakt. Kontaktdaten als Platzhalter."<?= $darfKi ? '' : ' disabled' ?> required minlength="3"></textarea>
+        <textarea name="prompt" rows="5" placeholder="Was soll geändert oder erstellt werden? Zum Beispiel: Erstelle eine Startseite für ein Café in Bonn mit Bereichen Über uns, Karte und Kontakt. Kontaktdaten als Platzhalter."<?= $darfKi ? '' : ' disabled' ?> required minlength="3"><?= esc($vorgabe ?? '') ?></textarea>
         <div class="ki-zeile">
           <?php foreach ($stufen as $s): ?>
             <label class="zeile"><input type="radio" name="stufe" value="<?= esc($s, 'attr') ?>"<?= $s === $stufen[0] ? ' checked' : '' ?><?= $darfKi ? '' : ' disabled' ?>> <?= $s === 'gruendlich' ? 'Gründlich (langsamer, teurer, sorgfältiger)' : 'Standard' ?></label>

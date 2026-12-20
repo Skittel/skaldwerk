@@ -19,6 +19,7 @@ class Anleitung extends Controller
 
 Du bearbeitest eine kleine statische Webseite (HTML, CSS, JS, Bilder) direkt in ihren Dateien.
 Basis-URL: `{$basis}/` · Kopfzeile bei jedem Aufruf außer dieser Anleitung: `Authorization: Bearer sw_…` (das Token hat dir ein Mensch gegeben; nie in URLs, nur HTTPS).
+Gemeinsame Seitenteile: Kopf und Fuß liegen in `teile/kopf.html` und `teile/fuss.html` und stehen in jeder Seite als `<!--#include virtual="/teile/kopf.html" -->` (SSI-Schreibweise). Skaldwerk setzt das in Vorschau und Besucherversion zusammen; `teile/` wird nicht veröffentlicht. Nutze das bei mehreren Seiten, ändere Kopf und Fuß nur dort.
 Antworten sind JSON (außer Dateiinhalte). Fehler: `{"fehler":{"code":"…","meldung":"…"}}`. Pfade sind relativ zur Wurzel der Webseite, ohne führenden Schrägstrich, kein `..`.
 
 ## Erst lesen, dann ändern

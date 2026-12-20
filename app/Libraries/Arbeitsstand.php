@@ -173,17 +173,28 @@ final class Arbeitsstand
         if ($zip->open($zielPfad, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
             throw new RuntimeException('ZIP konnte nicht angelegt werden.');
         }
-        $zeit = Time::parse($z['zeit'])->getTimestamp();
+        $zeit  = Time::parse($z['zeit'])->getTimestamp();
+        $lesen = fn (string $rel): ?string => isset($manifest[$rel]) ? (string) file_get_contents($this->blobPfad($manifest[$rel]['sha256'])) : null;
+        $n     = 0;
         foreach ($manifest as $rel => $e) {
-            $zip->addFile($this->blobPfad($e['sha256']), $rel);
+            // Besucherversion: gemeinsame Teile sind eingesetzt, der Ordner teile/ bleibt draußen (Stefan, 20.12.2026)
+            if (Einbinden::istTeil($rel)) {
+                continue;
+            }
+            if (Einbinden::istHtml($rel)) {
+                $zip->addFromString($rel, Einbinden::aufloesen((string) $lesen($rel), $rel, $lesen));
+            } else {
+                $zip->addFile($this->blobPfad($e['sha256']), $rel);
+            }
             $zip->setMtimeName($rel, $zeit);
+            $n++;
         }
-        if ($manifest === []) {
+        if ($n === 0) {
             $zip->addEmptyDir('.');
         }
         $zip->close();
 
-        return ['pfad' => $zielPfad, 'sha256' => hash_file('sha256', $zielPfad), 'bytes' => filesize($zielPfad), 'dateien' => count($manifest)];
+        return ['pfad' => $zielPfad, 'sha256' => hash_file('sha256', $zielPfad), 'bytes' => filesize($zielPfad), 'dateien' => $n];
     }
 
     /** Aktuellen Arbeitsordner als ZIP exportieren (Vertrag 3.2). */

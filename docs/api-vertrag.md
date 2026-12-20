@@ -151,7 +151,7 @@ Ins Skaldwerk-Log kommt „Stand 12 eingefroren und übergeben an \<Verwaltung\>
 
 ### 5.2 Paket abholen
 
-`GET /webseiten/{kennung}/staende/{nummer}/paket` liefert `application/zip`, Dateien ab Wurzel, Kopfzeile `X-Skaldwerk-Sha256`. Die Verwaltung prüft die Summe gegen 5.1, bevor sie das Paket verwendet. `GET /webseiten/{kennung}/staende` listet die Stände.
+`GET /webseiten/{kennung}/staende/{nummer}/paket` liefert `application/zip`, Dateien ab Wurzel, Kopfzeile `X-Skaldwerk-Sha256`. Das Paket ist die fertige Besucherversion: SSI-Markierungen `<!--#include virtual="/teile/…" -->` in HTML-Dateien sind durch den Inhalt der Teildatei ersetzt, der Ordner `teile/` fehlt im Paket (seit 20.12.2026). Der Arbeitsstand (3.2) und die Schnappschüsse bleiben Quelle mit Markierungen. Die Verwaltung prüft die Summe gegen 5.1, bevor sie das Paket verwendet. `GET /webseiten/{kennung}/staende` listet die Stände.
 
 ### 5.3 Hinweis auf ungesicherte Arbeit
 

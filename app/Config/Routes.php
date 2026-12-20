@@ -41,6 +41,7 @@ switch ($weiche->art) {
             $r->get('arbeitsstand.zip', 'Editor\DateiAktionen::herunterladen');
             $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');
             $r->get('verbrauch', 'Editor\Verbrauch::index');
+            $r->get('tipps', 'Editor\Tipps::index'); // nicht offensichtliche Tipps mit KI-Sätzen (Stefan, 20.12.2026)
             $r->post('verlauf/wiederherstellen', 'Editor\DateiAktionen::wiederherstellen');
             $r->get('vorschauen', 'Editor\Vorschauen::index');
             $r->post('vorschauen/anlegen', 'Editor\Vorschauen::anlegen');
