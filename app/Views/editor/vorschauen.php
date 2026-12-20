@@ -32,6 +32,17 @@
     </tbody>
   </table>
   <?php endif; ?>
+
+  <?php if (in_array('api_zugang', $rechte, true)): // Stefan, 20.12.2026: API-Zugänge hier, hinter einer Trennlinie, ausklappbar; Zustand je Sitzung ?>
+  <hr class="trennlinie">
+  <details class="klapp" id="zugaenge">
+    <summary><span class="klapp-pfeil">▸</span> API-Zugänge <span class="mut klein">für KI-Agenten auf anderen Servern</span></summary>
+    <div class="klapp-inhalt">
+      <?= view('editor/_zugaenge', $zugaenge) ?>
+    </div>
+  </details>
+  <script>(function(d){try{if(sessionStorage.getItem('sw-zugaenge-offen')==='1'||location.hash==='#zugaenge')d.open=true;}catch(e){}d.addEventListener('toggle',function(){try{sessionStorage.setItem('sw-zugaenge-offen',d.open?'1':'0');}catch(e){}});})(document.getElementById('zugaenge'));</script>
+  <?php endif; ?>
 </main>
 </body>
 </html>

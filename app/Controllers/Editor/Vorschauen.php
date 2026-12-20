@@ -8,7 +8,10 @@ use App\Libraries\Hostweiche;
 use App\Libraries\Kundenvorschau;
 use CodeIgniter\HTTP\ResponseInterface;
 
+use App\Models\SitzungModel;
+
 /** Kundenvorschau-Links im Editor (Recht vorschau_kunde). */
+
 class Vorschauen extends Editor
 {
     public function index(): string
@@ -17,6 +20,7 @@ class Vorschauen extends Editor
             'liste'  => array_map(fn (array $v) => Kundenvorschau::darstellen($v, $this->webseite), Kundenvorschau::liste((int) $this->webseite['id'])),
             'dauern' => Kundenvorschau::DAUERN,
             'darf'   => $this->darf('vorschau_kunde'),
+            'zugaenge' => in_array('api_zugang', SitzungModel::rechte($this->sitzung), true) ? Zugaenge::datenFuer($this->webseite, $this->sitzung, $this->darf('api_zugang')) : [],
         ]);
     }
 

@@ -1,7 +1,6 @@
-<?= view('editor/kopf', ['seite' => 'zugaenge']) ?>
-<main class="ki">
-  <h2>API-Zugänge</h2>
-  <p class="mut">Für KI-Agenten auf anderen Servern, die diese Webseite direkt bearbeiten sollen – genau so, als hätte es eine Person getan. Ein Zugang ist nur an Tagen benutzbar, an denen ihn hier jemand aktiviert hat; die Aktivierung endet um Mitternacht und hält solange die Bearbeitung. Der Agent braucht nur zwei Dinge: die <a href="<?= esc($anleitung, 'attr') ?>" target="_blank" rel="noopener">Anleitung</a> und sein Token.</p>
+<?php // API-Zugänge, seit 20.12.2026 ausklappbar unter der Kundenvorschau (Stefan); Daten aus Zugaenge::datenFuer() ?>
+
+    <p class="mut">Für KI-Agenten auf anderen Servern, die diese Webseite direkt bearbeiten sollen – genau so, als hätte es eine Person getan. Ein Zugang ist nur an Tagen benutzbar, an denen ihn hier jemand aktiviert hat; die Aktivierung endet um Mitternacht und hält solange die Bearbeitung. Der Agent braucht nur zwei Dinge: die <a href="<?= esc($anleitung, 'attr') ?>" target="_blank" rel="noopener">Anleitung</a> und sein Token.</p>
 
   <?php if ($neuesToken): ?>
   <div class="lauf laeuft token">
@@ -14,7 +13,7 @@
 
   <?php if ($darf): ?>
   <section class="ki-auftrag">
-    <h3>Zugang anlegen</h3>
+    <h4>Zugang anlegen</h4>
     <form method="post" action="/zugaenge/anlegen" class="ki-form">
       <?= csrf_field() ?>
       <div class="ki-zeile">
@@ -33,7 +32,7 @@
   <p class="hinweis">Zugänge anlegen und aktivieren kann nur, wer das Recht „api_zugang“ hat.</p>
   <?php endif; ?>
 
-  <h3>Zugänge <span class="mut">(<?= count($liste) ?>)</span></h3>
+  <h4>Zugänge <span class="mut">(<?= count($liste) ?>)</span></h4>
   <?php if ($liste === []): ?><p class="mut">Noch keine.</p><?php else: ?>
   <table>
     <thead><tr><th>Bemerkung</th><th>Rechte</th><th>IP-Liste</th><th>Angelegt</th><th>Zuletzt benutzt</th><th>Heute</th><th></th></tr></thead>
@@ -61,6 +60,3 @@
     </tbody>
   </table>
   <?php endif; ?>
-</main>
-</body>
-</html>

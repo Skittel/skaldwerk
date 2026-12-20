@@ -9,14 +9,15 @@ a{color:inherit}
 .kopf h1{display:none}
 .marke{width:1.9rem;height:1.9rem;border-radius:.45rem;background:var(--ink);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;letter-spacing:.02em}
 .mut{color:var(--mut);font-weight:400}
-.haupt{display:flex;gap:.1rem;align-self:flex-start;max-width:100%;padding:.18rem;background:var(--bg);border:1px solid var(--line);border-radius:.55rem}
+.haupt{display:flex;gap:.15rem;align-self:flex-start;max-width:100%;padding:0}
 .haupt a{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .12s,color .12s,background .12s}
 .haupt a svg{flex-shrink:0;opacity:.8}
-.haupt a.aktiv svg{opacity:1;color:#0bc5b3}
+.haupt a.aktiv svg{opacity:1;color:#061c46}
 .haupt a:hover{color:var(--ink);background:var(--flaeche);box-shadow:inset 0 0 0 1px #0bc5b3}
 .haupt a:hover svg{color:#0bc5b3;opacity:1}
-.haupt a.aktiv:hover{box-shadow:inset 0 0 0 1px #0bc5b3,0 1px 2px rgba(0,0,0,.08)}
-.haupt a.aktiv{background:var(--flaeche);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.haupt a.aktiv:hover{background:#09b0a0;color:#061c46;box-shadow:none}
+.haupt a.aktiv:hover svg{color:#061c46}
+.haupt a.aktiv{background:#0bc5b3;color:#061c46;font-weight:600}
 .rechts{margin-left:auto;display:flex;gap:.5rem;align-items:center}
 .wer{color:var(--mut);font-size:.9rem}
 .knopf{display:inline-block;padding:.42rem .8rem;border-radius:.4rem;border:1px solid var(--line);background:var(--flaeche);color:var(--ink);text-decoration:none;font:inherit;font-size:.9rem;cursor:pointer;line-height:1.2}
@@ -358,3 +359,21 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .kopf-unten .haupt{align-self:auto}
 .online-knopf{white-space:nowrap}
 #dialog-online{min-width:28rem}
+
+/* Rechte Gruppe der zweiten Kopfzeile, Tipps-Icon, Tooltips, Klappbereich (20.12.2026) */
+.kopf-rechts{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
+.tipps-knopf{display:inline-flex;align-items:center;justify-content:center;padding:.42rem .6rem;color:#0bc5b3;border-color:#0bc5b3;line-height:0}
+.tipps-knopf svg{width:18px;height:18px}
+.tipps-knopf:hover{background:#e6faf8}
+.tipps-knopf.aktiv{background:#0bc5b3;color:#061c46}
+.menue .menue-eintrag svg{vertical-align:-3px;margin-right:.2rem;color:var(--mut)}
+.menue .menue-eintrag.aktiv{font-weight:600}
+.sw-tipp{position:fixed;z-index:1000;background:#10233F;color:#fff;font-size:12.5px;line-height:1.35;padding:.35rem .6rem;border-radius:6px;box-shadow:0 4px 14px rgba(16,35,63,.25);max-width:22rem;pointer-events:none;opacity:0;transition:opacity .12s}
+.sw-tipp.da{opacity:1}
+.trennlinie{border:0;border-top:1px solid var(--line);margin:2rem 0 1rem}
+.klapp summary{cursor:pointer;list-style:none;font-size:1.05rem;font-weight:600;padding:.3rem 0}
+.klapp summary::-webkit-details-marker{display:none}
+.klapp .klapp-pfeil{display:inline-block;width:1em;transition:transform .15s;color:var(--mut)}
+.klapp[open] .klapp-pfeil{transform:rotate(90deg)}
+.klapp-inhalt{padding-top:.4rem}
+.klapp-inhalt h4{margin:1.2rem 0 .5rem;font-size:1rem}

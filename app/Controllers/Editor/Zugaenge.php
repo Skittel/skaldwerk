@@ -15,18 +15,27 @@ use CodeIgniter\I18n\Time;
 /** API-Zugänge im Editor (Vertrag 11.1): anlegen, für heute aktivieren, deaktivieren, löschen. */
 class Zugaenge extends Editor
 {
+    /** Die Zugänge stehen seit 20.12.2026 ausklappbar unter der Kundenvorschau (Stefan); alte Links landen dort. */
     public function index(): string
     {
-        ApiZugaenge::aufraeumen();
-        $zeilen = db_connect()->table('api_zugaenge')->where('webseite_id', $this->webseite['id'])->where('geloescht_am', null)->orderBy('id', 'DESC')->get()->getResultArray();
+        $this->response->redirect(Hostweiche::url('/vorschauen') . '#zugaenge');
 
-        return view('editor/zugaenge', $this->ansicht() + [
+        return '';
+    }
+
+    /** Daten für das Partial editor/_zugaenge – auch von Vorschauen::index genutzt */
+    public static function datenFuer(array $webseite, array $sitzung, bool $darf): array
+    {
+        ApiZugaenge::aufraeumen();
+        $zeilen = db_connect()->table('api_zugaenge')->where('webseite_id', $webseite['id'])->where('geloescht_am', null)->orderBy('id', 'DESC')->get()->getResultArray();
+
+        return [
             'liste'      => array_map([ApiZugaenge::class, 'darstellen'], $zeilen),
-            'darf'       => $this->darf('api_zugang'),
-            'waehlbar'   => array_values(array_diff(SitzungModel::rechte($this->sitzung), ApiZugaenge::NIE)),
+            'darf'       => $darf,
+            'waehlbar'   => array_values(array_diff(SitzungModel::rechte($sitzung), ApiZugaenge::NIE)),
             'neuesToken' => session()->getFlashdata('neues_token'),
             'anleitung'  => Hostweiche::url('/api/bearbeitung/v1/anleitung'),
-        ]);
+        ];
     }
 
     public function anlegen(): ResponseInterface
@@ -62,7 +71,7 @@ class Zugaenge extends Editor
         $id = (int) $db->insertID();
         Protokoll::schreiben((int) $this->webseite['id'], 'api_zugang_angelegt', ['id' => $this->sitzung['benutzer_id'], 'name' => $this->sitzung['benutzer_name'], 'zugang_id' => $id, 'zugang_bemerkung' => $bemerkung], ['rechte' => $rechte, 'ip_liste' => $ips]);
 
-        return redirect()->to(Hostweiche::url('/zugaenge'))->with('neues_token', ['token' => $token, 'bemerkung' => $bemerkung, 'id' => $id]);
+        return redirect()->to(Hostweiche::url('/vorschauen') . '#zugaenge')->with('neues_token', ['token' => $token, 'bemerkung' => $bemerkung, 'id' => $id]);
     }
 
     public function aktivieren(): ResponseInterface
@@ -119,6 +128,6 @@ class Zugaenge extends Editor
 
     private function zu(string $meldung, string $art): ResponseInterface
     {
-        return redirect()->to(Hostweiche::url('/zugaenge'))->with('meldung', $meldung)->with('meldung_art', $art);
+        return redirect()->to(Hostweiche::url('/vorschauen') . '#zugaenge')->with('meldung', $meldung)->with('meldung_art', $art);
     }
 }
