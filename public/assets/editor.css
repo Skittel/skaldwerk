@@ -1,4 +1,6 @@
-:root{--bg:#f6f4ef;--flaeche:#fff;--ink:#2b2a27;--mut:#6b675f;--line:#e2ddd2;--akzent:#b5473f;--akzent2:#2f6f6a;--code:#ffffff;--codeink:#1f1d1a}
+:root{--bg:#f6f4ef;--flaeche:#fff;--ink:#2b2a27;--mut:#6b675f;--line:#e2ddd2;--akzent:#b5473f;--akzent2:#2f6f6a;--code:#ffffff;--codeink:#1f1d1a;
+  /* Navigation (Auftrag Stefan, 20.12.2026) */
+  --nav-ink:#525866;--nav-hover-bg:#F0F5F5;--nav-hover-ink:#087F76;--nav-aktiv-bg:#D5F5F1;--nav-aktiv-ink:#076B63;--online-bg:#0DBFAF;--online-ink:#10233F;--nav-radius:6px;--nav-wechsel:150ms}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
@@ -9,15 +11,19 @@ a{color:inherit}
 .kopf h1{display:none}
 .marke{width:1.9rem;height:1.9rem;border-radius:.45rem;background:var(--ink);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;letter-spacing:.02em}
 .mut{color:var(--mut);font-weight:400}
-.haupt{display:flex;gap:.15rem;align-self:flex-start;max-width:100%;padding:0}
-.haupt a{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .12s,color .12s,background .12s}
-.haupt a svg{flex-shrink:0;opacity:.8}
-.haupt a.aktiv svg{opacity:1;color:#061c46}
-.haupt a:hover{color:var(--ink);background:var(--flaeche);box-shadow:inset 0 0 0 1px #0bc5b3}
-.haupt a:hover svg{color:#0bc5b3;opacity:1}
-.haupt a.aktiv:hover{background:#09b0a0;color:#061c46;box-shadow:none}
-.haupt a.aktiv:hover svg{color:#061c46}
-.haupt a.aktiv{background:#0bc5b3;color:#061c46;font-weight:600}
+.haupt{display:flex;gap:.15rem;align-self:flex-start;max-width:100%;padding:0;min-width:0}
+.haupt a,.haupt summary{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:var(--nav-radius);text-decoration:none;color:var(--nav-ink);font-size:.92rem;white-space:nowrap;background:transparent;transition:background var(--nav-wechsel),color var(--nav-wechsel)}
+.haupt a svg,.tipps-knopf svg{flex-shrink:0;color:inherit}
+.haupt a:hover,.haupt summary:hover,.tipps-knopf:hover,.menue-mehr[open]>summary{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.haupt a.aktiv,.tipps-knopf.aktiv,.menue-mehr.aktiv>summary{background:var(--nav-aktiv-bg);color:var(--nav-aktiv-ink);font-weight:600}
+.haupt a:focus-visible,.tipps-knopf:focus-visible,.haupt summary:focus-visible,.online-knopf:focus-visible{outline:2px solid var(--nav-hover-ink);outline-offset:2px}
+.menue-mehr{position:relative}
+.menue-mehr>summary{list-style:none;cursor:pointer}
+.menue-mehr>summary::-webkit-details-marker{display:none}
+.menue-mehr .menue{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;min-width:12rem;padding:.4rem;background:var(--flaeche);border:1px solid var(--line);border-radius:var(--nav-radius);box-shadow:0 8px 24px rgba(0,0,0,.12)}
+.menue-mehr .menue .menue-eintrag{display:flex;align-items:center;gap:.4rem;color:var(--nav-ink)}
+.menue-mehr .menue .menue-eintrag:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.menue-mehr .menue .menue-eintrag.aktiv{background:var(--nav-aktiv-bg);color:var(--nav-aktiv-ink);font-weight:600}
 .rechts{margin-left:auto;display:flex;gap:.5rem;align-items:center}
 .wer{color:var(--mut);font-size:.9rem}
 .knopf{display:inline-block;padding:.42rem .8rem;border-radius:.4rem;border:1px solid var(--line);background:var(--flaeche);color:var(--ink);text-decoration:none;font:inherit;font-size:.9rem;cursor:pointer;line-height:1.2}
@@ -248,7 +254,8 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
   .kopf .logo img{height:22px}
   .haupt{overflow-x:auto;scrollbar-width:none}
   .haupt::-webkit-scrollbar{display:none}
-  .haupt a{white-space:nowrap;padding:.3rem .5rem;gap:.3rem}
+  .haupt a,.haupt summary{white-space:nowrap;padding:.3rem .5rem;gap:.3rem}
+  .kopf-rechts{gap:.3rem}
   .rechts{margin-left:auto;gap:.3rem}
   .rechts .knopf{padding:.3rem .5rem;font-size:.82rem}
   .baum{max-height:38vh}
@@ -346,8 +353,9 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .menue-info{position:relative;flex-shrink:0}
 .menue-info summary{list-style:none;cursor:pointer;color:var(--mut)}
 .menue-info summary::-webkit-details-marker{display:none}
-.menue-info summary:hover,.menue-info[open] summary{color:var(--ink);background:var(--bg)}
-.menue-info .menue{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;min-width:34rem;max-width:min(60rem,90vw);padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:.88rem}
+.menue-info summary{border-radius:var(--nav-radius)}
+.menue-info summary:hover,.menue-info[open] summary{color:var(--nav-hover-ink);background:var(--nav-hover-bg)}
+.menue-info .menue{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;min-width:26rem;max-width:min(40rem,90vw);padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:.88rem}
 .menue.info dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;margin:0}
 .menue.info dt{color:var(--mut);white-space:nowrap}
 .menue.info dd{margin:0;display:flex;align-items:center;gap:.3rem;min-width:0;white-space:nowrap}
@@ -362,10 +370,8 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 
 /* Rechte Gruppe der zweiten Kopfzeile, Tipps-Icon, Tooltips, Klappbereich (20.12.2026) */
 .kopf-rechts{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
-.tipps-knopf{display:inline-flex;align-items:center;justify-content:center;padding:.42rem .6rem;color:#0bc5b3;border-color:#0bc5b3;line-height:0}
+.tipps-knopf{display:inline-flex;align-items:center;justify-content:center;padding:.42rem .6rem;border-radius:var(--nav-radius);color:var(--nav-ink);background:transparent;line-height:0;transition:background var(--nav-wechsel),color var(--nav-wechsel)}
 .tipps-knopf svg{width:18px;height:18px}
-.tipps-knopf:hover{background:#e6faf8}
-.tipps-knopf.aktiv{background:#0bc5b3;color:#061c46}
 .menue .menue-eintrag svg{vertical-align:-3px;margin-right:.2rem;color:var(--mut)}
 .menue .menue-eintrag.aktiv{font-weight:600}
 .sw-tipp{position:fixed;z-index:1000;background:#10233F;color:#fff;font-size:12.5px;line-height:1.35;padding:.35rem .6rem;border-radius:6px;box-shadow:0 4px 14px rgba(16,35,63,.25);max-width:22rem;pointer-events:none;opacity:0;transition:opacity .12s}
@@ -377,3 +383,9 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .klapp[open] .klapp-pfeil{transform:rotate(90deg)}
 .klapp-inhalt{padding-top:.4rem}
 .klapp-inhalt h4{margin:1.2rem 0 .5rem;font-size:1rem}
+
+/* Projektinformationen (20.12.2026) */
+.menue.info h4{margin:0 0 .5rem;font-size:.95rem;color:var(--ink)}
+.menue.info .info-trenner{border:0;border-top:1px solid var(--line);margin:.6rem 0 .5rem}
+.ikon.kopieren.ok{color:var(--nav-hover-ink)}
+@media (max-width:1100px){.kopf-unten{gap:.4rem}.haupt{gap:.05rem}.haupt a,.haupt summary{padding:.3rem .5rem}}
