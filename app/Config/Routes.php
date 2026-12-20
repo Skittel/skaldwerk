@@ -24,7 +24,12 @@ switch ($weiche->art) {
             $r->get('dateien', 'Editor\Editor::index');
             $r->get('vorschau', 'Editor\Vorschauseite::index'); // Vorschau-Komponente: flexibel, Geräte, Vergleich (UI-Auftrag Phase 2)
             $r->get('vorschau/seiten', 'Editor\Vorschauseite::seiten'); // aufrufbare Seiten für die Seitenauswahl (§12)
-            $r->get('verlauf', 'Editor\Editor::verlauf');
+            $r->get('verlauf', 'Editor\VerlaufSeite::index'); // Versionsverlauf zweispaltig (UI-Auftrag Phase 4, §24–§36)
+            $r->get('verlauf/liste', 'Editor\VerlaufSeite::liste'); // Zeitleiste nachladen/filtern
+            $r->get('verlauf/eintrag/(:num)', 'Editor\VerlaufSeite::eintrag/$1'); // Details eines Eintrags
+            $r->get('verlauf/auswirkung', 'Editor\VerlaufSeite::auswirkung'); // Vorschau der Wiederherstellung (§33)
+            $r->get('verlauf/seiten', 'Editor\VerlaufSeite::seiten'); // Seiten eines Schnappschusses für die historische Vorschau
+            $r->post('verlauf/historisch', 'Editor\VerlaufSeite::historisch'); // befristete historische Vorschau (§30)
             $r->get('ki', 'Editor\Ki::index');
             $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');
             $r->get('ki/laeufe', 'Editor\Ki::laeufe'); // ältere Aufträge nachladen (20.12.2026)
@@ -66,7 +71,7 @@ switch ($weiche->art) {
             $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');
             $r->get('verbrauch', 'Editor\Verbrauch::index');
             $r->get('tipps', 'Editor\Tipps::index'); // nicht offensichtliche Tipps mit KI-Sätzen (Stefan, 20.12.2026)
-            $r->post('verlauf/wiederherstellen', 'Editor\DateiAktionen::wiederherstellen');
+            $r->post('verlauf/wiederherstellen', 'Editor\VerlaufSeite::wiederherstellen'); // ganz oder je Datei (§33, §34), Rückgängig (§32)
             $r->get('vorschauen', 'Editor\Vorschauen::index');
             $r->post('vorschauen/anlegen', 'Editor\Vorschauen::anlegen');
             $r->post('vorschauen/widerrufen', 'Editor\Vorschauen::widerrufen');

@@ -31,8 +31,8 @@ final class Zusammenfassung
             return false;
         }
         try {
-            [$text, $kosten] = self::erzeugen($s);
-            $db->table('schnappschuesse')->where('id', $s['id'])->update(['zusammenfassung' => $text, 'zusammenfassung_status' => 'fertig']);
+            [$text, $kosten, $titel] = self::erzeugen($s) + [2 => null];
+            $db->table('schnappschuesse')->where('id', $s['id'])->update(['zusammenfassung' => $text, 'zusammenfassung_status' => 'fertig'] + ($titel !== null ? ['titel' => $titel] : []));
             if ($kosten !== null) {
                 Protokoll::schreiben((int) $s['webseite_id'], 'zusammenfassung', ['id' => 'system', 'name' => 'Skaldwerk'], ['schnappschuss' => (int) $s['id'], 'kennung' => $s['kennung']], [
                     'modell' => $kosten['modell'], 'token_ein' => $kosten['ein'], 'token_aus' => $kosten['aus'],
@@ -80,7 +80,7 @@ final class Zusammenfassung
         $antwort = $client->messages->create(
             model: $modell,
             maxTokens: 2000, // Haiku 5.5 verbraucht einen Teil der Ausgabe fürs Nachdenken; bei 300 kam öfter kein Text an (20.12.2026)
-            system: 'Du schreibst für den Änderungsverlauf einer kleinen Webseite. Fasse in höchstens zwei deutschen Sätzen zusammen, was sich inhaltlich geändert hat – so, dass es eine Person ohne Technikkenntnis versteht. '
+            system: 'Du schreibst für den Änderungsverlauf einer kleinen Webseite. Beginne mit einer Zeile „Titel: …“ – höchstens sieben Wörter, benennt die Änderung konkret, kein Satzzeichen am Ende. Fasse danach in höchstens zwei deutschen Sätzen zusammen, was sich inhaltlich geändert hat – so, dass es eine Person ohne Technikkenntnis versteht. '
                 . 'Nenne Dateien mit Pfad ab Wurzel (/index.html). Kein Markdown, keine Aufzählung, keine Einleitung, keine Bewertung. Wenn nur Kleinigkeiten geändert wurden, sag das kurz.',
             messages: [['role' => 'user', 'content' => $material]],
             requestOptions: ['timeout' => 60.0, 'maxRetries' => 2],
@@ -91,6 +91,11 @@ final class Zusammenfassung
                 $text .= $block->text;
             }
         }
+        $titel = null;
+        if (preg_match('/^\s*Titel:\s*(.+?)\s*$/mu', $text, $tm)) {
+            $titel = mb_substr(rtrim(trim($tm[1], " \"„“"), '.:;,!'), 0, 80);
+            $text  = preg_replace('/^\s*Titel:.*$/mu', '', $text, 1);
+        }
         $text = trim(preg_replace('/\s+/', ' ', $text));
         if ($text === '') {
             log_message('warning', 'Zusammenfassung Schnappschuss ' . $s['id'] . ': kein Text (stop_reason ' . ($antwort->stopReason ?? '?') . ')');
@@ -99,7 +104,7 @@ final class Zusammenfassung
         $u  = $antwort->usage;
         $ek = Kosten::ekCent($modell, $u->inputTokens, $u->outputTokens, (int) ($u->cacheReadInputTokens ?? 0), (int) ($u->cacheCreationInputTokens ?? 0));
 
-        return [mb_substr($text, 0, 1000), ['modell' => $modell, 'ein' => $u->inputTokens, 'aus' => $u->outputTokens, 'ek' => $ek, 'dauer' => (int) round(microtime(true) - $t)]];
+        return [mb_substr($text, 0, 1000), ['modell' => $modell, 'ein' => $u->inputTokens, 'aus' => $u->outputTokens, 'ek' => $ek, 'dauer' => (int) round(microtime(true) - $t)], $titel !== '' ? $titel : null];
     }
 
     /** Text für das Modell; null, wenn sich nur Namen geändert haben (gleiche Prüfsummen) */

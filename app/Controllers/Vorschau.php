@@ -27,6 +27,10 @@ class Vorschau extends Controller
         if (str_contains($pfad, '..') || str_contains($pfad, "\0")) {
             return $this->unbekannt();
         }
+        // Historische Vorschau (UI-Auftrag Phase 4, §30): Dateien eines Schnappschusses aus den Blobs, ohne Skripte
+        if (($v['art'] ?? '') === 'historisch' && ! empty($v['schnappschuss_id'])) {
+            return $this->historisch($w, (int) $v['schnappschuss_id'], $pfad);
+        }
         $wurzel = (new Arbeitsstand($w))->pfad();
         $ziel   = rtrim($wurzel . '/' . $pfad, '/');
         if (is_dir($ziel)) {
@@ -59,6 +63,46 @@ class Vorschau extends Controller
 
         return $this->response
             ->setHeader('Content-Type', $typen[$endung] ?? 'application/octet-stream')
+            ->setHeader('Cache-Control', 'no-store')
+            ->setHeader('X-Robots-Tag', 'noindex, nofollow')
+            ->setBody($inhalt);
+    }
+
+    /** Dateien eines Schnappschusses ausliefern – SSI-Teile ebenfalls aus dem Manifest; nie Skripte, nie Dateien des Arbeitsstands */
+    private function historisch(array $w, int $schnappschussId, string $pfad): ResponseInterface
+    {
+        try {
+            $manifest = (new Arbeitsstand($w))->manifest($schnappschussId);
+        } catch (\Throwable) {
+            return $this->unbekannt();
+        }
+        $pfad = trim($pfad, '/');
+        if ($pfad === '' || ! isset($manifest[$pfad])) {
+            $pfad = ($pfad === '' ? '' : $pfad . '/') . 'index.html';
+        }
+        if (! isset($manifest[$pfad])) {
+            return $this->unbekannt();
+        }
+        $lesen = static function (string $rel) use ($manifest): ?string {
+            $rel = ltrim($rel, '/');
+            if (! isset($manifest[$rel])) {
+                return null;
+            }
+            $p = \App\Libraries\Vergleich::blobPfad($manifest[$rel]['sha256']);
+
+            return $p === null ? null : (string) file_get_contents($p);
+        };
+        $inhalt = $lesen($pfad);
+        if ($inhalt === null) {
+            return $this->unbekannt();
+        }
+        $endung = strtolower(pathinfo($pfad, PATHINFO_EXTENSION));
+        if (in_array($endung, ['html', 'htm'], true)) {
+            $inhalt = \App\Libraries\Einbinden::aufloesen($inhalt, $pfad, $lesen);
+        }
+
+        return $this->response
+            ->setHeader('Content-Type', \App\Libraries\Dateien::mime($pfad))
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('X-Robots-Tag', 'noindex, nofollow')
             ->setBody($inhalt);

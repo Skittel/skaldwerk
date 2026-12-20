@@ -319,24 +319,4 @@ class DateiAktionen extends EditorBasis
             ->setBody((string) file_get_contents($voll));
     }
 
-    /** Rückgängig: auf einen Schnappschuss zurücksetzen */
-    public function wiederherstellen(): ResponseInterface
-    {
-        if ($r = $this->schreibenErlaubt()) {
-            return $r;
-        }
-        $id = (int) $this->request->getPost('schnappschuss');
-        $z = db_connect()->table('schnappschuesse')->where('id', $id)->where('webseite_id', $this->webseite['id'])->get()->getRowArray();
-        if ($z === null) {
-            return $this->zurueck('Schnappschuss unbekannt.', 'fehler');
-        }
-        try {
-            $neu = $this->arbeit->wiederherstellen($id, $this->akteur());
-        } catch (RuntimeException $e) {
-            return $this->zurueck($e->getMessage(), 'fehler');
-        }
-        \App\Libraries\Protokoll::schreiben((int) $this->webseite['id'], 'wiederhergestellt', ['id' => $this->sitzung['benutzer_id'], 'name' => $this->sitzung['benutzer_name']], ['schnappschuss' => $id, 'zeit' => $z['zeit'], 'sitzung_id' => $this->sitzung['id']], ['schnappschuss_vorher' => $id, 'schnappschuss_nachher' => $neu]);
-
-        return $this->zurueck('Arbeitsstand auf ' . substr($z['zeit'], 0, 16) . ' zurückgesetzt.', 'ok');
-    }
 }

@@ -249,7 +249,7 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 <script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
 <script src="/assets/vorschau.js?v=<?= filemtime(FCPATH . 'assets/vorschau.js') ?>"></script>
 <script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
-<script src="/assets/jsdiff/diff.min.js"></script><script src="/assets/vergleich.js?v=<?= filemtime(FCPATH . 'assets/vergleich.js') ?>"></script>
+<script src="/assets/jsdiff/diff.min.js"></script><script src="/assets/vergleich.js?v=<?= filemtime(FCPATH . 'assets/vergleich.js') ?>"></script><script src="/assets/vergleich-ansicht.js?v=<?= filemtime(FCPATH . 'assets/vergleich-ansicht.js') ?>"></script>
 <script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 </body>

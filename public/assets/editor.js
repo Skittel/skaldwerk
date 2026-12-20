@@ -462,14 +462,14 @@
   const Tabs = (() => {
     const leiste = $('tabs'); const liste = []; let aktiv = null; let startFertig = false;
     const finden = pfad => liste.find(t => t.pfad === pfad) || null;
-    const merken = () => { if (startFertig) Speicher.schreibe(KEY + '-tabs', {offen: liste.map(t => t.pfad), aktiv: aktiv ? aktiv.pfad : null}); };
+    const merken = () => { if (startFertig) Speicher.schreibe(KEY + '-tabs', {offen: liste.filter(t => !t.virtuell).map(t => t.pfad), aktiv: aktiv && !aktiv.virtuell ? aktiv.pfad : null}); };
     const istDirty = t => t.art === 'text' && t.doc && !t.doc.isClean(t.sauber);
     const render = () => {
       const namen = {}; liste.forEach(t => { namen[t.name] = (namen[t.name] || 0) + 1; });
       leiste.innerHTML = liste.map(t => {
         const dirty = istDirty(t), typ = typVon(t.pfad, false);
-        return '<div class="tab' + (t === aktiv ? ' aktiv' : '') + (dirty ? ' dirty' : '') + '" role="tab" aria-selected="' + (t === aktiv ? 'true' : 'false') + '" data-pfad="' + esc(t.pfad) + '" title="' + esc('/' + t.pfad) + '" draggable="true" tabindex="' + (t === aktiv ? '0' : '-1') + '">' +
-          '<span class="tab-ikon">' + ikon(typ, 15) + '</span><span class="tab-name">' + esc(t.name) + '</span>' +
+        return '<div class="tab' + (t === aktiv ? ' aktiv' : '') + (dirty ? ' dirty' : '') + '" role="tab" aria-selected="' + (t === aktiv ? 'true' : 'false') + '" data-pfad="' + esc(t.pfad) + '" title="' + esc(t.virtuell ? t.name : '/' + t.pfad) + '" draggable="true" tabindex="' + (t === aktiv ? '0' : '-1') + '">' +
+          '<span class="tab-ikon">' + (t.virtuell ? (window.swIkon ? window.swIkon('vergleich', 15) : '') : ikon(typ, 15)) + '</span><span class="tab-name">' + esc(t.name) + '</span>' +
           (namen[t.name] > 1 && ordnerVon(t.pfad) ? '<span class="tab-zusatz">' + esc(ordnerVon(t.pfad)) + '/</span>' : '') +
           '<button type="button" class="tab-zu" aria-label="' + esc(t.name + ' schließen') + '" tabindex="-1"><span class="tab-punkt" aria-hidden="true"></span>' + uiIkon.zu + '</button></div>';
       }).join('');
@@ -524,15 +524,26 @@
       aktiv = t; render();
       Code.zeigen(t);
       if (opt.zeile !== undefined && t.doc) { Code.springe(opt.zeile, opt.spalte || 0, opt.bis); }
-      Baum.aktiv(t.pfad);
-      try { history.replaceState(null, '', '/dateien?datei=' + encodeURIComponent(t.pfad)); } catch (e) {}
-      Seite.datei(t);
+      if (!t.virtuell) { Baum.aktiv(t.pfad); try { history.replaceState(null, '', '/dateien?datei=' + encodeURIComponent(t.pfad)); } catch (e) {} }
+      Seite.datei(t.virtuell ? null : t);
       Status.aktualisieren();
+    };
+    // Virtueller Tab (Vergleich, Farbersetzung): kein Dateiinhalt, eigener Bereich in der Fläche; wird nicht gemerkt (Phase 4)
+    const virtuell = ({schluessel, titel}) => {
+      const pfad = '@' + schluessel; let t = finden(pfad);
+      if (!t) {
+        t = {pfad, name: titel || 'Vergleich', art: 'virtuell', virtuell: true, geladen: true, doc: null, bildEl: null, dirty: false, el: document.createElement('div')};
+        t.el.className = 'vg-tab'; t.el.hidden = true; $('ed-flaeche').appendChild(t.el);
+        if (aktiv) liste.splice(liste.indexOf(aktiv) + 1, 0, t); else liste.push(t);
+      } else if (titel) { t.name = titel; }
+      render();
+      return t;
     };
     const entfernen = t => {
       const i = liste.indexOf(t); if (i < 0) return;
       liste.splice(i, 1);
       if (t.bildEl) { t.bildEl.remove(); t.bildEl = null; }
+      if (t.el) { t.el.remove(); t.el = null; }
       if (aktiv === t) { aktiv = liste[Math.min(i, liste.length - 1)] || null; if (aktiv) aktivieren(aktiv); else { Code.leer(); Baum.aktiv(''); Seite.datei(null); try { history.replaceState(null, '', '/dateien?datei='); } catch (e) {} Status.aktualisieren(); } }
       render();
     };
@@ -559,9 +570,10 @@
     };
     // Nach einem KI-Lauf: geöffnete Dateien prüfen und ohne lokale Änderungen neu laden
     const nachKi = async geaendert => {
-      const betroffen = liste.filter(t => (geaendert || []).includes(t.pfad) || !Baum.existiert(t.pfad));
+      const betroffen = liste.filter(t => !t.virtuell && ((geaendert || []).includes(t.pfad) || !Baum.existiert(t.pfad)));
       const konflikte = [];
       for (const t of liste) {
+        if (t.virtuell) continue;
         if (!Baum.existiert(t.pfad)) { if (!istDirty(t)) entfernen(t); else konflikte.push(t.pfad + ' (gelöscht)'); continue; }
         if (!t.geladen) continue;
         const erg = await neuLaden(t, false);
@@ -683,9 +695,12 @@
       }
       Menue.zeigen(x, y, e);
     };
+    const virtuelleVerstecken = ausser => { $('ed-flaeche').querySelectorAll('.vg-tab').forEach(v => { v.hidden = v !== ausser; }); };
     const zeigen = t => {
       Menue.schliessen();
       leer.hidden = true;
+      if (t.virtuell) { wrap.hidden = true; if (cm && cm.getDoc() !== leerDoc) cm.swapDoc(leerDoc); bilder.querySelectorAll('.bild-ansicht,.ed-binaer').forEach(b => { b.hidden = true; }); virtuelleVerstecken(t.el); Status.aktualisieren(); return; }
+      virtuelleVerstecken(null);
       if (t.art === 'text' && t.doc) {
         wrap.hidden = false; bilder.querySelectorAll('.bild-ansicht,.ed-binaer').forEach(b => { b.hidden = true; });
         if (cm.getDoc() !== t.doc) cm.swapDoc(t.doc);
@@ -702,7 +717,7 @@
       }
       Status.aktualisieren();
     };
-    const leerZeigen = () => { wrap.hidden = true; if (cm && cm.getDoc() !== leerDoc) cm.swapDoc(leerDoc); bilder.querySelectorAll('.bild-ansicht,.ed-binaer').forEach(b => { b.hidden = true; }); leer.hidden = false; };
+    const leerZeigen = () => { virtuelleVerstecken(null); wrap.hidden = true; if (cm && cm.getDoc() !== leerDoc) cm.swapDoc(leerDoc); bilder.querySelectorAll('.bild-ansicht,.ed-binaer').forEach(b => { b.hidden = true; }); leer.hidden = false; };
     const springe = (zeile, spalte, bis) => {
       const l = Math.max(0, Math.min((zeile | 0) - 1, cm.lineCount() - 1)), von = {line: l, ch: spalte | 0};
       if (bis) cm.setSelection(von, {line: Math.max(0, (bis.zeile | 0) - 1), ch: bis.spalte | 0}); else cm.setCursor(von);
@@ -1558,6 +1573,52 @@
 
   // ---- Start: Editor aufbauen, gemerkte Tabs wiederherstellen, Startdatei öffnen ----
   Code.init(); Einblendungen.init(); Layout.anwenden();
+  // ---- Vergleich (Versionsstände, KI-Auftrag, ungespeicherte Änderungen) als virtueller Tab; Hülle: vergleich-ansicht.js (Phase 4) ----
+  const Vergleich = (() => {
+    const bereit = () => { if (!window.swVergleichAnsicht || !window.swVergleich || !window.Diff) { melden('Die Vergleichsansicht ist nicht geladen.', 'fehler'); return false; } return true; };
+    const zeit = z => { const m = /^(\d{4})-(\d\d)-(\d\d)[ T](\d\d):(\d\d)/.exec(String(z || '')); return m ? m[3] + '.' + m[2] + '.' + m[1] + ', ' + m[4] + ':' + m[5] + ' Uhr' : (z || ''); };
+    const info = i => ({bezeichnung: !i ? '' : i.art === 'arbeit' ? 'Aktueller Arbeitsstand' : (i.bezeichnung || 'Versionsstand'), zeit: i && i.zeit ? zeit(i.zeit) : ''});
+    const norm = (x, bez) => !x ? {vorhanden: false} : x.vorhanden !== undefined ? x : {vorhanden: x.text != null || !!x.url, art: x.url ? 'bild' : 'text', inhalt: x.text, url: x.url, bytes: x.bytes};
+    const oeffnen = async o => {
+      if (!bereit()) return null;
+      const t = Tabs.virtuell({schluessel: o.schluessel, titel: o.titel});
+      if (t.ansicht) t.ansicht.zerstoeren();
+      const laden = o.laden ? async x => { const r = await o.laden(x); if (!r) return null; return {links: norm(r.links), rechts: norm(r.rechts)}; } : null;
+      let von = o.von, bis = o.bis;
+      if (!von && o.laden) { // Bezeichnungen aus der ersten Ladeantwort (Farbersetzung liefert sie je Datei)
+        const erste = o.dateien && o.dateien[0] ? await o.laden(o.dateien[0]) : null;
+        if (erste) { von = {bezeichnung: (erste.links || {}).bezeichnung}; bis = {bezeichnung: (erste.rechts || {}).bezeichnung}; }
+      }
+      t.ansicht = window.swVergleichAnsicht(t.el, {titel: o.titel, untertitel: o.untertitel, hinweis: o.hinweis, dateien: o.dateien, laden, von, bis, aktionen: o.aktionen, start: o.start,
+        verdrahten: o.verdrahten ? (el, api) => o.verdrahten(el, t, api) : null, dunkel: !!((Code.einstellungen() || {}).dunkel), schliessen: () => Tabs.schliessen(t, true)});
+      await Tabs.aktivieren(t);
+      return t;
+    };
+    const dateiLaden = (von, bis) => async x => { const r = await api.get('/vergleich/datei?pfad=' + encodeURIComponent(x.pfad) + '&von=' + encodeURIComponent(von) + '&bis=' + encodeURIComponent(bis)); return r.d.ok ? {links: r.d.von, rechts: r.d.bis} : null; };
+    const staende = async (von, bis, pfad) => {
+      const a = await api.get('/vergleich/uebersicht?von=' + encodeURIComponent(von) + '&bis=' + encodeURIComponent(bis));
+      if (!a.d.ok) { melden(a.d.meldung || 'Vergleich nicht möglich.', 'fehler'); return null; }
+      const v = info(a.d.von), b = info(a.d.bis);
+      return oeffnen({schluessel: 'staende:' + von + ':' + bis, titel: 'Vergleich: ' + v.bezeichnung + ' → ' + b.bezeichnung, untertitel: a.d.anzahl + (a.d.anzahl === 1 ? ' Datei' : ' Dateien') + ' · +' + a.d.plus + ' −' + a.d.minus,
+        dateien: a.d.dateien, von: v, bis: b, start: pfad || null, laden: dateiLaden(von, bis)});
+    };
+    const lauf = async (id, pfad) => {
+      const a = await api.get('/vergleich/lauf/' + encodeURIComponent(id));
+      if (!a.d.ok) { melden(a.d.meldung || 'Vergleich nicht möglich.', 'fehler'); return null; }
+      if (!a.d.eindeutig) { melden(a.d.grund || 'Änderungsübersicht nicht verfügbar.', 'fehler'); return null; }
+      const von = 's:' + a.d.von.id, bis = 's:' + a.d.bis.id;
+      return oeffnen({schluessel: 'lauf:' + id, titel: 'Änderungen des KI-Auftrags', untertitel: a.d.anzahl + (a.d.anzahl === 1 ? ' Datei' : ' Dateien') + ' · +' + a.d.plus + ' −' + a.d.minus,
+        dateien: a.d.dateien, von: info(a.d.von), bis: info(a.d.bis), start: pfad || null, laden: dateiLaden(von, bis)});
+    };
+    const lokal = async t => {
+      if (!t || t.art !== 'text' || !t.doc) return null;
+      const alt = t.gespeichert || '', neu = t.doc.getValue();
+      return oeffnen({schluessel: 'lokal:' + t.pfad, titel: 'Ungespeicherte Änderungen: /' + t.pfad, dateien: [{pfad: t.pfad, art: 'geaendert', text: true, plus: null, minus: null}],
+        von: {bezeichnung: 'Gespeicherte Fassung'}, bis: {bezeichnung: 'Im Editor (ungespeichert)'}, laden: async () => ({links: {vorhanden: true, art: 'text', inhalt: alt}, rechts: {vorhanden: true, art: 'text', inhalt: neu}})});
+    };
+    return {oeffnen, staende, lauf, lokal};
+  })();
+
   (() => { const v = new URLSearchParams(location.search).get('vergleich'); if (!v) return; let m; if ((m = /^lauf:([\w-]+)$/.exec(v))) setTimeout(() => Vergleich.lauf(m[1]), 300); else if ((m = /^(s:\d+|arbeit):(s:\d+|arbeit)$/.exec(v))) setTimeout(() => Vergleich.staende(m[1], m[2]), 300); })();
   addEventListener('beforeunload', e => { if (Tabs.dirty().length) { e.preventDefault(); e.returnValue = ''; } });
   (async () => {

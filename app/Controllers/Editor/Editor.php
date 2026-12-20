@@ -33,21 +33,6 @@ class Editor extends EditorBasis
     }
 
     /** Verlauf der Schnappschüsse (Rückgängig) */
-    public function verlauf(): string
-    {
-        $zeilen = db_connect()->table('schnappschuesse')->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(201)->get()->getResultArray();
-        // Unterschied zum jeweils vorigen Schnappschuss (die Liste ist absteigend)
-        for ($i = 0; $i < count($zeilen); $i++) {
-            $vorher = isset($zeilen[$i + 1]) ? (array) json_decode((string) $zeilen[$i + 1]['manifest'], true) : [];
-            $zeilen[$i]['diff'] = Arbeitsstand::unterschied($vorher, (array) json_decode((string) $zeilen[$i]['manifest'], true));
-            $zeilen[$i]['vorher_id'] = isset($zeilen[$i + 1]) ? (int) $zeilen[$i + 1]['id'] : null; // Phase 4: Vergleich mit dem vorigen Stand
-            unset($zeilen[$i]['manifest']);
-        }
-        $zeilen = array_slice($zeilen, 0, 200);
-        $staende = array_column(db_connect()->table('staende')->select('schnappschuss_id, nummer')->where('webseite_id', $this->webseite['id'])->get()->getResultArray(), 'nummer', 'schnappschuss_id');
-
-        return view('editor/verlauf', $this->ansicht() + ['zeilen' => $zeilen, 'staende' => $staende]);
-    }
 
     /** Vertrag 10: Bearbeitung übernehmen */
     public function uebernehmen(): ResponseInterface

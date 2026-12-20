@@ -144,7 +144,7 @@ class VergleichAktionen extends EditorBasis
         if (! preg_match('/^s:(\d{1,12})$/', $kennung, $m)) {
             return [null, 'Ungültige Versionsangabe.'];
         }
-        $z = db_connect()->table('schnappschuesse')->select('id, kennung, zeit, akteur_name, akteur_typ, aktion, bemerkung, manifest')->where('id', (int) $m[1])->where('webseite_id', $this->webseite['id'])->get()->getRowArray();
+        $z = db_connect()->table('schnappschuesse')->select('id, kennung, zeit, akteur_name, akteur_typ, aktion, bemerkung, titel, manifest')->where('id', (int) $m[1])->where('webseite_id', $this->webseite['id'])->get()->getRowArray();
         if ($z === null) {
             return [null, 'Versionsstand nicht gefunden.'];
         }
@@ -152,7 +152,7 @@ class VergleichAktionen extends EditorBasis
 
         return [[
             'manifest' => (array) json_decode((string) $z['manifest'], true),
-            'info'     => ['art' => 'schnappschuss', 'id' => $id, 'kennung' => $z['kennung'], 'zeit' => $z['zeit'], 'akteur' => $z['akteur_name'], 'bezeichnung' => ($z['bemerkung'] ?: $z['aktion']) ?: 'Versionsstand'],
+            'info'     => ['art' => 'schnappschuss', 'id' => $id, 'kennung' => $z['kennung'], 'zeit' => $z['zeit'], 'akteur' => $z['akteur_name'], 'bezeichnung' => \App\Libraries\Verlauf::titel($z)],
             'lesen'    => fn (string $pfad, array $e): ?string => Vergleich::blob($e['sha256']),
             'url'      => fn (string $pfad, array $e): string => '/vergleich/blob?s=' . $id . '&pfad=' . rawurlencode($pfad) . '&sha=' . $e['sha256'],
         ], null];

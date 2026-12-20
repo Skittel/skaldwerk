@@ -338,7 +338,7 @@ final class Arbeitsstand
     }
 
     /** Arbeitsordner auf einen Schnappschuss zurücksetzen (Rückgängig); liefert den neuen Schnappschuss. */
-    public function wiederherstellen(int $schnappschussId, array $akteur): int
+    public function wiederherstellen(int $schnappschussId, array $akteur, ?string $bemerkung = null): int
     {
         $manifest = $this->manifest($schnappschussId);
         $neu = $this->wurzel . '/arbeit.neu-' . bin2hex(random_bytes(4));
@@ -358,7 +358,52 @@ final class Arbeitsstand
         rename($neu, $this->pfad());
         self::ordnerLoeschen($alt);
 
-        return $this->schnappschuss($akteur, 'wiederhergestellt', 'Zurück auf Schnappschuss ' . $schnappschussId);
+        return $this->schnappschuss($akteur, 'wiederhergestellt', $bemerkung ?? 'Zurück auf Schnappschuss ' . $schnappschussId);
+    }
+
+    /**
+     * Einzelne Dateien aus einem Schnappschuss zurückholen (UI-Auftrag Phase 4, §34): Dateien, die es im Stand gibt,
+     * werden aus den Blobs geschrieben; Dateien aus der Liste, die es im Stand nicht gab, werden entfernt. Alles
+     * andere bleibt. Danach ein Schnappschuss „wiederhergestellt“.
+     * @param string[] $pfade
+     */
+    public function dateienWiederherstellen(int $schnappschussId, array $pfade, array $akteur, ?string $bemerkung = null): int
+    {
+        $manifest = $this->manifest($schnappschussId);
+        $wurzel   = $this->pfad();
+        $real     = realpath($wurzel) ?: $wurzel;
+        foreach ($pfade as $rel) {
+            $rel = Dateien::normalisieren((string) $rel);
+            if ($rel === null || $rel === '') {
+                throw new RuntimeException('Ungültiger Pfad in der Dateiliste.');
+            }
+            $ziel = $wurzel . '/' . $rel;
+            if (isset($manifest[$rel])) {
+                $blob = $this->blobPfad($manifest[$rel]['sha256']);
+                if (! is_file($blob)) {
+                    throw new RuntimeException('Blob fehlt: ' . $rel);
+                }
+                is_dir(dirname($ziel)) || mkdir(dirname($ziel), 0750, true);
+                if (! str_starts_with(realpath(dirname($ziel)) ?: '', $real)) {
+                    throw new RuntimeException('Pfad außerhalb des Arbeitsstands: ' . $rel);
+                }
+                $tmp = $ziel . '.neu-' . bin2hex(random_bytes(3));
+                if (! copy($blob, $tmp) || ! rename($tmp, $ziel)) {
+                    @unlink($tmp);
+                    throw new RuntimeException('Datei konnte nicht geschrieben werden: ' . $rel);
+                }
+            } elseif (is_file($ziel) && str_starts_with(realpath($ziel) ?: '', $real . '/')) {
+                unlink($ziel);
+                // leere Ordner bis zur Wurzel entfernen
+                $d = dirname($ziel);
+                while ($d !== $wurzel && str_starts_with($d, $wurzel . '/') && is_dir($d) && count(scandir($d) ?: []) === 2) {
+                    rmdir($d);
+                    $d = dirname($d);
+                }
+            }
+        }
+
+        return $this->schnappschuss($akteur, 'wiederhergestellt', $bemerkung ?? count($pfade) . ' Datei(en) aus Schnappschuss ' . $schnappschussId . ' wiederhergestellt');
     }
 
     /** Unterschied zweier Manifeste: geänderte/neue/gelöschte Pfade */
