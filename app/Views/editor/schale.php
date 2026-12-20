@@ -43,10 +43,9 @@
 <?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung"><?= esc($m) ?></div><?php endif; ?>
 <?php if (! $haelt): ?>
   <div class="hinweis">
-    Nur lesen –
-    <?php if ($sperre['art'] === 'frei'): ?>die Bearbeitung ist frei.
-    <?php elseif ($sperre['art'] === 'api_zugang'): ?>API-Zugang „<?= esc($sperre['inhaber']) ?>“ ist bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> aktiv.
-    <?php else: ?><?= esc($sperre['inhaber']) ?> bearbeitet seit <?= esc(substr((string) $sperre['seit'], 11, 5)) ?>.<?php endif; ?>
+    <?php if ($sperre['art'] === 'frei'): ?>Sie befinden sich im Lesemodus.
+    <?php elseif ($sperre['art'] === 'api_zugang'): ?>Diese Website wird derzeit über den API-Zugang „<?= esc($sperre['inhaber']) ?>“ bearbeitet (bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> Uhr).
+    <?php else: ?>Diese Website wird derzeit von <?= esc($sperre['inhaber']) ?> bearbeitet (seit <?= esc(substr((string) $sperre['seit'], 11, 5)) ?> Uhr).<?php endif; ?>
     <?php if (in_array('bearbeiten', $rechte, true) && $sperre['art'] !== 'api_zugang'): ?>
       <form class="inline" method="post" action="/uebernehmen"><?= csrf_field() ?><button class="knopf" type="submit"><?= $sperre['art'] === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?></button></form>
     <?php endif; ?>

@@ -85,7 +85,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             <?php if ($schreiben): ?>
               <button class="knopf primaer" type="submit" id="speichern">Speichern</button><span class="mut klein" id="editor-zustand">Strg+S speichert.</span>
             <?php else: ?>
-              <span class="mut klein"><?= $haelt ? ($kiAktiv ? 'Ein KI-Lauf läuft – solange nur lesen.' : 'Zum Bearbeiten fehlt das Recht „bearbeiten“.') : 'Nur lesen – zum Bearbeiten erst „Bearbeitung übernehmen“.' ?></span>
+              <span class="mut klein"><?= $haelt ? ($kiAktiv ? 'Ein KI-Lauf läuft – solange nur lesen.' : 'Zum Bearbeiten fehlt das Recht „bearbeiten“.') : 'Zum Bearbeiten bitte zuerst „' . (($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen') . '“ auswählen.' ?></span>
             <?php endif; ?>
           </div>
         </form>
@@ -97,13 +97,13 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
           <div class="ki-werkzeuge bl-werkzeuge">
             <span class="bl-vorschau-name" title="<?= esc('/' . $datei, 'attr') ?>">/<?= esc($datei) ?></span>
             <div class="ki-werkzeuge-rechts">
-              <button type="button" class="ikon" data-zoom="aus" data-tipp="Verkleinern" aria-label="Verkleinern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>') ?></button>
-              <button type="button" class="bl-zoom-wert" data-zoom-wert data-tipp="Auf 100 % setzen">100 %</button>
-              <button type="button" class="ikon" data-zoom="ein" data-tipp="Vergrößern" aria-label="Vergrößern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>') ?></button>
-              <button type="button" class="ikon" data-zoom="original" data-tipp="Originalgröße (100 %)" aria-label="Originalgröße"><?= $zIkon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>') ?></button>
-              <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Einpassen" aria-label="Einpassen"><?= $zIkon('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>') ?></button>
+              <button type="button" class="ikon" data-zoom="aus" data-tipp="Bild verkleinern" aria-label="Bild verkleinern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>') ?></button>
+              <button type="button" class="bl-zoom-wert" data-zoom-wert data-tipp="Bild in Originalgröße anzeigen">100 %</button>
+              <button type="button" class="ikon" data-zoom="ein" data-tipp="Bild vergrößern" aria-label="Bild vergrößern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>') ?></button>
+              <button type="button" class="ikon" data-zoom="original" data-tipp="Bild in Originalgröße anzeigen" aria-label="Originalgröße"><?= $zIkon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>') ?></button>
+              <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Bild auf die verfügbare Fläche vergrößern oder verkleinern" aria-label="Einpassen"><?= $zIkon('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>') ?></button>
               <button type="button" class="ikon" data-kopieren="/<?= esc($datei, 'attr') ?>" data-tipp="Dateipfad kopieren" aria-label="Dateipfad kopieren"><?= $zIkon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>') ?></button>
-              <a class="ikon" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" data-tipp="Herunterladen" aria-label="Herunterladen"><?= $zIkon('<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>') ?></a>
+              <a class="ikon" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" data-tipp="Bild herunterladen" aria-label="Bild herunterladen"><?= $zIkon('<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>') ?></a>
               <a class="knopf klein" href="/bilder?bild=<?= rawurlencode($datei) ?>" data-tipp="Mit KI bearbeiten, Größe und Format ändern, umbenennen">In Bilderverwaltung öffnen</a>
               <?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/ki?bilder=<?= rawurlencode($datei) ?>" data-tipp="Dieses Bild dem nächsten KI-Auftrag beigeben"><?= $zIkon('<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>') ?> Auf Website verwenden</a><?php endif; ?>
             </div>
@@ -144,7 +144,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
       </form>
       <div class="ki-stand" id="ki-stand" hidden></div>
-      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Lauf arbeitet gerade – <a href="/ki">zur KI-Seite</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten erst „Bearbeitung übernehmen“.</p><?php endif; ?>
+      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Lauf arbeitet gerade – <a href="/ki">zur KI-Seite</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten bitte zuerst „<?= ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?>“ auswählen.</p><?php endif; ?>
     </div>
     <?php endif; ?>
   </aside>
@@ -183,7 +183,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 <?php if ($art === 'bild'): ?><script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
-<script>window.swBildZoom(document.getElementById('bild-buehne'), document.getElementById('bild-vorschau'), document.getElementById('bild-ansicht'));
+<script>window.swBildZoom(document.getElementById('bild-buehne'), document.getElementById('bild-vorschau'), document.getElementById('bild-ansicht'), {speicher: 'sw-bl-zoom'});
 document.querySelectorAll('#bild-ansicht [data-kopieren]').forEach(function (k) { k.addEventListener('click', function () { navigator.clipboard.writeText(k.dataset.kopieren).then(function () { k.classList.add('ok'); setTimeout(function () { k.classList.remove('ok'); }, 1200); }); }); });</script><?php endif; ?>
 </body>
 </html>

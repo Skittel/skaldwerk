@@ -7,7 +7,10 @@
   var kostenCent = JSON.parse(seite.dataset.kosten || '{}');
   var daten = JSON.parse(($('bl-daten') || {}).textContent || '[]');
   var startInfo = JSON.parse(($('bl-info') || {}).textContent || 'null');
-  var sendet = false, aktuellerPfad = null, zoomer = null;
+  var sendet = false, aktuellerPfad = null, zoomer = null, aktuelleInfo = null, vergleich = null, ansicht = 'ergebnis', laufendeId = null;
+  var kiRecht = seite.dataset.kiRecht === '1', haelt = seite.dataset.haelt === '1', erschoepft = seite.dataset.erschoepft === '1', sperreKnopf = seite.dataset.sperreKnopf || 'Bearbeitung beginnen';
+  var IK = {kopie: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>'};
+  function ikon(n, g) { return '<svg viewBox="0 0 24 24" width="' + (g || 14) + '" height="' + (g || 14) + '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + IK[n] + '</svg>'; }
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function euro(cent) { return (cent / 100).toLocaleString('de-DE', {style: 'currency', currency: 'EUR'}); }
@@ -153,12 +156,32 @@
   // ---------- Erstellen ----------
   var form = $('bl-form-erzeugen'), ta = $('bl-prompt'), start = $('bl-start');
   function gewaehlt(name) { var el = form.querySelector('input[name="' + name + '"]:checked'); return el ? el.value : ''; }
+  // Fester Aktionsbereich unten (Stefan, 20.12.2026): dieselbe Schaltfläche dient „Bild erstellen“ und „Mit KI bearbeiten“
   function kostenAnzeigen() {
     if (!$('bl-erstellen').hidden) {
       var n = parseInt(gewaehlt('anzahl') || '1', 10), c = kostenCent[gewaehlt('format') || 'quer'] || 0;
       $('bl-kosten').textContent = n + (n === 1 ? ' Bild' : ' Bilder') + ' · ca. ' + euro(n * c);
+      start.setAttribute('form', 'bl-form-erzeugen'); startText('Bild erstellen');
       start.hidden = false; start.disabled = !darfKi || sendet || ta.value.trim().length < 3;
+      return;
+    }
+    var fb = $('bl-form-bearbeiten'), an = $('bl-anweisung');
+    if (fb && an) {
+      $('bl-kosten').textContent = aktuelleInfo && aktuelleInfo.kosten_cent != null ? '1 Bild · ca. ' + euro(aktuelleInfo.kosten_cent) : '';
+      start.setAttribute('form', 'bl-form-bearbeiten'); startText('Mit KI bearbeiten');
+      start.hidden = false; start.disabled = !darfKi || sendet || an.value.trim().length < 3;
     } else { $('bl-kosten').textContent = ''; start.hidden = true; }
+  }
+  function startText(t) { var s = start.querySelector('.bl-start-text'); if (s) s.textContent = t; }
+  // Hinweis unter dem Aktionsbereich entsprechend Sperre, Recht und Budget (§11); laufende Aufträge zeigen ihren eigenen Text
+  function hinweisStandard() {
+    if (laufendeId) return;
+    var art = $('bl-erstellen').hidden ? 'Zum Bearbeiten' : 'Zum Erstellen';
+    if (!kiRecht) hinweis('Für KI-Aufträge fehlt dieser Sitzung das Recht.');
+    else if (seite.dataset.kiAktiv === '1') hinweis('Ein KI-Auftrag wird gerade bearbeitet.');
+    else if (!haelt) hinweis(art + ' bitte zuerst „' + sperreKnopf + '“ auswählen.');
+    else if (erschoepft) hinweis('Monatslimit erschöpft, Rücksetzung am Monatsersten.');
+    else hinweis('');
   }
   function hoehe() { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(140, ta.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * (seite.classList.contains('ki-gross-feld') ? 0.6 : 0.35))) + 'px'; }
   ta.addEventListener('input', function () { hoehe(); kostenAnzeigen(); }); hoehe();
@@ -188,7 +211,6 @@
   }
 
   // ---------- Laufender Auftrag ----------
-  var laufendeId = null;
   function pollen(id, art) {
     laufendeId = id; sendet = true; kostenAnzeigen(); seite.dataset.kiAktiv = '1';
     var bearbForm = document.getElementById('bl-form-bearbeiten'); if (bearbForm) bearbForm.querySelectorAll('button, textarea').forEach(function (x) { x.disabled = true; });
@@ -199,7 +221,7 @@
           hinweis((art === 'erzeugen' ? 'Bild wird erstellt' : 'Bild wird bearbeitet') + ' … ' + (s.gestartet ? 'seit ' + s.dauer_s + ' Sekunden' : 'wartet auf den Start') + (s.letzte_aktion && s.gestartet ? ' · ' + s.letzte_aktion : ''));
           setTimeout(tick, 3000); return;
         }
-        laufendeId = null; sendet = false; seite.dataset.kiAktiv = '0'; hinweis('');
+        laufendeId = null; sendet = false; seite.dataset.kiAktiv = '0'; hinweisStandard();
         standLaden();
         listeLaden().then(function () {
           var dateien = s.dateien || [];
@@ -222,7 +244,7 @@
       $('ki-stand-text').textContent = s.verbraucht + (s.limit ? ' / ' + s.limit : '');
       document.querySelectorAll('[data-stand]').forEach(function (d) { if (s[d.dataset.stand] != null) d.textContent = s[d.dataset.stand]; });
       var b = document.querySelector('.ki-balken span'); if (b && s.prozent != null) { b.style.width = s.prozent + '%'; b.className = s.prozent >= 90 ? 'rot' : (s.prozent >= 75 ? 'orange' : ''); }
-      if (s.erschoepft) { hinweis('Monatslimit erschöpft, Rücksetzung am Monatsersten.'); darfKi = false; kostenAnzeigen(); }
+      if (s.erschoepft) { erschoepft = true; darfKi = false; hinweisStandard(); kostenAnzeigen(); }
     }).catch(function () {});
   }
 
@@ -230,7 +252,7 @@
   function zeigen(links, rechts) {
     ['bl-erstellen', 'bl-bearbeiten'].forEach(function (id) { $(id).hidden = id !== links; });
     ['bl-galerie-ansicht', 'bl-vorschau-ansicht', 'bl-varianten-ansicht'].forEach(function (id) { $(id).hidden = id !== rechts; });
-    kostenAnzeigen();
+    kostenAnzeigen(); hinweisStandard();
   }
   function galerieZeigen() { aktuellerPfad = null; zeigen('bl-erstellen', 'bl-galerie-ansicht'); history.replaceState(null, '', '/bilder'); }
   $('bl-zurueck').addEventListener('click', galerieZeigen);
@@ -245,36 +267,66 @@
       vorschauZeigen(info); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); history.replaceState(null, '', '/bilder?bild=' + encodeURIComponent(pfad));
     });
   }
+  // Schnellaktionen (§7): nur, was das Bearbeitungsmodell leisten kann – gleiche Abmessungen, kein transparenter Hintergrund.
+  // „…“ am Ende markiert eine Stelle, die der Nutzer ergänzt; sie wird nach dem Einfügen markiert.
+  var SCHNELL = [
+    ['Hintergrund freistellen', 'Entferne den Hintergrund, ersetze ihn durch eine gleichmäßige weiße Fläche und erhalte das Hauptmotiv möglichst unverändert.', 'Das Ergebnis erhält einen einfarbigen Hintergrund, keine Transparenz'],
+    ['Hintergrund verändern', 'Ersetze den bisherigen Hintergrund durch …', 'Nach dem Einfügen beschreiben Sie den neuen Hintergrund'],
+    ['Bild heller gestalten', 'Helle das Bild auf und erhalte natürliche Farben und Kontraste.', null],
+    ['Farben anpassen', 'Passe die Farben des Bildes wie folgt an: …', 'Nach dem Einfügen beschreiben Sie die gewünschten Farben'],
+    ['Objekt entfernen', 'Entferne folgendes Objekt aus dem Bild und ergänze den Hintergrund passend: …', 'Nach dem Einfügen benennen Sie das Objekt'],
+    ['Bild schärfer darstellen', 'Verbessere die wahrgenommene Schärfe und Detailzeichnung des Bildes.', null],
+    ['Schwarz-Weiß', 'Erstelle eine kontrastreiche Schwarz-Weiß-Version des Bildes.', null]
+  ];
+  function dateiEintrag(p) {
+    var html = /\.(html?|shtml)$/i.test(p);
+    return '<a href="' + (html ? '/vorschau?pfad=' + encodeURIComponent(p) : '/dateien?datei=' + encodeURIComponent(p)) + '"' + (html ? ' target="skaldwerk-vorschau"' : '') + ' data-tipp="' + (html ? 'Seite in der Website-Vorschau öffnen' : 'Datei im Editor öffnen') + '">/' + esc(p) + '</a>'
+      + '<button type="button" class="ikon kopieren klein" data-kopieren="/' + esc(p) + '" data-tipp="Pfad kopieren" aria-label="Pfad kopieren">' + ikon('kopie', 12) + '</button>';
+  }
+  // Verwendungsstellen (§4): ein Treffer direkt, mehrere als aufklappbare Liste; Status-Punkt wie in der Galerie
+  function verwendungHtml(verw) {
+    var d = verw.dateien || [], st = {verwendet: 'ok', keine: 'neutral', entwurf: 'entwurf', unklar: 'neutral'}[verw.status] || 'neutral';
+    var punkt = '<span class="bl-punkt ' + st + '" aria-hidden="true"></span>';
+    if (verw.status === 'entwurf') return '<div class="bl-verwendung">' + punkt + 'Entwurf, noch nicht übernommen</div>';
+    if ((verw.status === 'verwendet' || verw.status === 'unklar') && d.length) {
+      var vor = verw.status === 'unklar' ? 'Vermutlich verwendet in ' : 'Verwendet in ';
+      var nach = verw.status === 'unklar' ? '<p class="bl-hilfe">Es gibt gleichnamige Dateien – die Zuordnung ist nicht eindeutig.</p>' : '';
+      if (d.length === 1) return '<div class="bl-verwendung">' + punkt + vor + dateiEintrag(d[0]) + '</div>' + nach;
+      return '<details class="bl-verwendung bl-verw-liste"><summary>' + punkt + vor + '<b>' + d.length + ' Dateien</b></summary><ul>' + d.map(function (p) { return '<li>' + dateiEintrag(p) + '</li>'; }).join('') + '</ul></details>' + nach;
+    }
+    return '<div class="bl-verwendung">' + punkt + 'Keine Verwendung gefunden <span class="bl-info-i" data-tipp="Kein Verweis in HTML, CSS oder JS gefunden – das ist keine Garantie für gefahrloses Löschen">i</span></div>';
+  }
+  function ersetzenHinweis(verw) {
+    var d = verw.dateien || [], genutzt = verw.status === 'verwendet' || verw.status === 'unklar';
+    if (genutzt && d.length > 1) return 'Dieses Bild wird aktuell in ' + d.length + ' Dateien verwendet. Die Änderung wirkt sich auf alle Verwendungsstellen aus.';
+    if (genutzt && d.length === 1) return 'Dieses Bild wird aktuell in /' + esc(d[0]) + ' verwendet. Die Änderung wirkt sich dort unmittelbar aus.';
+    return 'Für dieses Bild wurde keine Verwendung gefunden. Das bisherige Bild wird trotzdem überschrieben; über den Verlauf bleibt es wiederherstellbar.';
+  }
   function bearbeitenRendern(info) {
-    aktuellerPfad = info.pfad;
+    aktuellerPfad = info.pfad; aktuelleInfo = info;
     var b = info.begleit || {}, svgDatei = info.format === 'SVG';
-    var herk = {ki: 'KI-generiert', ki_bearbeitet: 'KI-bearbeitet', hochgeladen: 'Hochgeladen'}[info.herkunft] || '–';
+    var herk = {ki: 'KI-generiert', ki_bearbeitet: 'KI-bearbeitet', hochgeladen: 'Hochgeladen'}[info.herkunft] || '';
     var zeit = b.zeit || info.mtime; var zeitText = zeit ? new Date(zeit).toLocaleString('de-DE', {dateStyle: 'medium', timeStyle: 'short'}) + ' Uhr' : '–';
     var verw = info.verwendung || {status: 'unklar', dateien: []};
-    var verwText = verw.status === 'verwendet' ? 'Verwendet in ' + verw.dateien.map(function (d) { return '/' + d; }).join(', ') : (verw.status === 'unklar' ? 'Verwendung unklar (gleichnamige Dateien)' : (verw.status === 'entwurf' ? 'Entwurf, noch nicht übernommen' : 'Keine Verwendung gefunden'));
-    var h = '<dl class="bl-dl">'
-      + '<dt>Dateiname</dt><dd>' + esc(info.name) + '</dd>'
-      + (info.breite ? '<dt>Auflösung</dt><dd>' + info.breite + ' × ' + info.hoehe + ' px</dd>' : '')
-      + '<dt>Dateigröße</dt><dd>' + esc(info.groesse) + '</dd>'
-      + '<dt>Dateiformat</dt><dd>' + esc(info.format) + '</dd>'
-      + '<dt>Herkunft</dt><dd>' + herk + '</dd>'
-      + '<dt>Erstellt</dt><dd>' + esc(zeitText) + '</dd>'
-      + '<dt>Verwendung</dt><dd>' + esc(verwText) + '</dd>'
-      + '</dl>';
+    // Kompakter Infobereich (§3): Name fett, darunter Maße · Größe · Format · Herkunft, dann die Verwendung
+    var meta = [];
+    if (info.breite) meta.push(info.breite + ' × ' + info.hoehe + ' px');
+    meta.push(esc(info.groesse)); meta.push(esc(info.format));
+    if (herk) meta.push('<span class="bl-herkunft">' + (info.herkunft === 'hochgeladen' ? galerie.svg('hochladen', 12) : galerie.svg('sparkles', 12)) + ' ' + herk + '</span>');
+    var h = '<div class="bl-kopfinfo"><div class="bl-kopfname" title="/' + esc(info.pfad) + '">' + esc(info.name) + '</div>'
+      + '<div class="bl-kopfmeta">' + meta.map(function (m) { return '<span>' + m + '</span>'; }).join('') + '</div>' + verwendungHtml(verw) + '</div>';
     if (info.entwurf && schreiben) h += '<div class="bl-entwurf-hinweis">Dieses Bild ist ein Entwurf. <button type="button" class="knopf klein primaer" data-entwurf-uebernehmen>In die Galerie übernehmen</button></div>';
-    h += '<h4 class="bl-h4">Mit KI bearbeiten</h4>';
     if (svgDatei) {
       h += '<p class="bl-hilfe">SVG-Grafiken lassen sich nicht mit KI bearbeiten oder umrechnen. Sie können sie herunterladen, ersetzen oder im Editor bearbeiten.</p>';
     } else {
       h += '<form id="bl-form-bearbeiten" autocomplete="off"><input type="hidden" name="pfad" value="' + esc(info.pfad) + '">'
         + '<label class="bl-label" for="bl-anweisung">Was möchten Sie an diesem Bild ändern?</label>'
         + '<textarea id="bl-anweisung" name="anweisung" class="bl-textarea" rows="3" maxlength="4000" placeholder="Beschreiben Sie beispielsweise, welche Farben, Gegenstände oder Details verändert werden sollen …"' + (darfKi ? '' : ' disabled') + '></textarea>'
-        + '<div class="bl-vorschlaege">' + ['Hintergrund entfernen', 'Bild heller gestalten', 'Farben anpassen', 'Ein Objekt entfernen', 'Hintergrund verändern'].map(function (v) { return '<button type="button" data-vorschlag="' + esc(v) + '">' + v + '</button>'; }).join('') + '</div>'
+        + '<div class="bl-vorschlaege">' + SCHNELL.map(function (s) { return '<button type="button" data-vorschlag="' + esc(s[1]) + '"' + (s[2] ? ' data-tipp="' + esc(s[2]) + '"' : '') + '>' + esc(s[0]) + '</button>'; }).join('') + '</div>'
         + '<div class="bl-label">Ergebnis speichern</div>'
-        + '<label class="bl-radio"><input type="radio" name="ersetzen" value="0" checked> Als neues Bild speichern <span class="mut">(Original bleibt erhalten)</span></label>'
-        + '<label class="bl-radio"><input type="radio" name="ersetzen" value="1"> Bestehendes Bild ersetzen</label>'
-        + '<p class="bl-hilfe bl-ersetzen-hinweis" hidden>Beim Ersetzen ändert sich die Darstellung an allen Stellen, an denen dieses Bild verwendet wird.</p>'
-        + '<div class="bl-aktionszeile"><span class="bl-kosten">' + (info.kosten_cent != null ? 'ca. ' + euro(info.kosten_cent) : '') + '</span><button class="knopf primaer" type="submit" id="bl-bearbeiten-start" disabled>' + galerie.svg('sparkles', 16) + ' Mit KI bearbeiten</button></div>'
+        + '<label class="bl-wahl"><input type="radio" name="ersetzen" value="0" checked><span><b>Als neues Bild speichern</b><small>Das Original bleibt unverändert erhalten.</small></span></label>'
+        + '<label class="bl-wahl"><input type="radio" name="ersetzen" value="1"><span><b>Bestehendes Bild ersetzen</b><small>Das bisherige Bild wird an allen Stellen ersetzt, an denen es verwendet wird.</small></span></label>'
+        + '<p class="bl-warnung bl-ersetzen-hinweis" hidden>' + ersetzenHinweis(verw) + '</p>'
         + '</form>';
       h += '<details class="bl-klapp"><summary>Größe und Format ändern</summary><form id="bl-form-ableiten" autocomplete="off"><input type="hidden" name="pfad" value="' + esc(info.pfad) + '">'
         + '<p class="bl-hilfe">Aktuelle Größe: ' + (info.breite ? info.breite + ' × ' + info.hoehe + ' px' : 'unbekannt') + '. Diese Umrechnung ist kostenlos und legt eine neue Datei an.</p>'
@@ -282,16 +334,17 @@
         + '<label>Format <select name="endung" class="bl-select"><option value="webp">WebP</option><option value="jpg">JPG</option><option value="png">PNG</option></select></label>'
         + '<button class="knopf klein" type="submit"' + (schreiben ? '' : ' disabled') + '>Größenvariante erstellen</button></div></form></details>';
     }
-    var tech = '<dl class="bl-dl klein"><dt>Dateipfad</dt><dd><code>/' + esc(info.pfad) + '</code> <button type="button" class="ikon kopieren klein" data-kopieren="/' + esc(info.pfad) + '" data-tipp="Pfad kopieren" aria-label="Pfad kopieren">' + '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>' + '</button></dd>';
+    var tech = '<dl class="bl-dl klein"><dt>Dateipfad</dt><dd><code>/' + esc(info.pfad) + '</code> <button type="button" class="ikon kopieren klein" data-kopieren="/' + esc(info.pfad) + '" data-tipp="Pfad kopieren" aria-label="Pfad kopieren">' + ikon('kopie', 12) + '</button></dd>'
+      + '<dt>Erstellt</dt><dd>' + esc(zeitText) + '</dd>'
+      + '<dt>Herkunft</dt><dd>' + (herk || 'keine Angabe') + '</dd>';
     if (b.modell) tech += '<dt>KI-Modell</dt><dd>' + esc(b.modell) + '</dd>';
     if (b.prompt) tech += '<dt>Bildbeschreibung</dt><dd>' + esc(b.prompt) + '</dd>';
     if (b.anweisung) tech += '<dt>Anweisung</dt><dd>' + esc(b.anweisung) + '</dd>';
     if (b.stil) tech += '<dt>Bildstil</dt><dd>' + esc(b.stil) + '</dd>';
     if (b.stilvorgabe || b.stilprofil) tech += '<dt>Stilvorgabe</dt><dd>' + esc(b.stilvorgabe || b.stilprofil) + '</dd>';
-    if (b.quelle) tech += '<dt>Quelldatei</dt><dd>/' + esc(b.quelle) + '</dd>';
+    if (b.quelle) tech += '<dt>Quelldatei</dt><dd>/' + esc(b.quelle) + (info.vergleich ? '' : ' <span class="mut">(nicht mehr vorhanden oder identisch)</span>') + '</dd>';
     if (b.quelle_kopie) tech += '<dt>Kopie von</dt><dd>/' + esc(b.quelle_kopie) + '</dd>';
     if (b.lauf) tech += '<dt>Auftragskennung</dt><dd><code>' + esc(b.lauf) + '</code></dd>';
-    if (b.zeit) tech += '<dt>Erstellt</dt><dd>' + esc(new Date(b.zeit).toLocaleString('de-DE')) + '</dd>';
     Object.keys(b).forEach(function (k) { if (['modell', 'prompt', 'anweisung', 'stil', 'stilvorgabe', 'stilprofil', 'quelle', 'quelle_kopie', 'lauf', 'zeit', 'breite', 'hoehe', 'bytes', 'format'].indexOf(k) === -1) tech += '<dt>' + esc(k) + '</dt><dd>' + esc(typeof b[k] === 'object' ? JSON.stringify(b[k]) : b[k]) + '</dd>'; });
     tech += '</dl>';
     h += '<details class="bl-klapp"><summary>Technische Informationen</summary>' + tech + '</details>';
@@ -299,21 +352,25 @@
     // Handler
     var fb = $('bl-form-bearbeiten');
     if (fb) {
-      var an = $('bl-anweisung'), startB = $('bl-bearbeiten-start');
-      var pruefen = function () { startB.disabled = !darfKi || sendet || an.value.trim().length < 3; };
-      an.addEventListener('input', pruefen); pruefen();
-      fb.querySelectorAll('[data-vorschlag]').forEach(function (v) { v.addEventListener('click', function () { an.value = (an.value.trim() ? an.value.replace(/\s*$/, '') + ' ' : '') + v.dataset.vorschlag + '.'; pruefen(); an.focus(); }); });
+      var an = $('bl-anweisung');
+      an.addEventListener('input', kostenAnzeigen);
+      an.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!start.disabled) fb.requestSubmit(); } });
+      fb.querySelectorAll('[data-vorschlag]').forEach(function (v) { v.addEventListener('click', function () {
+        var t = v.dataset.vorschlag, alt = an.value.replace(/\s+$/, '');
+        an.value = (alt ? alt + '\n' : '') + t; kostenAnzeigen(); an.focus();
+        if (/…$/.test(t)) an.setSelectionRange(an.value.length - 1, an.value.length); else an.setSelectionRange(an.value.length, an.value.length);
+      }); });
       fb.querySelectorAll('input[name="ersetzen"]').forEach(function (r) { r.addEventListener('change', function () { fb.querySelector('.bl-ersetzen-hinweis').hidden = fb.querySelector('input[name="ersetzen"]:checked').value !== '1'; }); });
       fb.addEventListener('submit', function (e) {
-        e.preventDefault(); if (startB.disabled) return;
+        e.preventDefault(); if (start.disabled) return;
         var fd = new FormData(fb);
-        var weiter = fd.get('ersetzen') === '1' ? frage('Bild ersetzen?', 'Das bearbeitete Bild ersetzt /' + info.pfad + '. Die Darstellung ändert sich an allen Verwendungsstellen. Das Original bleibt über den Verlauf wiederherstellbar.', 'Ersetzen') : Promise.resolve(true);
+        var weiter = fd.get('ersetzen') === '1' ? frage('Bild ersetzen?', 'Das bearbeitete Bild ersetzt /' + info.pfad + '. ' + ersetzenHinweis(verw).replace(/<[^>]+>/g, '') + ' Das Original bleibt über den Verlauf wiederherstellbar.', 'Ersetzen') : Promise.resolve(true);
         weiter.then(function (ja) {
-          if (!ja) return; sendet = true; pruefen(); meldung('');
+          if (!ja) return; sendet = true; kostenAnzeigen(); meldung('');
           senden('/bilder/bearbeiten', fd).then(function (d) {
-            if (!d.ok || !d.lauf) { sendet = false; pruefen(); meldung(d.meldung || 'Der Auftrag konnte nicht gestartet werden.', false); return; }
+            if (!d.ok || !d.lauf) { sendet = false; kostenAnzeigen(); meldung(d.meldung || 'Der Auftrag konnte nicht gestartet werden.', false); return; }
             pollen(d.lauf, 'bearbeiten');
-          }).catch(function () { sendet = false; pruefen(); meldung('Übertragung fehlgeschlagen – Ihre Eingabe bleibt erhalten.', false); });
+          }).catch(function () { sendet = false; kostenAnzeigen(); meldung('Übertragung fehlgeschlagen – Ihre Eingabe bleibt erhalten.', false); });
         });
       });
       var fa = $('bl-form-ableiten'), br = fa.querySelector('[name="breite"]'), hz = $('bl-ableiten-hoehe');
@@ -326,18 +383,61 @@
     }
     inhalt.querySelectorAll('[data-kopieren]').forEach(function (k) { k.addEventListener('click', function () { navigator.clipboard.writeText(k.dataset.kopieren).then(function () { meldung('Pfad kopiert.', true); }); }); });
     var eu = inhalt.querySelector('[data-entwurf-uebernehmen]'); if (eu) eu.addEventListener('click', function () { aktion({art: 'uebernehmen', pfad: info.pfad}).then(function (d) { if (d && d.ok) bearbeitenOeffnen(d.pfad); }); });
+    kostenAnzeigen();
   }
 
-  // ---------- Große Vorschau (gemeinsame Komponente bildzoom.js) ----------
-  var bild = $('bl-vorschau-bild'), buehne = $('bl-buehne');
-  zoomer = window.swBildZoom(buehne, bild, $('bl-vorschau-ansicht'));
+  // ---------- Große Vorschau (bildzoom.js) mit Vorher-Nachher-Vergleich (§9) ----------
+  var bild = $('bl-vorschau-bild'), buehne = $('bl-buehne'), leinwand = $('bl-leinwand'), vergleichBox = $('bl-vergleich'), nebenBox = $('bl-nebenbild');
+  zoomer = window.swBildZoom(buehne, bild, $('bl-vorschau-ansicht'), {speicher: 'sw-bl-zoom', nachSetzen: function (z) {
+    // Nebeneinander-Darstellung: zweites Bild mit demselben Zoomfaktor
+    if (!nebenBox.hidden && vergleich && vergleich.breite) { $('bl-neben-bild').style.width = Math.round(vergleich.breite * z) + 'px'; $('bl-neben-bild').style.height = Math.round(vergleich.hoehe * z) + 'px'; }
+  }});
   function einpassen() { zoomer.einpassen(); }
+  var ladeMarke = Date.now();
+  function bildUrl(p) { return '/datei/laden?pfad=' + encodeURIComponent(p) + '&t=' + ladeMarke; }
   function vorschauZeigen(info) {
+    aktuelleInfo = info; ladeMarke = Date.now();
     $('bl-vorschau-name').textContent = '/' + info.pfad;
     $('bl-download').href = '/datei/laden?pfad=' + encodeURIComponent(info.pfad) + '&download=1';
-    bild.classList.toggle('schach', /\.(png|webp|gif|svg|avif)$/i.test(info.pfad));
-    zoomer.laden('/datei/laden?pfad=' + encodeURIComponent(info.pfad) + '&t=' + Date.now(), info.breite || 0, info.hoehe || 0);
+    var transparent = /\.(png|webp|gif|svg|avif)$/i.test(info.pfad);
+    [bild, $('bl-vergleich-bild'), $('bl-neben-bild')].forEach(function (b) { b.classList.toggle('schach', transparent); });
+    vergleich = info.vergleich && info.vergleich.pfad ? info.vergleich : null;
+    $('bl-ansichten').hidden = !vergleich;
+    if (vergleich) {
+      var bez = vergleich.unveraendert ? 'Original' : 'Quelldatei';
+      $('bl-ansicht-original').textContent = bez;
+      $('bl-ansicht-original').dataset.tipp = vergleich.unveraendert ? 'Quelldatei /' + vergleich.pfad + ' – seit der Bearbeitung unverändert' : 'Quelldatei /' + vergleich.pfad + ' – wurde nach der Bearbeitung möglicherweise verändert, keine historische Version verfügbar';
+      $('bl-vergleich-label-links').textContent = bez; $('bl-neben-label').textContent = bez;
+    }
+    ansichtSetzen('ergebnis');
   }
+  function ansichtSetzen(art) {
+    ansicht = vergleich ? art : 'ergebnis';
+    $('bl-ansichten').querySelectorAll('button').forEach(function (k) { k.classList.toggle('aktiv', k.dataset.ansicht === ansicht); });
+    vergleichBox.hidden = true; nebenBox.hidden = true; leinwand.classList.remove('nebeneinander');
+    var info = aktuelleInfo; if (!info) return;
+    if (ansicht === 'original') { zoomer.laden(bildUrl(vergleich.pfad), vergleich.breite || 0, vergleich.hoehe || 0); return; }
+    zoomer.laden(bildUrl(info.pfad), info.breite || 0, info.hoehe || 0);
+    if (ansicht === 'vergleich') {
+      var gleich = info.breite && info.hoehe && vergleich.breite && vergleich.hoehe && Math.abs(info.breite / info.hoehe - vergleich.breite / vergleich.hoehe) < 0.01;
+      if (gleich) { $('bl-vergleich-bild').src = bildUrl(vergleich.pfad); vergleichBox.hidden = false; reglerSetzen(50); }
+      else { $('bl-neben-bild').src = bildUrl(vergleich.pfad); nebenBox.hidden = false; leinwand.classList.add('nebeneinander'); zoomer.setzen(zoomer.zoom()); }
+    }
+  }
+  $('bl-ansichten').addEventListener('click', function (e) { var k = e.target.closest('[data-ansicht]'); if (k) ansichtSetzen(k.dataset.ansicht); });
+  // Trennregler: Maus/Stift über die ganze Vergleichsfläche, Tastatur über den Griff
+  var griff = $('bl-vergleich-griff'), reglerPos = 50, ziehtRegler = false;
+  function reglerSetzen(p) { reglerPos = Math.max(0, Math.min(100, p)); vergleichBox.style.setProperty('--p', reglerPos + '%'); griff.setAttribute('aria-valuenow', String(Math.round(reglerPos))); }
+  function reglerAusEreignis(e) { var r = vergleichBox.getBoundingClientRect(); if (r.width) reglerSetzen((e.clientX - r.left) / r.width * 100); }
+  vergleichBox.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; e.stopPropagation(); e.preventDefault(); ziehtRegler = true; griff.setPointerCapture(e.pointerId); reglerAusEreignis(e); griff.focus(); });
+  griff.addEventListener('pointermove', function (e) { if (ziehtRegler) reglerAusEreignis(e); });
+  ['pointerup', 'pointercancel'].forEach(function (ev) { griff.addEventListener(ev, function () { ziehtRegler = false; }); });
+  griff.addEventListener('keydown', function (e) {
+    var s = e.shiftKey ? 10 : 2;
+    if (e.key === 'ArrowLeft') reglerSetzen(reglerPos - s); else if (e.key === 'ArrowRight') reglerSetzen(reglerPos + s); else if (e.key === 'Home') reglerSetzen(0); else if (e.key === 'End') reglerSetzen(100); else return;
+    e.preventDefault();
+  });
+  $('bl-vollbild').addEventListener('click', function () { if (aktuellerPfad) gross(ansicht === 'original' && vergleich ? vergleich.pfad : aktuellerPfad); });
   $('bl-vorschau-verwenden').addEventListener('click', function () { if (aktuellerPfad) verwenden([aktuellerPfad]); });
   $('bl-vorschau-mehr').addEventListener('click', function () { if (aktuellerPfad) menueZeigen(aktuellerPfad, this); });
 
@@ -364,7 +464,7 @@
   });
 
   // ---------- Start ----------
-  kostenAnzeigen();
+  kostenAnzeigen(); hinweisStandard();
   if (startInfo) { bearbeitenRendern(startInfo); vorschauZeigen(startInfo); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); }
   if (seite.dataset.lauf) pollen(seite.dataset.lauf, 'erzeugen');
   if (galerie.bilder().some(function (b) { return b.entwurf; })) { var f = $('bl-filter'); if (!f.querySelector('option[value="entwurf"]').textContent.match(/\(/)) f.querySelector('option[value="entwurf"]').textContent = 'Entwürfe (' + galerie.bilder().filter(function (b) { return b.entwurf; }).length + ')'; }

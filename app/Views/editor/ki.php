@@ -99,7 +99,7 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
           </div>
           <button class="knopf primaer ki-start" type="submit" id="ki-start" data-tipp="Strg + Enter" disabled><?= $sparkles ?> Auftrag starten</button>
         </div>
-        <div class="ki-hinweis mut" id="ki-hinweis"><?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.<?php elseif ($kiAktiv): ?>Ein Auftrag wird gerade bearbeitet.<?php elseif (! $haelt): ?>Zum Starten erst „Bearbeitung übernehmen“.<?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?></div>
+        <div class="ki-hinweis mut" id="ki-hinweis"><?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.<?php elseif ($kiAktiv): ?>Ein Auftrag wird gerade bearbeitet.<?php elseif (! $haelt): ?>Zum Starten bitte zuerst „<?= ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?>“ auswählen.<?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?></div>
         <div class="ki-fehler" id="ki-fehler" hidden></div>
       </form>
     </div>

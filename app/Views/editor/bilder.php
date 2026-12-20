@@ -32,16 +32,24 @@ $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" 
 ][$n] . '</svg>';
 $formatSvg = static function (int $b, int $h): string { // kleine Darstellung des Seitenverhältnisses
     $maxB = 44; $maxH = 30; $s = min($maxB / $b, $maxH / $h); $w = round($b * $s, 1); $hh = round($h * $s, 1);
-    return '<svg class="bl-format-svg" viewBox="0 0 48 34" width="48" height="34" aria-hidden="true"><rect x="' . (24 - $w / 2) . '" y="' . (17 - $hh / 2) . '" width="' . $w . '" height="' . $hh . '" rx="2" fill="currentColor" opacity=".18" stroke="currentColor" stroke-width="1.5"/></svg>';
+    return '<svg class="bl-format-svg" viewBox="0 0 48 34" width="48" height="34" aria-hidden="true"><rect class="bl-format-rect" x="' . (24 - $w / 2) . '" y="' . (17 - $hh / 2) . '" width="' . $w . '" height="' . $hh . '" rx="2.5" stroke-width="1"/></svg>';
 };
 $kostenJson = json_encode(array_map(static fn ($c) => round($c, 4), $kostenCent));
 $infoJson   = $info === null ? 'null' : json_encode($info + ['kosten_cent' => $info['breite'] && $info['hoehe'] && $info['format'] !== 'SVG' ? \App\Libraries\Ki\Kosten::vkCent(\App\Libraries\Bild\Bilder::anbieter('standard')->ekCent((int) $info['breite'], (int) $info['hoehe']), (float) $webseite['faktor']) : null], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $bilderJson = json_encode($bilder, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
-$bl = ['Auftrag', 'Beispiele'];
+// Beispielbilder der Stile (Stefan, 20.12.2026): statische Dateien unter public/assets/stile/, fehlt eine → Symbol
+$stilBilder = ['foto' => 'photorealistic', 'illustration' => 'illustration', '3d' => '3d', 'minimal' => 'minimalistic', 'zeichnung' => 'drawing', 'aquarell' => 'watercolor', 'isometrisch' => 'isometric'];
+$stilBild = static function (string $k) use ($stilBilder): ?string {
+    if (! isset($stilBilder[$k])) { return null; }
+    $voll = FCPATH . 'assets/stile/' . $stilBilder[$k] . '.webp';
+    return is_file($voll) ? '/assets/stile/' . $stilBilder[$k] . '.webp?v=' . filemtime($voll) : null;
+};
+$sperreKnopf = ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen';
 ?>
 <main class="ki-seite bilder-seite" id="bilder-seite"
       data-darf-ki="<?= $darfKi ? '1' : '0' ?>" data-schreiben="<?= $schreiben ? '1' : '0' ?>" data-ki-aktiv="<?= $kiAktiv ? '1' : '0' ?>"
-      data-lauf="<?= esc((string) ($aktiverLauf ?? ''), 'attr') ?>" data-gezeigt="<?= esc($lauf, 'attr') ?>" data-kosten="<?= esc($kostenJson, 'attr') ?>">
+      data-lauf="<?= esc((string) ($aktiverLauf ?? ''), 'attr') ?>" data-gezeigt="<?= esc($lauf, 'attr') ?>" data-kosten="<?= esc($kostenJson, 'attr') ?>"
+      data-ki-recht="<?= in_array('ki', $rechte, true) ? '1' : '0' ?>" data-haelt="<?= $haelt ? '1' : '0' ?>" data-sperre-knopf="<?= esc($sperreKnopf, 'attr') ?>" data-erschoepft="<?= $limit['erschoepft'] ? '1' : '0' ?>">
   <section class="ki-links" aria-label="Bild erstellen oder bearbeiten">
     <div class="bl-ansicht" id="bl-erstellen"<?= $info !== null ? ' hidden' : '' ?>>
       <header class="ki-kopf"><div class="ki-kopf-zeile"><h2><?= $sparkles ?> Bild erstellen</h2></div></header>
@@ -70,7 +78,8 @@ $bl = ['Auftrag', 'Beispiele'];
           <div class="bl-label">Bildstil</div>
           <div class="bl-kacheln bl-stile" role="radiogroup" aria-label="Bildstil">
             <?php foreach ($stile as $k => [$name, , $tipp]): ?>
-              <label class="bl-kachel" data-tipp="<?= esc($tipp, 'attr') ?>"><input type="radio" name="stil" value="<?= $k ?>"<?= $k === 'auto' ? ' checked' : '' ?>><?= $ikon('stil-' . $k, 20) ?><span><?= esc($name) ?></span></label>
+              <?php $bildUrl = $stilBild($k); ?>
+              <label class="bl-kachel bl-stil" data-tipp="<?= esc($tipp, 'attr') ?>"><input type="radio" name="stil" value="<?= $k ?>"<?= $k === 'auto' ? ' checked' : '' ?>><span class="bl-stil-bild"><?php if ($bildUrl !== null): ?><img src="<?= esc($bildUrl, 'attr') ?>" alt="" width="84" height="56" loading="lazy" decoding="async" onerror="this.remove()"><?php endif; ?><?= $ikon('stil-' . $k, $k === 'auto' ? 30 : 22) ?></span><span class="bl-stil-name"><?= esc($name) ?></span></label>
             <?php endforeach; ?>
           </div>
           <details class="bl-klapp">
@@ -129,9 +138,9 @@ $bl = ['Auftrag', 'Beispiele'];
           </details>
         </div>
         <span class="bl-kosten" id="bl-kosten" data-tipp="Geschätzte Kosten nach der tatsächlichen Preisliste des Bildanbieters"></span>
-        <button class="knopf primaer ki-start" type="submit" form="bl-form-erzeugen" id="bl-start" disabled><?= $sparkles ?> Bild erstellen</button>
+        <button class="knopf primaer ki-start" type="submit" form="bl-form-erzeugen" id="bl-start" data-tipp="Strg + Enter" disabled><?= $sparkles ?> <span class="bl-start-text">Bild erstellen</span></button>
       </div>
-      <div class="ki-hinweis mut" id="bl-hinweis"><?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.<?php elseif ($kiAktiv): ?>Ein KI-Auftrag wird gerade bearbeitet.<?php elseif (! $haelt): ?>Zum Erstellen erst „Bearbeitung übernehmen“.<?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?></div>
+      <div class="ki-hinweis mut" id="bl-hinweis"><?php if (! in_array('ki', $rechte, true)): ?>Für KI-Aufträge fehlt dieser Sitzung das Recht.<?php elseif ($kiAktiv): ?>Ein KI-Auftrag wird gerade bearbeitet.<?php elseif (! $haelt): ?>Zum Erstellen bitte zuerst „<?= esc($sperreKnopf) ?>“ auswählen.<?php elseif ($limit['erschoepft']): ?>Monatslimit erschöpft, Rücksetzung am Monatsersten.<?php endif; ?></div>
       <div class="ki-fehler" id="bl-fehler" hidden></div>
     </div>
   </section>
@@ -165,18 +174,32 @@ $bl = ['Auftrag', 'Beispiele'];
     <div class="bl-rechts" id="bl-vorschau-ansicht"<?= $info === null ? ' hidden' : '' ?>>
       <div class="ki-werkzeuge bl-werkzeuge">
         <span class="bl-titel bl-vorschau-name" id="bl-vorschau-name"></span>
+        <nav class="umschalter klein" id="bl-ansichten" aria-label="Darstellung" hidden>
+          <button type="button" data-ansicht="ergebnis" class="aktiv" data-tipp="Das bearbeitete Bild">Ergebnis</button><button type="button" data-ansicht="original" id="bl-ansicht-original">Original</button><button type="button" data-ansicht="vergleich" data-tipp="Beide Bilder übereinander mit verschiebbarem Trennregler">Vergleich</button>
+        </nav>
         <div class="ki-werkzeuge-rechts">
-          <button type="button" class="ikon" data-zoom="aus" data-tipp="Verkleinern" aria-label="Verkleinern"><?= $ikon('zoomaus') ?></button>
-          <button type="button" class="bl-zoom-wert" id="bl-zoom-wert" data-zoom-wert data-tipp="Auf 100 % setzen">100 %</button>
-          <button type="button" class="ikon" data-zoom="ein" data-tipp="Vergrößern" aria-label="Vergrößern"><?= $ikon('zoomein') ?></button>
-          <button type="button" class="ikon" data-zoom="original" data-tipp="Originalgröße (100 %)" aria-label="Originalgröße"><?= $ikon('original') ?></button>
-          <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Einpassen" aria-label="Einpassen"><?= $ikon('einpassen') ?></button>
-          <a class="ikon" id="bl-download" href="#" download data-tipp="Herunterladen" aria-label="Herunterladen"><?= $ikon('download') ?></a>
-          <button type="button" class="ikon" id="bl-vorschau-mehr" data-tipp="Weitere Aktionen" aria-label="Weitere Aktionen"><?= $ikon('mehr') ?></button>
+          <button type="button" class="ikon" data-zoom="aus" data-tipp="Bild verkleinern" aria-label="Bild verkleinern"><?= $ikon('zoomaus') ?></button>
+          <button type="button" class="bl-zoom-wert" id="bl-zoom-wert" data-zoom-wert data-tipp="Bild in Originalgröße anzeigen">100 %</button>
+          <button type="button" class="ikon" data-zoom="ein" data-tipp="Bild vergrößern" aria-label="Bild vergrößern"><?= $ikon('zoomein') ?></button>
+          <button type="button" class="ikon" data-zoom="original" data-tipp="Bild in Originalgröße anzeigen" aria-label="Originalgröße"><?= $ikon('original') ?></button>
+          <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Bild auf die verfügbare Fläche vergrößern oder verkleinern" aria-label="Einpassen"><?= $ikon('einpassen') ?></button>
+          <button type="button" class="ikon" id="bl-vollbild" data-tipp="Bild im Vollbild anzeigen" aria-label="Vollbild"><?= $ikon('gross') ?></button>
+          <a class="ikon" id="bl-download" href="#" download data-tipp="Bild herunterladen" aria-label="Bild herunterladen"><?= $ikon('download') ?></a>
+          <button type="button" class="ikon" id="bl-vorschau-mehr" data-tipp="Weitere Bildaktionen" aria-label="Weitere Bildaktionen"><?= $ikon('mehr') ?></button>
           <button type="button" class="knopf primaer klein" id="bl-vorschau-verwenden"><?= $sparkles ?> Auf Website verwenden</button>
         </div>
       </div>
-      <div class="bl-buehne" id="bl-buehne"><div class="bl-leinwand"><img id="bl-vorschau-bild" alt="" draggable="false"></div></div>
+      <div class="bl-buehne" id="bl-buehne"><div class="bl-leinwand" id="bl-leinwand">
+        <div class="bl-bildwrap" id="bl-bildwrap">
+          <img id="bl-vorschau-bild" alt="" draggable="false">
+          <div class="bl-vergleich" id="bl-vergleich" hidden>
+            <img id="bl-vergleich-bild" alt="" draggable="false">
+            <span class="bl-vergleich-label links" id="bl-vergleich-label-links">Original</span><span class="bl-vergleich-label rechts">Ergebnis</span>
+            <div class="bl-vergleich-griff" id="bl-vergleich-griff" role="slider" tabindex="0" aria-label="Trennregler zwischen Original und Ergebnis" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span>‹ ›</span></div>
+          </div>
+        </div>
+        <div class="bl-nebenbild" id="bl-nebenbild" hidden><img id="bl-neben-bild" alt="" draggable="false"><span class="bl-vergleich-label links" id="bl-neben-label">Original</span></div>
+      </div></div>
     </div>
 
     <div class="bl-rechts" id="bl-varianten-ansicht" hidden>

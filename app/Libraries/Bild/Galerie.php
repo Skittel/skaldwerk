@@ -142,6 +142,18 @@ final class Galerie
         ];
         if ($mitBegleit) {
             $e['begleit'] = $begleit;
+            // Vorher-Nachher (20.12.2026): Quelldatei aus der Begleitdatei, nur wenn sie noch existiert, ein Bild ist
+            // und nicht die Datei selbst (beim Ersetzen). „unveraendert“: seit der Bearbeitung nicht mehr angefasst.
+            try {
+                $q = ltrim((string) ($begleit['quelle'] ?? ''), '/');
+                if ($q !== '' && $q !== $pfad && ! str_contains($q, '..') && ! str_contains($q, "\0") && Dateien::istBild($q) && is_file($qv = $this->dateien->voll($q))) {
+                    [$qb, $qh] = self::masse($qv, $q);
+                    $zeit = isset($begleit['zeit']) ? strtotime((string) $begleit['zeit']) : false;
+                    $e['vergleich'] = ['pfad' => $q, 'breite' => $qb, 'hoehe' => $qh, 'unveraendert' => $zeit !== false && (int) filemtime($qv) <= $zeit + 5];
+                }
+            } catch (\Throwable) {
+                // beschädigte Begleitdaten dürfen die Anzeige nicht stören
+            }
         }
 
         return $e;

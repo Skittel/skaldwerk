@@ -60,7 +60,7 @@ window.swGalerie = function (wurzel, opt) {
         + '<button type="button" data-aktion="gross" data-tipp="Vergrößern" aria-label="Vergrößern">' + svg('gross') + '</button>'
         + '<button type="button" data-aktion="bearbeiten" data-tipp="Bearbeiten" aria-label="Bearbeiten">' + svg('stift') + '</button>'
         + '<button type="button" data-aktion="verwenden" data-tipp="Auf Website verwenden" aria-label="Auf Website verwenden">' + svg('sparkles') + '</button>'
-        + '<button type="button" data-aktion="mehr" data-tipp="Weitere Aktionen" aria-label="Weitere Aktionen">' + svg('mehr') + '</button>'
+        + '<button type="button" data-aktion="mehr" data-tipp="Weitere Bildaktionen" aria-label="Weitere Bildaktionen">' + svg('mehr') + '</button>'
         + '</div>' : '')
       + '</article>';
   }

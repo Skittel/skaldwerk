@@ -531,6 +531,18 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .bl-kachel{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:10px 6px;border:1px solid var(--ka-linie);border-radius:8px;background:#fff;color:var(--ka-text);font-size:12.5px;cursor:pointer;text-align:center;transition:background var(--nav-wechsel),border-color var(--nav-wechsel),color var(--nav-wechsel)}
 .bl-kachel input{position:absolute;opacity:0;pointer-events:none}
 .bl-kachel svg{color:var(--ka-sek)}
+/* Stilkacheln mit Beispielbild (§1, 20.12.2026): Bild über der Bezeichnung, fehlt die Datei bleibt das Symbol */
+.bl-stil{padding:10px 6px 8px;gap:6px;min-height:92px;justify-content:flex-start}
+.bl-stil-bild{position:relative;display:flex;align-items:center;justify-content:center;width:84px;max-width:100%;height:56px;border-radius:6px;overflow:hidden;background:var(--ka-flaeche);flex:none}
+.bl-stil-bild img{display:block;width:100%;height:100%;object-fit:contain;transition:transform var(--nav-wechsel)}
+.bl-stil-bild img~svg{display:none}
+.bl-stil:hover .bl-stil-bild img{transform:scale(1.04)}
+.bl-stil:has(input:checked) .bl-stil-bild{background:#fff}
+.bl-stil-name{font-size:12.5px;line-height:1.2}
+/* Formatkacheln (§2): kontrastreiche Seitenverhältnis-Grafik */
+.bl-format-rect{fill:#E2E8F0;stroke:#94A3B8;transition:fill var(--nav-wechsel),stroke var(--nav-wechsel)}
+.bl-kachel:hover .bl-format-rect{fill:#CCFBF1;stroke:#14B8A6}
+.bl-kachel:has(input:checked) .bl-format-rect{fill:#99F6E4;stroke:#0D9488}
 .bl-kachel:hover{background:var(--nav-hover-bg);border-color:#cfe8e5}
 .bl-kachel:has(input:checked){background:var(--nav-aktiv-bg);border-color:#9fe3db;color:var(--nav-aktiv-ink);font-weight:600}
 .bl-kachel:has(input:checked) svg{color:var(--nav-aktiv-ink)}
@@ -563,6 +575,36 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .bl-vorschlaege button{font:inherit;font-size:12.5px;padding:4px 10px;border:1px solid var(--ka-linie);border-radius:999px;background:#fff;color:var(--ka-text);cursor:pointer;transition:background var(--nav-wechsel)}
 .bl-vorschlaege button:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
 .bl-radio{display:flex;align-items:center;gap:8px;font-size:13.5px;margin:4px 0}
+/* Bearbeitungsansicht: kompakter Infobereich (§3), Verwendung (§4), Speicher-Auswahl (§8) */
+.bl-kopfinfo{display:flex;flex-direction:column;gap:4px;margin-bottom:4px;min-width:0}
+.bl-kopfname{font-weight:700;font-size:15px;color:var(--ka-kopf);overflow-wrap:anywhere}
+.bl-kopfmeta{display:flex;flex-wrap:wrap;align-items:center;column-gap:0;row-gap:2px;font-size:12.5px;color:var(--ka-sek)}
+.bl-kopfmeta>span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.bl-kopfmeta>span+span::before{content:"·";margin:0 6px;color:var(--ka-sek)}
+.bl-kopfmeta .bl-herkunft{color:var(--nav-hover-ink)}
+.bl-verwendung{display:flex;align-items:center;flex-wrap:wrap;gap:6px;font-size:13px;color:var(--ka-text);margin-top:2px}
+.bl-verwendung a{color:var(--nav-aktiv-ink);text-decoration:none;overflow-wrap:anywhere}
+.bl-verwendung a:hover{text-decoration:underline}
+.bl-verwendung .ikon.klein{width:20px;height:20px;padding:0;display:inline-flex;align-items:center;justify-content:center;color:var(--ka-sek)}
+.bl-punkt{display:inline-block;width:9px;height:9px;border-radius:50%;background:#c9d0da;flex:none}
+.bl-punkt.ok{background:var(--ka-ok)}
+.bl-punkt.entwurf{background:var(--ka-warn)}
+.bl-punkt.neutral{background:#b8c0cc}
+.bl-info-i{display:inline-flex;align-items:center;justify-content:center;width:15px;height:15px;border-radius:50%;border:1px solid var(--ka-sek);color:var(--ka-sek);font-size:10px;font-weight:700;cursor:help;font-family:Georgia,serif}
+details.bl-verw-liste>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+details.bl-verw-liste>summary::-webkit-details-marker{display:none}
+details.bl-verw-liste>summary::after{content:"";width:6px;height:6px;border-right:1.5px solid var(--ka-sek);border-bottom:1.5px solid var(--ka-sek);transform:rotate(45deg);margin:-3px 0 0 2px;transition:transform var(--nav-wechsel)}
+details.bl-verw-liste[open]>summary::after{transform:rotate(-135deg);margin-top:3px}
+details.bl-verw-liste ul{list-style:none;margin:6px 0 0;padding:6px 10px;border:1px solid var(--ka-linie);border-radius:8px;background:#fff;display:flex;flex-direction:column;gap:4px;width:100%}
+details.bl-verw-liste li{display:flex;align-items:center;gap:6px;font-size:12.5px;min-width:0}
+.bl-wahl{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;margin:4px 0;border:1px solid var(--ka-linie);border-radius:8px;cursor:pointer;transition:background var(--nav-wechsel),border-color var(--nav-wechsel)}
+.bl-wahl:hover{background:var(--nav-hover-bg)}
+.bl-wahl:has(input:checked){border-color:#9fe3db;background:var(--nav-aktiv-bg)}
+.bl-wahl input{margin:3px 0 0;accent-color:var(--online-bg)}
+.bl-wahl span{display:flex;flex-direction:column;gap:2px}
+.bl-wahl b{font-weight:500;font-size:13.5px;color:var(--ka-text)}
+.bl-wahl small{font-size:12px;color:var(--ka-sek);line-height:1.4}
+.bl-warnung{margin:6px 0 0;padding:8px 12px;border-radius:8px;background:#fff7ed;border:1px solid #fdba74;color:var(--ka-warn);font-size:12.5px;line-height:1.45}
 .bl-aktionszeile{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:10px}
 .bl-zeile{display:flex;flex-wrap:wrap;align-items:center;gap:10px;font-size:13px}
 .bl-zahl{width:5.5em;font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--ka-linie);border-radius:6px}
@@ -618,6 +660,21 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .bl-buehne.greift{cursor:grabbing}
 .bl-leinwand{display:grid;place-items:center;min-width:100%;min-height:100%;width:max-content;height:max-content;padding:24px;box-sizing:border-box}
 #bl-vorschau-bild{display:block;max-width:none;box-shadow:0 6px 24px rgba(16,35,63,.14);background:#fff}
+/* Vorher-Nachher-Vergleich (§9): Original links, Ergebnis rechts, Trennregler per Maus und Tastatur */
+.bl-bildwrap{position:relative;display:inline-block;line-height:0}
+.bl-vergleich{position:absolute;inset:0;--p:50%;cursor:ew-resize;touch-action:none}
+.bl-vergleich img{position:absolute;inset:0;width:100%;height:100%;clip-path:inset(0 calc(100% - var(--p)) 0 0);display:block}
+.bl-vergleich-griff{position:absolute;top:0;bottom:0;left:var(--p);width:0;outline:0}
+.bl-vergleich-griff::before{content:"";position:absolute;top:0;bottom:0;left:-1px;width:2px;background:#fff;box-shadow:0 0 0 1px rgba(16,35,63,.4)}
+.bl-vergleich-griff span{position:absolute;top:50%;left:50%;width:30px;height:30px;margin:-15px 0 0 -15px;border-radius:50%;background:#fff;box-shadow:0 2px 8px rgba(16,35,63,.35);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;line-height:1;color:var(--ka-kopf);letter-spacing:1px}
+.bl-vergleich-griff:focus-visible span{outline:2px solid var(--online-bg);outline-offset:2px}
+.bl-vergleich-label{position:absolute;top:8px;font-size:11.5px;line-height:1;padding:4px 8px;border-radius:999px;background:rgba(16,35,63,.65);color:#fff;pointer-events:none;font-weight:500}
+.bl-vergleich-label.links{left:8px}
+.bl-vergleich-label.rechts{right:8px}
+.bl-leinwand.nebeneinander{display:flex;gap:24px;align-items:center;justify-content:center}
+.bl-leinwand.nebeneinander .bl-bildwrap::after{content:"Ergebnis";position:absolute;top:8px;right:8px;font-size:11.5px;line-height:1;padding:4px 8px;border-radius:999px;background:rgba(16,35,63,.65);color:#fff;font-weight:500}
+.bl-nebenbild{position:relative;display:inline-block;line-height:0}
+.bl-nebenbild img{display:block;max-width:none;box-shadow:0 6px 24px rgba(16,35,63,.14);background:#fff}
 .bl-zoom-wert{font:inherit;font-size:12.5px;min-width:3.6em;text-align:center;border:0;background:none;color:var(--ka-text);font-variant-numeric:tabular-nums;cursor:pointer;border-radius:var(--nav-radius);padding:4px 6px}
 .bl-zoom-wert:hover{background:var(--nav-hover-bg)}
 /* Varianten */
@@ -670,3 +727,16 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .ikon.ok{color:var(--ka-ok)}
 #bild-vorschau{display:block;max-width:none;box-shadow:0 6px 24px rgba(16,35,63,.14);background:#fff}
 #bild-vorschau.schach,#bl-vorschau-bild.schach{background:repeating-conic-gradient(#e6e9ee 0 25%,#f7f8fa 0 50%) 0 0/16px 16px}
+
+/* Bildschirmhöhen (§12): nur Inhaltsbereiche scrollen, bei wenig Höhe engere Abstände */
+@media (max-height:820px){
+  .bilder-seite .bl-inhalt{padding:8px 16px 12px}
+  .bilder-seite .bl-label{margin:12px 0 4px}
+  .bilder-seite .bl-textarea{min-height:110px}
+  .bilder-seite .bl-stil{min-height:84px;padding:8px 6px 6px}
+  .bilder-seite .bl-stil-bild{height:48px;width:72px}
+  .bilder-seite .bl-klapp{margin-top:8px}
+}
+@media (max-width:1100px){.bilder-seite .bl-kacheln.bl-stile{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.bilder-seite .bl-kacheln.bl-formate .bl-kachel{padding:8px 4px}
+.bl-inhalt code,.bl-inhalt .bl-dl dd{overflow-wrap:anywhere;word-break:break-word}
