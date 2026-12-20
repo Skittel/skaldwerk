@@ -25,6 +25,9 @@ die eine Webseite anlegt und die eingetragene Person im Editor anmeldet. APIs li
 `https://api.eu01.skaldwerk.online/` (Verwaltungs-API `/api/v1/`, Bearbeitungs-API für KI-Agenten `/api/bearbeitung/v1/`,
 Anleitung ohne Token unter `/api/bearbeitung/v1/anleitung`). Öffentliche Dokumentation: https://wiki.skit.center/books/skaldwerkpub
 
+**Screenshots und Sichtprüfung:** `infra/skripte/sw-shots.py <job.json> <zielordner>` (Playwright, Chromium) meldet sich über eine
+Einmal-Anmelde-URL an, fotografiert eine Seitenliste und protokolliert Konsolenfehler und fehlgeschlagene Anfragen je Seite.
+
 ## Technik
 
 CodeIgniter 4, PHP 8.5, MySQL 8, Apache. KI über die Anthropic-API (offizielles PHP-SDK) mit eigenen
