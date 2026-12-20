@@ -27,7 +27,9 @@ form.inline{display:inline}
 .hinweis.ki{background:#e9eef7;border-color:#cbd6ea}
 .raum{flex:1;display:grid;grid-template-columns:260px 1fr;min-height:0}
 .baum{border-right:1px solid var(--line);background:var(--flaeche);display:flex;flex-direction:column;min-height:0}
-.baum-kopf{display:flex;align-items:center;gap:.4rem;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+.baum-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+.baum-kopf strong{flex-basis:100%;margin-bottom:.1rem}
+.baum-kopf .knopf{white-space:nowrap}
 .baum-kopf strong{margin-right:auto;font-size:.9rem}
 .baum-liste{overflow:auto;padding:.4rem .4rem 1rem;font-size:.9rem}
 .baum-liste details{margin-left:.1rem}
