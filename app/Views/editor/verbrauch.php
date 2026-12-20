@@ -137,23 +137,6 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
     </div>
   </section>
 
-  <details class="sw-karte vb-technik">
-    <summary><h3>Technische Verbrauchsdaten <span class="mut"><?= esc($akt['name']) ?></span></h3></summary>
-    <dl class="sw-dl vb-dl">
-      <div><dt>KI-Aufträge</dt><dd><?= (int) $t['auftraege'] ?> <span class="mut">(davon <?= (int) $t['kostenpflichtig'] ?> mit Betrag)</span></dd></div>
-      <div><dt>Eingabetoken</dt><dd><?= esc(Format::zahl($t['token_ein'])) ?> <span class="mut">direkt</span> + <?= esc(Format::zahl($t['cache_lesen'])) ?> <span class="mut">aus dem Zwischenspeicher</span> + <?= esc(Format::zahl($t['cache_schreiben'])) ?> <span class="mut">in den Zwischenspeicher</span></dd></div>
-      <div><dt>Ausgabetoken</dt><dd><?= esc(Format::zahl($t['token_aus'])) ?></dd></div>
-      <div><dt>Gesamttoken</dt><dd><?= esc(Format::zahl($t['token_gesamt'])) ?></dd></div>
-      <div><dt>Bildgenerierungen</dt><dd><?= (int) $t['bild_erzeugt'] ?> <span class="mut">Aufträge, <?= (int) $t['bild_dateien'] ?> Bilddateien</span></dd></div>
-      <div><dt>Bildbearbeitungen</dt><dd><?= (int) $t['bild_bearbeitet'] ?></dd></div>
-      <div><dt>Internetsuchen</dt><dd><?= (int) $t['suchen'] ?></dd></div>
-      <div><dt>Durchschnitt je kostenpflichtigem Auftrag</dt><dd><?= $t['schnitt_cent'] === null ? '–' : esc(Format::euro($t['schnitt_cent'])) ?></dd></div>
-      <div><dt>Rechenzeit</dt><dd><?= esc(Format::zahl($t['dauer_s'])) ?> s</dd></div>
-      <div><dt>Modelle</dt><dd><?= $t['modelle'] === [] ? '–' : esc(implode(', ', array_map(static fn ($m, $n) => $m . ' (' . $n . ')', array_keys($t['modelle']), $t['modelle']))) ?></dd></div>
-      <div><dt>Kostenfreie Vorgänge</dt><dd><?= (int) $t['zusammenfassungen'] ?> Zusammenfassungen, <?= (int) $t['fehlgeschlagen'] ?> fehlgeschlagen oder abgebrochen</dd></div>
-    </dl>
-    <p class="mut klein">Gezählt werden die vom KI-Anbieter je Auftrag gemeldeten Token (Eingabe direkt, aus dem Zwischenspeicher gelesen, in den Zwischenspeicher geschrieben, Ausgabe) und bei Bildern die erzeugten Dateien. Bildaufträge werden je Bild bzw. Megapixel abgerechnet und haben keine Token. Der Projektkontext (Dateien der Website, Anleitung) ist in den Eingabetoken enthalten; Zusammenfassungen für den Verlauf laufen auf Kosten des Betreibers und zählen nicht.</p>
-  </details>
 </main>
 <script src="/assets/verbrauch.js?v=<?= filemtime(FCPATH . 'assets/verbrauch.js') ?>"></script>
 </body>

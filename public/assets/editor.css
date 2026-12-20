@@ -1673,11 +1673,6 @@ body:has(.vb-seite){background:var(--sw-bg)}
 .vb-person{display:block}
 .vb-titel a{color:inherit;text-decoration:none}
 .vb-titel a:hover{text-decoration:underline}
-.vb-technik summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
-.vb-technik summary::-webkit-details-marker{display:none}
-.vb-technik summary::before{content:"▸";color:var(--sw-sek);font-size:12px}
-.vb-technik[open] summary::before{content:"▾"}
-.vb-technik summary h3{margin:0;display:inline}
 .vb-dl{grid-template-columns:1fr 1fr;margin-top:12px}
 .sw-status.klein{font-size:11px;padding:1px 6px;margin-left:4px}
 tr.vb-leer td{padding:0}
