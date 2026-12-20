@@ -106,6 +106,9 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
     <?php else: ?>
       <?php if ($ergebnis !== ''): ?><div class="le-text lang antwort md"><?= \App\Libraries\Textformat::kiAntwort($ergebnis) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button>
       <?php else: ?><div class="le-text mut"><?= $status === 'fertig' ? 'Auftrag abgeschlossen.' : esc($statusText) . '.' ?></div><?php endif; ?>
+      <?php if ($status === 'fertig' && ! $istFrage && $dateien !== [] && ! empty($l['schnappschuss_nachher'])): // Phase 4 (§30): Änderungsübersicht aus den Versionsständen, lädt ki.js nach ?>
+        <div class="le-aenderungen" data-lauf="<?= esc($l['id'], 'attr') ?>" hidden></div>
+      <?php endif; ?>
       <?php if ($quellen !== []): // Stefan, 20.12.2026: externe Medien immer mit Warnung ?>
         <div class="le-warnung"><?= $ikon('warnung', 14) ?> Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</div>
       <?php endif; ?>

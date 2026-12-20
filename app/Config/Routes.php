@@ -32,6 +32,11 @@ switch ($weiche->art) {
             $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
             $r->post('suche/text', 'Editor\Projektsuche::text'); // Projektsuche (Editor-Modernisierung, 20.12.2026) – POST, damit Begriffe nicht im Zugriffsprotokoll stehen
             $r->post('suche/farben', 'Editor\Projektsuche::farben');
+            $r->post('farben/ersetzen', 'Editor\Projektsuche::ersetzen'); // gezielte Farbersetzung (Phase 4, §31)
+            $r->get('vergleich/uebersicht', 'Editor\VergleichAktionen::uebersicht'); // Versionsvergleich (Phase 4, §28–§30)
+            $r->get('vergleich/lauf/(:segment)', 'Editor\VergleichAktionen::lauf/$1');
+            $r->get('vergleich/datei', 'Editor\VergleichAktionen::datei');
+            $r->get('vergleich/blob', 'Editor\VergleichAktionen::blob');
             $r->get('bilder', 'Editor\BilderSeite::index');
             $r->post('bilder/erzeugen', 'Editor\BilderSeite::erzeugen');
             $r->post('bilder/bearbeiten', 'Editor\BilderSeite::bearbeiten');

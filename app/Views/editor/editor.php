@@ -18,6 +18,7 @@ $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" 
     'upload'     => '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
     'filter'     => '<path d="M3 5h18"/><path d="M6 12h12"/><path d="M10 19h4"/>',
     'mehr'       => '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    'vergleich' => '<path d="M12 3v18"/><rect x="3" y="6" width="6" height="12" rx="1"/><rect x="15" y="6" width="6" height="12" rx="1"/>',
     'speichern'  => '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/>',
     'alle'       => '<path d="M5 3h11l3 3v15H5z"/><path d="M8 3v6h8V3"/><path d="M8 21v-7h8v7"/><path d="M21 8v13H9"/>',
     'undo'       => '<path d="M9 14 4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
@@ -79,6 +80,7 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
         <?php if ($schreiben): ?>
           <button type="button" class="ikon" data-befehl="speichern" data-tipp="Speichern (Strg + S)" aria-label="Speichern"><?= $ikon('speichern') ?></button>
           <button type="button" class="ikon" data-befehl="alle-speichern" data-tipp="Alle geänderten Dateien speichern (Strg + Umschalt + S)" aria-label="Alle speichern"><?= $ikon('alle') ?></button>
+          <button type="button" class="ikon" data-befehl="aenderungen" data-tipp="Änderungen der aktuellen Datei anzeigen (ungespeichert gegenüber gespeichert)" aria-label="Änderungen anzeigen" disabled><?= $ikon('vergleich') ?></button>
           <span class="ed-trenner"></span>
           <button type="button" class="ikon" data-befehl="rueckgaengig" data-tipp="Rückgängig (Strg + Z)" aria-label="Rückgängig"><?= $ikon('undo') ?></button>
           <button type="button" class="ikon" data-befehl="wiederholen" data-tipp="Wiederholen (Strg + Y)" aria-label="Wiederholen"><?= $ikon('redo') ?></button>
@@ -259,6 +261,7 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 <script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 <script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
+<script src="/assets/jsdiff/diff.min.js"></script><script src="/assets/vergleich.js?v=<?= filemtime(FCPATH . 'assets/vergleich.js') ?>"></script>
 <script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 </body>

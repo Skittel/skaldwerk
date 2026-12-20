@@ -612,7 +612,7 @@
     });
     leiste.addEventListener('dragend', () => { ziehe = null; leiste.querySelectorAll('.tab.zieht,.tab.ziel-links,.tab.ziel-rechts').forEach(x => x.classList.remove('zieht', 'ziel-links', 'ziel-rechts')); });
 
-    return {oeffnen, aktivieren, schliessen, schliesseMehrere, entfernen, finden, umbenannt, nachKi, neuLaden, markieren, render,
+    return {virtuell, oeffnen, aktivieren, schliessen, schliesseMehrere, entfernen, finden, umbenannt, nachKi, neuLaden, markieren, render,
       aktiv: () => aktiv, alle: () => liste.slice(), dirty: () => liste.filter(istDirty), istDirty,
       naechster: richtung => { if (liste.length < 2) return; const i = liste.indexOf(aktiv); aktivieren(liste[(i + richtung + liste.length) % liste.length]); },
       startFertig: () => { startFertig = true; merken(); }, gemerkt: () => Speicher.lese(KEY + '-tabs', null)};
@@ -786,13 +786,16 @@
     const aktualisieren = () => {
       const t = Tabs.aktiv();
       if (!t) { rechts.textContent = ''; links.textContent = KANN.schreiben ? '' : D.lesehinweis; return; }
+      const ak = document.querySelector('[data-befehl="aenderungen"]'); if (ak) ak.disabled = !(t && t.art === 'text' && Tabs.istDirty(t));
+      if (t.virtuell) { rechts.textContent = 'Vergleich · schreibgeschützt'; links.textContent = ''; return; }
       if (t.art !== 'text') { rechts.textContent = [sprachName(t.pfad), groesse(t.bytes || 0)].join(' · '); links.textContent = KANN.schreiben ? '' : D.lesehinweis; return; }
       t.bytesAnzeige = new Blob([Code.cm().getValue()]).size;
       cursor();
       const n = Tabs.dirty().length;
-      links.textContent = Code.gesperrt() ? 'KI arbeitet – Dateien sind bis zum Ende des Auftrags schreibgeschützt.' : !KANN.schreiben ? D.lesehinweis : Tabs.istDirty(t) ? 'Ungespeicherte Änderungen – Strg + S speichert.' + (n > 1 ? ' (' + n + ' Dateien geändert)' : '') : (n ? n + (n === 1 ? ' andere Datei' : ' andere Dateien') + ' mit ungespeicherten Änderungen.' : 'Gespeichert.');
+      links.innerHTML = Code.gesperrt() ? 'KI arbeitet – Dateien sind bis zum Ende des Auftrags schreibgeschützt.' : !KANN.schreiben ? esc(D.lesehinweis) : Tabs.istDirty(t) ? 'Ungespeicherte Änderungen – Strg + S speichert.' + (n > 1 ? ' (' + n + ' Dateien geändert)' : '') + ' <button type="button" class="le-link" data-aenderungen>Änderungen anzeigen</button>' : (n ? n + (n === 1 ? ' andere Datei' : ' andere Dateien') + ' mit ungespeicherten Änderungen.' : 'Gespeichert.');
       document.querySelectorAll('[data-befehl="rueckgaengig"],[data-befehl="wiederholen"]').forEach(k => { const h = Code.cm().historySize(); k.disabled = k.dataset.befehl === 'rueckgaengig' ? h.undo === 0 : h.redo === 0; });
     };
+    links.addEventListener('click', e => { if (e.target.closest('[data-aenderungen]')) Vergleich.lokal(Tabs.aktiv()); });
     return {aktualisieren, cursor};
   })();
 
@@ -1231,6 +1234,7 @@
       pruefeAuswahl: a => { const t = Tabs.finden(a.datei); return !!(t && t.doc && t.doc.isClean(a.gen)); },
       vorStart: modus => Speichern.vorher(modus === 'fragen' ? 'Die KI liest den gespeicherten Stand.' : 'Die KI arbeitet auf dem gespeicherten Stand.'),
       gestartet: (lauf, modus) => { if (modus !== 'fragen') Code.sperren(true); },
+      vergleich: (id, pfad) => Vergleich.lauf(id, pfad),
       fertig: async (s, modus) => { if (modus !== 'fragen') Code.sperren(false); await Baum.laden(); await Tabs.nachKi(s.dateien || []); if (s.dateien && s.dateien.length) aktualisieren(); },
       dateiliste: () => Promise.resolve(Baum.dateien().filter(d => !d.system).map(d => ({pfad: d.pfad, name: d.name}))),
       oeffnen: pfad => Tabs.oeffnen(pfad),
@@ -1338,7 +1342,7 @@
     const karte = (f, extra) => '<div class="pf-karte" data-key="' + esc(f.schluessel) + '"><button type="button" class="pf-probe' + (F.hell(f) > 0.85 ? ' hell' : '') + (f.alpha != null ? ' alpha' : '') + '" style="--c:' + cssFarbe(f) + '" data-pf-detail data-tipp="Fundstellen anzeigen" aria-label="Fundstellen von ' + esc(f.hex) + ' anzeigen"><i></i></button>'
       + '<div class="pf-info"><div class="pf-wert"><code>' + esc(f.hex) + '</code>' + (f.alpha != null ? ' <span class="mut">· ' + Math.round(f.alpha * 100) + ' % Deckkraft</span>' : '') + (extra || '') + '</div>'
       + '<div class="pf-zahlen mut">' + f.anzahl + (f.anzahl === 1 ? ' Fundstelle' : ' Fundstellen') + ' · ' + f.dateien + (f.dateien === 1 ? ' Datei' : ' Dateien') + (f.indirekt ? ' · ' + f.indirekt + ' indirekt über var()' : '') + (f.variablen.length ? ' · <code>' + f.variablen.map(esc).join('</code>, <code>') + '</code>' : '') + '</div></div>'
-      + '<div class="pf-aktionen"><button type="button" class="ikon" data-pf-kopieren="' + esc(f.hex) + '" data-tipp="HEX kopieren" aria-label="HEX kopieren">' + uiIkon.kopie + '</button><button type="button" class="ikon" data-pf-detail data-tipp="Alle Fundstellen" aria-label="Alle Fundstellen">' + uiIkon.liste + '</button></div>'
+      + '<div class="pf-aktionen"><button type="button" class="ikon" data-pf-kopieren="' + esc(f.hex) + '" data-tipp="HEX kopieren" aria-label="HEX kopieren">' + uiIkon.kopie + '</button><button type="button" class="ikon" data-pf-detail data-tipp="Alle Fundstellen" aria-label="Alle Fundstellen">' + uiIkon.liste + '</button>' + (KANN.schreiben ? '<button type="button" class="knopf klein pf-ersetzen" data-pf-ersetzen data-tipp="Diese Farbe projektweit oder an ausgewählten Fundstellen ersetzen">Ersetzen</button>' : '') + '</div>'
       + '<div class="pf-fundstellen" hidden></div></div>';
     const renderPalette = () => {
       const p = palette;
@@ -1355,6 +1359,8 @@
     block.addEventListener('click', async e => {
       const kop = e.target.closest('[data-pf-kopieren]');
       if (kop) { try { await navigator.clipboard.writeText(kop.dataset.pfKopieren); melden(kop.dataset.pfKopieren + ' kopiert.', 'ok'); } catch (err) { melden('Kopieren nicht möglich.', 'fehler'); } return; }
+      const ers = e.target.closest('[data-pf-ersetzen]');
+      if (ers) { const f = finde(ers.closest('.pf-karte').dataset.key); if (f) ersetzen(f, null); return; }
       const det = e.target.closest('[data-pf-detail]');
       if (det) { const k = det.closest('.pf-karte'); const box = k.querySelector('.pf-fundstellen'); const f = finde(k.dataset.key); if (!f) return; if (box.hidden && !box.innerHTML) box.innerHTML = fundstellenHtml(f); box.hidden = !box.hidden; k.classList.toggle('offen', !box.hidden); }
     });
@@ -1379,6 +1385,85 @@
     pfPicker.addEventListener('input', () => { pfWert.value = pfPicker.value.toUpperCase(); pfKopieren.hidden = false; farbeSuchen(); });
     $('pf-aehnlich').addEventListener('change', () => { if (!pfTreffer.hidden) farbeSuchen(); });
     pfKopieren.querySelectorAll('[data-pf-kopie]').forEach(b => b.addEventListener('click', async () => { const c = geparst(); if (!c) return; const t = b.dataset.pfKopie === 'rgb' ? 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')' : F.hex(c).toUpperCase(); try { await navigator.clipboard.writeText(t); melden(t + ' kopiert.', 'ok'); } catch (err) { melden('Kopieren nicht möglich.', 'fehler'); } }));
+    // ---- §31 Gezielte Farbersetzung: Dialog mit Fundstellenwahl, Vorschau über den Vergleichs-Tab, Anwenden als ein Vorgang ----
+    const ersetzen = (() => {
+      if (!KANN.schreiben) return () => melden('Dafür fehlt das Recht „bearbeiten“.', 'fehler');
+      let dlg = null;
+      const bau = () => {
+        dlg = document.createElement('dialog'); dlg.className = 'ki-kontext-dialog fe-dialog'; dlg.id = 'dialog-farbe';
+        dlg.innerHTML = '<form method="dialog"><h2>Farbe ersetzen</h2><div class="fe-farben">' +
+          '<div class="fe-farbe"><span class="pf-probe" id="fe-alt-probe"><i></i></span><div><label>Bisherige Farbe</label><code id="fe-alt"></code></div></div><span class="fe-pfeil">→</span>' +
+          '<div class="fe-farbe"><span class="pf-probe" id="fe-neu-probe"><i></i></span><div><label>Neue Farbe</label><input type="text" id="fe-neu" placeholder="#0DBFAF" autocomplete="off" spellcheck="false"></div><input type="color" id="fe-picker" aria-label="Neue Farbe wählen"></div></div>' +
+          '<div class="fe-modi"><label><input type="radio" name="fe-modus" value="eine"> Nur diese Fundstelle</label><label><input type="radio" name="fe-modus" value="auswahl"> Ausgewählte Fundstellen</label><label><input type="radio" name="fe-modus" value="direkt" checked> Alle eindeutigen direkten Fundstellen</label><label><input type="radio" name="fe-modus" value="variablen"> Nur CSS-Variablendefinitionen</label></div>' +
+          '<div class="fe-liste" id="fe-liste"></div><div class="fe-zahlen" id="fe-zahlen"></div><div class="fe-warn" id="fe-warn" hidden></div>' +
+          '<div class="dialog-knoepfe"><button type="button" class="knopf still" value="abbrechen" data-schliessen-farbe>Abbrechen</button><button type="button" class="knopf primaer" id="fe-pruefen">Änderungen prüfen</button></div></form>';
+        document.body.appendChild(dlg);
+        dlg.querySelector('[data-schliessen-farbe]').addEventListener('click', () => dlg.close());
+      };
+      const probe = (el, c) => { el.style.setProperty('--c', c ? 'rgba(' + Math.round(c.r) + ',' + Math.round(c.g) + ',' + Math.round(c.b) + ',' + c.a + ')' : 'transparent'); el.classList.toggle('hell', !!c && F.hell(c) > 0.85); el.classList.toggle('alpha', !!c && c.a < 1); };
+      return (f, startStelle) => {
+        if (!dlg) bau();
+        const alt = {r: f.r, g: f.g, b: f.b, a: f.alpha == null ? 1 : f.alpha};
+        $('fe-alt').textContent = f.schluessel; probe($('fe-alt-probe'), alt);
+        const neuFeld = $('fe-neu'), picker = $('fe-picker'), liste = $('fe-liste'), zahlen = $('fe-zahlen'), warn = $('fe-warn');
+        neuFeld.value = ''; picker.value = f.hex.toLowerCase(); probe($('fe-neu-probe'), null);
+        // Fundstellen: direkt/variable wählbar, JS-Zeichenketten als unsicher (nicht vorausgewählt), indirekte nur als Information
+        const stellen = f.fundstellen.filter(x => x.art !== 'indirekt'), indirekt = f.fundstellen.filter(x => x.art === 'indirekt');
+        const gruppen = new Map(); stellen.forEach((x, i) => { if (!gruppen.has(x.pfad)) gruppen.set(x.pfad, []); gruppen.get(x.pfad).push([x, i]); });
+        liste.innerHTML = Array.from(gruppen.entries()).map(([pfad, l]) => '<details open><summary>' + ikon(typVon(pfad, false), 13) + esc(pfad) + ' <span class="mut">(' + l.length + ')</span>' + (Tabs.finden(pfad) && Tabs.istDirty(Tabs.finden(pfad)) ? '<span class="ps-dirty">ungespeichert</span>' : '') + '</summary>' +
+          l.map(([x, i]) => '<label class="fe-stelle' + (x.art === 'js' ? ' unsicher' : '') + '"><input type="checkbox" data-i="' + i + '" data-art="' + esc(x.art) + '"><span class="ps-nr">Zeile ' + x.zeile + '</span><span class="pf-art ' + esc(x.art) + '">' + ({direkt: 'direkt', variable: 'Variable', js: 'JS – unsicher'}[x.art] || x.art) + '</span><span class="ps-snip">' + esc(x.text.slice(0, x.von)) + '<mark>' + esc(x.text.slice(x.von, x.von + x.laenge)) + '</mark>' + esc(x.text.slice(x.von + x.laenge)) + '</span></label>').join('') + '</details>').join('') +
+          (indirekt.length ? '<details><summary class="mut">Indirekte Verwendungen über var() – ' + indirekt.length + ' (werden nicht geändert; die Variable wird an ihrer Definition angepasst)</summary>' + indirekt.map(x => '<div class="fe-stelle info"><span class="ps-nr">' + esc(nameVon(x.pfad)) + ':' + x.zeile + '</span><span class="ps-snip">' + esc(x.text) + '</span></div>').join('') + '</details>' : '');
+        if (f.gekuerzt) liste.insertAdjacentHTML('beforeend', '<div class="fe-warn">Es werden nur die ersten ' + f.fundstellen.length + ' Fundstellen angeboten. Bitte in mehreren Schritten ersetzen.</div>');
+        const kaesten = Array.from(liste.querySelectorAll('input[type=checkbox]'));
+        const modusWahl = () => dlg.querySelector('input[name=fe-modus]:checked').value;
+        const anwendenModus = () => {
+          const m = modusWahl();
+          kaesten.forEach(k => { const x = stellen[+k.dataset.i]; k.checked = m === 'eine' ? x === startStelle : m === 'direkt' ? x.art === 'direkt' || x.art === 'variable' : m === 'variablen' ? x.art === 'variable' : k.checked; k.disabled = m !== 'auswahl'; });
+          zaehlen();
+        };
+        const zaehlen = () => {
+          const gew = kaesten.filter(k => k.checked).map(k => stellen[+k.dataset.i]);
+          const dateien = new Set(gew.map(x => x.pfad)), vars = new Set(gew.filter(x => x.art === 'variable').map(x => x.variable));
+          const indirektBetroffen = indirekt.filter(x => vars.has(x.variable)).length;
+          zahlen.innerHTML = '<span><b>' + dateien.size + '</b> ' + (dateien.size === 1 ? 'Datei' : 'Dateien') + '</span><span><b>' + gew.filter(x => x.art !== 'variable').length + '</b> direkte Änderungen</span><span><b>' + vars.size + '</b> CSS-Variablen</span><span><b>' + indirektBetroffen + '</b> mögliche indirekte Auswirkungen</span>';
+          const unsicher = gew.filter(x => x.art === 'js').length;
+          warn.hidden = !unsicher; warn.textContent = unsicher ? unsicher + ' unsichere Fundstelle(n) in JavaScript-Zeichenketten gewählt – bitte prüfen.' : '';
+          $('fe-pruefen').disabled = !gew.length;
+          return gew;
+        };
+        dlg.querySelectorAll('input[name=fe-modus]').forEach(r => { r.onchange = anwendenModus; });
+        kaesten.forEach(k => { k.onchange = zaehlen; });
+        if (startStelle) dlg.querySelector('input[name=fe-modus][value=eine]').checked = true; else dlg.querySelector('input[name=fe-modus][value=direkt]').checked = true;
+        anwendenModus();
+        const neuFarbe = () => { const c = F.parse(neuFeld.value.trim()); probe($('fe-neu-probe'), c); if (c) picker.value = F.hex(c).toLowerCase(); return c; };
+        neuFeld.oninput = neuFarbe; picker.oninput = () => { neuFeld.value = picker.value.toUpperCase(); neuFarbe(); };
+        $('fe-pruefen').onclick = async () => {
+          const c = neuFarbe(); if (!c) { melden('Bitte eine gültige neue Farbe angeben.', 'fehler'); neuFeld.focus(); return; }
+          const gew = zaehlen(); if (!gew.length) return;
+          const dirty = Array.from(new Set(gew.map(x => x.pfad))).map(p => Tabs.finden(p)).filter(t => t && Tabs.istDirty(t));
+          if (dirty.length && !(await Speichern.vorher('Vor der Farbersetzung müssen die betroffenen Dateien gespeichert sein.'))) return;
+          const nach = neuFeld.value.trim();
+          const {d} = await api.post('/farben/ersetzen', {vorschau: '1', von: f.schluessel, nach, stellen: JSON.stringify(gew.map(x => ({pfad: x.pfad, byte: x.byte, roh: x.roh})))});
+          if (!d.ok) { melden(d.meldung || 'Vorschau fehlgeschlagen.', 'fehler'); return; }
+          dlg.close();
+          const stellen2 = gew.map(x => ({pfad: x.pfad, byte: x.byte, roh: x.roh})), basis = {}; d.dateien.forEach(x => { basis[x.pfad] = x.basis; });
+          const vars = new Set(gew.filter(x => x.art === 'variable').map(x => x.variable)), indirektBetroffen = indirekt.filter(x => vars.has(x.variable)).length;
+          await Vergleich.oeffnen({schluessel: 'farbe:' + f.schluessel, titel: 'Farbe ersetzen: ' + f.schluessel + ' → ' + F.hex(c).toUpperCase(), untertitel: d.anzahl + ' Fundstellen in ' + d.dateien.length + (d.dateien.length === 1 ? ' Datei' : ' Dateien'),
+            hinweis: esc(d.text) + (indirektBetroffen ? ' ' + (vars.size === 1 ? 'Eine CSS-Variable besitzt' : vars.size + ' CSS-Variablen besitzen') + ' ' + indirektBetroffen + ' weitere indirekte Verwendungen.' : '') + ' Noch ist nichts geändert – erst „Jetzt ersetzen“ schreibt die Dateien.',
+            dateien: d.dateien.map(x => ({pfad: x.pfad, art: 'geaendert', text: true, plus: null, minus: null, grund: x.anzahl + (x.anzahl === 1 ? ' Stelle' : ' Stellen'), vorher: x.vorher, nachher: x.nachher})),
+            laden: async x => ({art: 'text', links: {bezeichnung: 'Bisher', text: x.vorher, titel: '/' + x.pfad}, rechts: {bezeichnung: 'Nach der Ersetzung', text: x.nachher, titel: '/' + x.pfad}}),
+            aktionen: '<button type="button" class="knopf klein primaer" data-fe-anwenden>Jetzt ersetzen</button>',
+            verdrahten: (el, vt) => el.querySelector('[data-fe-anwenden]').addEventListener('click', async () => {
+              const k = el.querySelector('[data-fe-anwenden]'); k.disabled = true; k.textContent = 'Ersetzt …';
+              const r = await api.post('/farben/ersetzen', {vorschau: '0', von: f.schluessel, nach, stellen: JSON.stringify(stellen2), basis: JSON.stringify(basis)});
+              if (!r.d.ok) { k.disabled = false; k.textContent = 'Jetzt ersetzen'; melden(r.d.meldung || 'Ersetzen fehlgeschlagen.', 'fehler'); return; }
+              melden(r.d.meldung, 'ok'); Tabs.schliessen(vt, true);
+              await Baum.laden(); await Tabs.nachKi(r.d.dateien.map(x => x.pfad)); Seite.aktualisieren(); analysieren();
+            })});
+        };
+        dlg.showModal(); neuFeld.focus();
+      };
+    })();
     tabSetzen(tab);
     return {
       oeffnen: begriff => { tabSetzen('text'); if (begriff) { feld.value = begriff; clearTimeout(timer); suchen(); } feld.focus(); feld.select(); },
@@ -1473,6 +1558,7 @@
 
   // ---- Start: Editor aufbauen, gemerkte Tabs wiederherstellen, Startdatei öffnen ----
   Code.init(); Einblendungen.init(); Layout.anwenden();
+  (() => { const v = new URLSearchParams(location.search).get('vergleich'); if (!v) return; let m; if ((m = /^lauf:([\w-]+)$/.exec(v))) setTimeout(() => Vergleich.lauf(m[1]), 300); else if ((m = /^(s:\d+|arbeit):(s:\d+|arbeit)$/.exec(v))) setTimeout(() => Vergleich.staende(m[1], m[2]), 300); })();
   addEventListener('beforeunload', e => { if (Tabs.dirty().length) { e.preventDefault(); e.returnValue = ''; } });
   (async () => {
     const gemerkt = Tabs.gemerkt() || {offen: [], aktiv: null};

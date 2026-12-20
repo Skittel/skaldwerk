@@ -171,6 +171,19 @@ window.swKiAssistent = function (wurzel, opt) {
     w.querySelectorAll('[data-gross]').forEach(a => { if (a.tagName !== 'A' || !a.querySelector('img')) return; a.addEventListener('click', e => { e.preventDefault(); const d = $('bild-gross'); d.querySelector('img').src = a.href; d.showModal(); }); });
     w.querySelectorAll('form[data-abbrechen]').forEach(f => f.addEventListener('submit', async e => { e.preventDefault(); const r = await fetch(f.action, {method: 'POST', body: new FormData(f), headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(x => x.json()).catch(() => null); if (r && r.csrf) csrfSetzen(r.csrf); if (r && r.meldung) meldung(r.meldung, false); }));
     w.querySelectorAll('.le-laeuft[data-id]').forEach(l => pollen(l.dataset.id, null));
+    // Änderungsübersicht nach schreibenden Aufträgen (§30): aus den Versionsständen vorher/nachher, einmal geladen, unveränderlich → sessionStorage
+    w.querySelectorAll('.le-aenderungen[data-lauf]:not([data-geladen])').forEach(async box => {
+      box.dataset.geladen = '1'; const id = box.dataset.lauf, key = 'sw-ki-aend-' + id; let d = null;
+      try { d = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) {}
+      if (!d) { try { d = await fetch('/vergleich/lauf/' + encodeURIComponent(id), {cache: 'no-store', credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(r => r.json()); } catch (e) { d = null; } if (d && d.ok) { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch (e) {} } }
+      if (!d || !d.ok || !d.eindeutig || !d.dateien || !d.dateien.length) { if (d && d.ok && !d.eindeutig && d.grund) { box.hidden = false; box.innerHTML = '<span class="mut">Änderungsübersicht nicht verfügbar: ' + esc(d.grund) + '</span>'; } return; }
+      const zeile = x => '<tr><td><a href="#" data-aend-datei="' + esc(x.pfad) + '" title="' + esc('/' + x.pfad) + '">' + esc(x.pfad) + '</a>' + (x.art === 'neu' ? '<span class="marke">neu</span>' : x.art === 'geloescht' ? '<span class="marke">gelöscht</span>' : '') + '</td><td>' + (x.plus != null ? '<span class="plus">+' + x.plus + '</span></td><td><span class="minus">−' + x.minus + '</span>' : '<span class="marke">' + esc(x.grund || (x.bild ? 'Bild' : 'Binär')) + '</span></td><td>') + '</td></tr>';
+      box.hidden = false;
+      box.innerHTML = '<strong>' + d.anzahl + (d.anzahl === 1 ? ' Datei geändert' : ' Dateien geändert') + '</strong> <span class="mut" style="display:inline">· +' + d.plus + ' −' + d.minus + '</span><table>' + d.dateien.slice(0, 12).map(zeile).join('') + '</table>' + (d.dateien.length > 12 ? '<span class="mut">… und ' + (d.dateien.length - 12) + ' weitere</span>' : '') +
+        (opt.vergleich ? '<button type="button" class="le-link" data-aend-alle>Änderungen anzeigen</button>' : '<a class="le-link" href="/dateien?vergleich=lauf:' + encodeURIComponent(id) + '">Änderungen im Editor anzeigen</a>');
+      box.querySelectorAll('[data-aend-datei]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (opt.vergleich) opt.vergleich(id, a.dataset.aendDatei); else location.href = '/dateien?vergleich=lauf:' + encodeURIComponent(id); }));
+      const alle = box.querySelector('[data-aend-alle]'); if (alle) alle.addEventListener('click', () => opt.vergleich(id, null));
+    });
     // Dateiverweise im Editor im Tab öffnen statt die Seite zu wechseln
     if (opt.oeffnen) w.querySelectorAll('a[href^="/dateien?datei="]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); opt.oeffnen(decodeURIComponent(a.getAttribute('href').slice('/dateien?datei='.length))); }));
   };

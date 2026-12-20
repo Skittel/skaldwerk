@@ -161,14 +161,7 @@ final class Farbanalyse
         $farben = $vars = $nutzung = $modern = $uebersprungen = [];
         $untersucht = $bytes = 0;
         foreach ($suche->textdateien($mitSystem) as $d) {
-            $e = Dateien::endung($d['pfad']);
-            $sprache = match (true) {
-                $e === 'css'                    => 'css',
-                $e === 'html' || $e === 'htm'   => 'html',
-                $e === 'svg' || $e === 'xml'    => 'svg',
-                $e === 'js' || $e === 'mjs'     => 'js',
-                default                         => null,
-            };
+            $sprache = self::sprache($d['pfad']);
             if ($sprache === null) {
                 continue;
             }
@@ -195,7 +188,7 @@ final class Farbanalyse
             $erg = self::scannen($inhalt, $sprache);
             $starts = self::zeilenStarts($inhalt);
             foreach ($erg['tokens'] as $t) {
-                $f = self::fundstelle($d['pfad'], $inhalt, $starts, $t['von'], $t['laenge']) + ['roh' => $t['roh'], 'art' => $t['art'], 'eigenschaft' => $t['eigenschaft'], 'variable' => $t['variable'] ?? null, 'mehrdeutig' => false];
+                $f = self::fundstelle($d['pfad'], $inhalt, $starts, $t['von'], $t['laenge']) + ['byte' => $t['von'], 'roh' => $t['roh'], 'art' => $t['art'], 'eigenschaft' => $t['eigenschaft'], 'variable' => $t['variable'] ?? null, 'mehrdeutig' => false];
                 $k = self::schluessel($t['farbe']);
                 if (! isset($farben[$k])) {
                     $farben[$k] = ['schluessel' => $k, 'hex' => self::hex($t['farbe']), 'alpha' => $t['farbe']['a'] < 1 ? $t['farbe']['a'] : null, 'r' => $t['farbe']['r'], 'g' => $t['farbe']['g'], 'b' => $t['farbe']['b'], 'anzahl' => 0, 'dateien' => [], 'indirekt' => 0, 'variablen' => [], 'fundstellen' => []];
@@ -227,7 +220,7 @@ final class Farbanalyse
                 $unbekannt++;
                 continue;
             }
-            $f = self::fundstelle($u['pfad'], $u['inhalt'], $u['starts'], $u['von'], $u['laenge']) + ['roh' => $u['roh'], 'art' => 'indirekt', 'eigenschaft' => $u['eigenschaft'], 'variable' => $u['name'], 'mehrdeutig' => count($keys) > 1];
+            $f = self::fundstelle($u['pfad'], $u['inhalt'], $u['starts'], $u['von'], $u['laenge']) + ['byte' => $u['von'], 'roh' => $u['roh'], 'art' => 'indirekt', 'eigenschaft' => $u['eigenschaft'], 'variable' => $u['name'], 'mehrdeutig' => count($keys) > 1];
             foreach ($keys as $k) {
                 $farben[$k]['indirekt']++;
                 $farben[$k]['fundstellen'][] = $f;
@@ -417,6 +410,114 @@ final class Farbanalyse
         usort($erg, static fn ($a, $b) => $a['von'] <=> $b['von']);
 
         return $erg;
+    }
+
+    /** Sprache einer Datei für scannen(); null, wenn die Farbanalyse sie nicht betrachtet */
+    public static function sprache(string $pfad): ?string
+    {
+        $e = Dateien::endung($pfad);
+
+        return match (true) {
+            $e === 'css'                  => 'css',
+            $e === 'html' || $e === 'htm' => 'html',
+            $e === 'svg' || $e === 'xml'  => 'svg',
+            $e === 'js' || $e === 'mjs'   => 'js',
+            default                       => null,
+        };
+    }
+
+    /**
+     * Neue Schreibweise für eine Fundstelle (§31.3): Notation der bisherigen Angabe beibehalten – Kurz-/Lang-HEX,
+     * Groß-/Kleinschreibung, rgb()/hsl() mit Komma- oder Leerzeichen-Syntax –, vorhandene Deckkraft erhalten,
+     * sofern die neue Farbe nicht selbst eine Deckkraft < 1 mitbringt. Farbnamen werden zu HEX.
+     */
+    public static function neuerWert(string $roh, array $neu): string
+    {
+        $alt     = self::parse($roh) ?? ['a' => 1.0];
+        $alpha   = $neu['a'] < 1 ? $neu['a'] : $alt['a'];
+        $hexLang = sprintf('%02x%02x%02x', $neu['r'], $neu['g'], $neu['b']);
+        if ($roh[0] === '#') {
+            $gross = strtoupper(substr($roh, 1)) === substr($roh, 1) && preg_match('/[A-F]/', $roh);
+            $kurz  = $hexLang[0] === $hexLang[1] && $hexLang[2] === $hexLang[3] && $hexLang[4] === $hexLang[5];
+            $aHex  = $alpha < 1 ? sprintf('%02x', (int) round($alpha * 255)) : '';
+            if ($aHex !== '' && $aHex[0] !== $aHex[1]) {
+                $kurz = false;
+            }
+            $kurz = $kurz && strlen($roh) <= 5; // nur kurz schreiben, wenn es bisher kurz war
+            $h    = $kurz ? $hexLang[0] . $hexLang[2] . $hexLang[4] . ($aHex !== '' ? $aHex[0] : '') : $hexLang . $aHex;
+
+            return '#' . ($gross ? strtoupper($h) : $h);
+        }
+        if (preg_match('/^(rgba?|hsla?)\((.*)\)$/is', $roh, $m)) {
+            $f       = strtolower($m[1]);
+            $komma   = str_contains($m[2], ',');
+            $aText   = $alpha < 1 ? rtrim(rtrim(number_format($alpha, 3, '.', ''), '0'), '.') : null;
+            if (str_starts_with($f, 'rgb')) {
+                $kan = [$neu['r'], $neu['g'], $neu['b']];
+            } else {
+                $kan = self::rgbZuHsl($neu['r'], $neu['g'], $neu['b']);
+                $kan = [$kan[0], $kan[1] . '%', $kan[2] . '%'];
+            }
+            $fn = substr($f, 0, 3);
+            if ($komma) {
+                return $fn . ($aText !== null ? 'a' : '') . '(' . implode(', ', $kan) . ($aText !== null ? ', ' . $aText : '') . ')';
+            }
+
+            return $fn . '(' . implode(' ', $kan) . ($aText !== null ? ' / ' . $aText : '') . ')';
+        }
+        // Farbname oder transparent → HEX (mit Alpha-Kanal, wenn nötig)
+        return '#' . $hexLang . ($alpha < 1 ? sprintf('%02x', (int) round($alpha * 255)) : '');
+    }
+
+    /** @return array{0: int, 1: int, 2: int} h (0–359), s (0–100), l (0–100) */
+    public static function rgbZuHsl(int $r, int $g, int $b): array
+    {
+        $r /= 255;
+        $g /= 255;
+        $b /= 255;
+        $max = max($r, $g, $b);
+        $min = min($r, $g, $b);
+        $l   = ($max + $min) / 2;
+        if ($max === $min) {
+            return [0, 0, (int) round($l * 100)];
+        }
+        $d = $max - $min;
+        $s = $l > 0.5 ? $d / (2 - $max - $min) : $d / ($max + $min);
+        $h = match ($max) {
+            $r      => ($g - $b) / $d + ($g < $b ? 6 : 0),
+            $g      => ($b - $r) / $d + 2,
+            default => ($r - $g) / $d + 4,
+        };
+
+        return [(int) round($h * 60) % 360, (int) round($s * 100), (int) round($l * 100)];
+    }
+
+    /**
+     * Fundstellen in einem Dateiinhalt ersetzen. $stellen: [{byte, roh}] – jede muss exakt einem aktuell erkannten
+     * Token (direkt/variable/js) entsprechen, sonst Fehler (Datei hat sich geändert oder Stelle ist unsicher).
+     * @return array{inhalt: string, anzahl: int, fehler: ?string}
+     */
+    public static function ersetzen(string $inhalt, string $sprache, array $stellen, array $neu): array
+    {
+        $tokens = [];
+        foreach (self::scannen($inhalt, $sprache)['tokens'] as $t) {
+            $tokens[$t['von']] = $t;
+        }
+        $liste = [];
+        foreach ($stellen as $st) {
+            $byte = (int) ($st['byte'] ?? -1);
+            $t    = $tokens[$byte] ?? null;
+            if ($t === null || $t['roh'] !== (string) ($st['roh'] ?? '')) {
+                return ['inhalt' => $inhalt, 'anzahl' => 0, 'fehler' => 'Fundstelle bei Byte ' . $byte . ' stimmt nicht mehr mit der Datei überein.'];
+            }
+            $liste[$byte] = $t;
+        }
+        krsort($liste); // von hinten nach vorn, damit Positionen gültig bleiben
+        foreach ($liste as $byte => $t) {
+            $inhalt = substr($inhalt, 0, $byte) . self::neuerWert($t['roh'], $neu) . substr($inhalt, $byte + $t['laenge']);
+        }
+
+        return ['inhalt' => $inhalt, 'anzahl' => count($liste), 'fehler' => null];
     }
 
     /** @return int[] Byte-Offsets der Zeilenanfänge */

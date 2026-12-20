@@ -40,6 +40,7 @@ class Editor extends EditorBasis
         for ($i = 0; $i < count($zeilen); $i++) {
             $vorher = isset($zeilen[$i + 1]) ? (array) json_decode((string) $zeilen[$i + 1]['manifest'], true) : [];
             $zeilen[$i]['diff'] = Arbeitsstand::unterschied($vorher, (array) json_decode((string) $zeilen[$i]['manifest'], true));
+            $zeilen[$i]['vorher_id'] = isset($zeilen[$i + 1]) ? (int) $zeilen[$i + 1]['id'] : null; // Phase 4: Vergleich mit dem vorigen Stand
             unset($zeilen[$i]['manifest']);
         }
         $zeilen = array_slice($zeilen, 0, 200);

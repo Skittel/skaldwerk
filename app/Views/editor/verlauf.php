@@ -21,6 +21,7 @@
           <?php if ($schreiben && $i > 0): ?>
             <form class="inline" method="post" action="/verlauf/wiederherstellen" onsubmit="return confirm('Arbeitsstand auf <?= esc((string) $z['kennung'], 'js') ?> (<?= esc(substr((string) $z['zeit'], 0, 16), 'js') ?>) zurücksetzen?')"><?= csrf_field() ?><input type="hidden" name="schnappschuss" value="<?= (int) $z['id'] ?>"><button class="knopf klein still" type="submit">Zurücksetzen</button></form>
           <?php elseif ($i === 0): ?><span class="mut">aktuell</span><?php endif; ?>
+          <?php if (! empty($z['vorher_id']) && ($d['neu'] !== [] || $d['geaendert'] !== [] || $d['geloescht'] !== [])): ?><a class="knopf klein" href="/dateien?vergleich=s:<?= (int) $z['vorher_id'] ?>:s:<?= (int) $z['id'] ?>" title="Änderungen dieses Eintrags gegenüber dem vorigen Stand im Editor ansehen">Änderungen</a><?php endif; ?>
         </td>
       </tr>
     <?php endforeach; ?>
