@@ -9,7 +9,7 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
     <h2>Willkommen bei Skaldwerk, <?= esc(explode(' ', trim((string) $sitzung['benutzer_name']))[0] ?: $sitzung['benutzer_name']) ?></h2>
     <p>Skaldwerk ist der Arbeitsplatz für die Webseite <strong><?= esc($webseite['name']) ?></strong>. Hier entsteht und wächst sie: von Hand im Editor oder mit der KI, die Texte schreibt, Seiten baut, Bilder erzeugt und im Internet recherchiert. Alles, was hier passiert, bleibt im Verlauf – nichts geht verloren.</p>
     <ol class="schritte">
-      <li><strong>Ändern</strong> – unter <a href="/ki">KI</a> einen Auftrag in eigenen Worten geben oder unter <a href="/dateien">Dateien</a> selbst Hand anlegen.</li>
+      <li><strong>Ändern</strong> – unter <a href="/ki">KI</a> einen Auftrag in eigenen Worten geben<br><span class="einrueck">oder unter <a href="/dateien">Dateien</a> selbst Hand anlegen.</span></li>
       <li><strong>Ansehen</strong> – die <a href="/vorschau">Vorschau</a> zeigt den Arbeitsstand sofort, für Desktop und Mobil.</li>
       <li><strong>Veröffentlichen</strong> – „Besucherversion erstellen“ friert den Stand ein und übergibt ihn an Kuratoron, das ihn für Besucher ausliefert.</li>
     </ol>
@@ -20,8 +20,8 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
   <section class="ansichten">
     <?php foreach (['desktop', 'mobil'] as $k): [$b, $h, $name] = $ansichten[$k]; ?>
       <a class="ansicht ansicht-<?= $k ?>" href="/vorschau?ansicht=<?= $k ?>" title="<?= esc($name) ?>-Ansicht in der Vorschau öffnen" style="--b:<?= $b ?>px;--h:<?= $h ?>px">
-        <span class="ansicht-rahmen"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" tabindex="-1" aria-hidden="true" loading="lazy" title="<?= esc($name) ?>"></iframe></span>
-        <span class="ansicht-name"><?= esc($name) ?> <span class="mut"><?= $b ?> × <?= $h ?></span></span>
+        <span class="ansicht-rahmen"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" tabindex="-1" aria-hidden="true" loading="eager" title="<?= esc($name) ?>" data-zeit="zeit-<?= $k ?>"></iframe></span>
+        <span class="ansicht-name"><?= esc($name) ?> <span class="mut"><?= $b ?> × <?= $h ?></span> <span class="mut rahmen-zeit" id="zeit-<?= $k ?>"></span></span>
       </a>
     <?php endforeach; ?>
   </section>
@@ -73,5 +73,6 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
     <?php endif; ?>
   </section>
 </main>
+<script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 </body>
 </html>

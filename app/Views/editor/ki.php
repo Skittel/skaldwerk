@@ -91,8 +91,8 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
  <aside class="ki-vorschau">
    <?php foreach (\App\Controllers\Editor\Vorschauseite::ANSICHTEN as $k => [$b, $h, $name]): ?>
      <div class="ki-geraet">
-       <div class="mut klein"><?= esc($name) ?> <?= $b ?> × <?= $h ?> · <a href="/vorschau?ansicht=<?= $k ?>">groß</a></div>
-       <div class="geraet-auto<?= $k === 'desktop' ? '' : ' geraet-mobil' ?>" style="--b:<?= $b ?>px;--h:<?= $h ?>px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" title="<?= esc($name) ?>" loading="lazy"></iframe></div>
+       <div class="mut klein"><?= esc($name) ?> <?= $b ?> × <?= $h ?> · <a href="/vorschau?ansicht=<?= $k ?>">groß</a> · <span class="rahmen-zeit" id="zeit-<?= $k ?>"></span></div>
+       <div class="geraet-auto<?= $k === 'desktop' ? '' : ' geraet-mobil' ?>" style="--b:<?= $b ?>px;--h:<?= $h ?>px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" title="<?= esc($name) ?>" data-zeit="zeit-<?= $k ?>"></iframe></div>
      </div>
    <?php endforeach; ?>
  </aside>
