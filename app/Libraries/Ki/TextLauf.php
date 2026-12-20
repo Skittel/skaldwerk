@@ -217,6 +217,7 @@ final class TextLauf
             . ($stil !== '' ? "Stilprofil der Webseite (einhalten):\n{$stil}\n\n" : '')
             . "Regeln:\n"
             . "- Arbeite nur mit den Werkzeugen; alles, was du nicht mit datei_schreiben oder datei_ersetzen speicherst, geht verloren.\n"
+            . "- Dateipfade im Auftrag beginnen mit / und meinen die Wurzel der Webseite (/index.html, /css/stil.css); in den Werkzeugen gibst du sie ohne führenden / an.\n"
             . "- Lies eine Datei, bevor du sie änderst. Nutze datei_ersetzen für gezielte Änderungen, datei_schreiben für neue oder stark umgebaute Dateien.\n"
             . "- Statische Dateien: HTML, CSS, JavaScript, Bilder. Kein PHP, kein Server-Code, keine Build-Werkzeuge. Relative Pfade, keine absoluten URLs auf die eigene Seite.\n"
             . "- index.html ist die Startseite. Gültiges, semantisches HTML5 mit <!doctype html>, lang-Attribut, Viewport-Meta, title und meta description; barrierearm (Alt-Texte, Kontraste, Überschriftenfolge); responsiv ohne Frameworks, sofern die Seite keins nutzt.\n"
