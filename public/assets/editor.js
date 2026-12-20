@@ -68,8 +68,51 @@
     const text = ta.value;
     code.textContent = text + (text.endsWith('\n') ? ' ' : '\n');
     if (window.hljs && text.length < 300000) { code.className = 'language-' + form.dataset.sprache; code.removeAttribute('data-highlighted'); hljs.highlightElement(code); form.querySelector('.code').classList.add('hl-aktiv'); } else { form.querySelector('.code').classList.remove('hl-aktiv'); }
-    zeilen.textContent = Array.from({length: text.split('\n').length}, (_, i) => i + 1).join('\n');
+    zeilen.innerHTML = text.split('\n').map((z, i) => {
+      const inc = includeIn(z);
+      return inc ? '<button type="button" class="z inc' + (offen.has(inc) ? ' auf' : '') + '" data-ziel="' + inc.replace(/"/g, '&quot;') + '" title="' + inc.replace(/"/g, '&quot;') + ' ' + (offen.has(inc) ? 'ausblenden' : 'einblenden') + '">' + (offen.has(inc) ? '▾' : '▸') + '</button>' : '<span class="z">' + (i + 1) + '</span>';
+    }).join('');
+    einblendungen();
   };
+
+  // Eingebundene Teile (<!--#include virtual="/teile/kopf.html" -->) unter der Zeile einblenden (Stefan, 20.12.2026):
+  // ein Pfeil in der Zeilenspalte öffnet eine Tafel mit dem HTML des Teils – ohne Zeilennummern, nur lesen.
+  const eigenerPfad = (form.querySelector('[name=pfad]') || {}).value || '';
+  const offen = new Set(), inhalte = new Map();
+  const includeIn = zeile => {
+    const m = /<!--\s*#include\s+(file|virtual)\s*=\s*"([^"\n]+)"\s*-->/i.exec(zeile);
+    if (!m) return null;
+    let p = m[2].trim().replace(/\\/g, '/');
+    if (m[1].toLowerCase() === 'virtual' || p.startsWith('/')) return p.replace(/^\/+/, '');
+    const ordner = eigenerPfad.includes('/') ? eigenerPfad.slice(0, eigenerPfad.lastIndexOf('/')) : '';
+    const teile = [];
+    (ordner ? ordner + '/' + p : p).split('/').forEach(t => { if (t === '..') teile.pop(); else if (t && t !== '.') teile.push(t); });
+    return teile.join('/');
+  };
+  const laden = ziel => inhalte.has(ziel) ? Promise.resolve(inhalte.get(ziel)) : fetch('/datei/laden?pfad=' + encodeURIComponent(ziel), {cache: 'no-store'})
+    .then(r => r.ok ? r.text() : null).then(t => { inhalte.set(ziel, t); return t; });
+  const einblendungen = () => {
+    hl.querySelectorAll('.inc-tafel').forEach(t => t.remove());
+    if (offen.size === 0) return;
+    const lh = parseFloat(getComputedStyle(hl).lineHeight), oben = parseFloat(getComputedStyle(hl).paddingTop);
+    ta.value.split('\n').forEach((z, i) => {
+      const ziel = includeIn(z); if (!ziel || !offen.has(ziel)) return;
+      const tafel = document.createElement('div'); tafel.className = 'inc-tafel'; tafel.style.top = (oben + (i + 1) * lh) + 'px';
+      tafel.innerHTML = '<div class="inc-kopf"><span>' + ziel.replace(/</g, '&lt;') + '</span><a href="/?datei=' + encodeURIComponent(ziel) + '">öffnen</a><button type="button" class="inc-zu" title="ausblenden">✕</button></div><pre><code class="language-html">lädt …</code></pre>';
+      tafel.querySelector('.inc-zu').addEventListener('click', () => { offen.delete(ziel); male(); });
+      hl.appendChild(tafel);
+      laden(ziel).then(t => {
+        const code = tafel.querySelector('code');
+        if (t === null) { code.textContent = 'Teil nicht gefunden: ' + ziel; return; }
+        code.textContent = t; if (window.hljs) hljs.highlightElement(code);
+      });
+    });
+  };
+  zeilen.addEventListener('click', e => {
+    const b = e.target.closest('button.inc'); if (!b) return;
+    offen.has(b.dataset.ziel) ? offen.delete(b.dataset.ziel) : offen.add(b.dataset.ziel);
+    male();
+  });
   const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; zeilen.scrollTop = ta.scrollTop; };
   ta.addEventListener('input', () => { dirty = ta.value !== start; if (zustand) zustand.textContent = dirty ? 'Ungespeicherte Änderungen – Strg+S speichert.' : 'Strg+S speichert.'; clearTimeout(timer); timer = setTimeout(male, 120); });
   ta.addEventListener('scroll', sync);
