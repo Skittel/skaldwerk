@@ -48,6 +48,16 @@
       box.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
     };
     document.querySelectorAll('.baum-liste a.datei, .baum-liste summary').forEach(el => el.addEventListener('dblclick', e => { e.preventDefault(); umbenennen(el); }));
+    // Der erste Klick eines Doppelklicks darf die Datei nicht öffnen: Einzelklick öffnet erst nach kurzer Wartezeit
+    document.querySelectorAll('.baum-liste a.datei').forEach(el => {
+      let warte = null;
+      el.addEventListener('click', e => {
+        if (e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey || el.querySelector('input')) return;
+        e.preventDefault();
+        clearTimeout(warte);
+        if (e.detail === 1) warte = setTimeout(() => { location.href = el.href; }, 280);
+      });
+    });
   }
 
   // Editor (20.12.2026): Textarea über einer hervorgehobenen Kopie (highlight.js), Zeilennummern, Strg+S, Hinweis bei ungespeicherten Änderungen
