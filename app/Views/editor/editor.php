@@ -14,6 +14,7 @@ $ikon = static fn (string $name): string => '<svg viewBox="0 0 24 24" width="16"
     'neu'      => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
     'zip-ab'   => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 10v6"/><path d="m9.5 13.5 2.5 2.5 2.5-2.5"/>',
     'zip-auf'  => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 16v-6"/><path d="m9.5 12.5 2.5-2.5 2.5 2.5"/>',
+    'stift'    => '<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
 ][$name] . '</svg>';
 $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen, $zieh, $schreiben, $ikon): void {
     foreach ($knoten as $k) {
@@ -26,6 +27,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             // Beim Überfahren erscheinen rechts Herunterladen und Löschen (Stefan, 20.12.2026)
             echo '<div class="datei-zeile', $k['pfad'] === $aktiv ? ' aktiv' : '', '"><a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '"', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '" href="/dateien?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>',
                 '<span class="datei-aktionen"><a class="ikon" href="/datei/laden?pfad=', rawurlencode($k['pfad']), '&amp;download=1" title="', esc($k['name'], 'attr'), ' herunterladen" aria-label="Herunterladen">', $ikon('download'), '</a>',
+                $schreiben ? '<button type="button" class="ikon" data-umbenennen title="' . esc($k['name'], 'attr') . ' umbenennen" aria-label="Umbenennen">' . $ikon('stift') . '</button>' : '',
                 $schreiben ? '<button type="button" class="ikon warnung" data-loeschen="' . esc($k['pfad'], 'attr') . '" title="' . esc($k['name'], 'attr') . ' löschen" aria-label="Löschen">' . $ikon('loeschen') . '</button>' : '',
                 '</span></div>';
         }
@@ -34,6 +36,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
 ?>
 <?php $mitSeite = $datei !== '' && $art === 'text' && $vorschauUrl; // rechte Spalte Vorschau + KI (Stefan, 20.12.2026) ?>
 <div class="raum<?= $mitSeite ? ' mit-seite' : '' ?>" id="raum">
+<script>(function(r){try{var a=sessionStorage.getItem('sw-b1'),b=sessionStorage.getItem('sw-b2');if(a)r.style.setProperty('--b1',a);if(b)r.style.setProperty('--b2',b);}catch(e){}})(document.getElementById('raum'));</script>
   <aside class="baum">
     <div class="baum-kopf">
       <strong>Dateien</strong>
@@ -56,6 +59,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <?php if ($schreiben): ?><form method="post" action="/datei/loeschen" id="form-loeschen" hidden><?= csrf_field() ?><input type="hidden" name="pfad"></form><?php endif; ?>
     <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
+  <div class="griff" data-griff="1" title="Spaltenbreite ziehen"></div>
 
   <main class="blatt">
     <?php if ($datei === ''): ?>
@@ -112,6 +116,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
       <?php endif; ?>
     <?php endif; ?>
   </main>
+  <?php if ($mitSeite): ?><div class="griff" data-griff="2" title="Spaltenbreite ziehen"></div><?php endif; ?>
   <?php if ($mitSeite):
       $vorschauPfad = in_array(strtolower(pathinfo($datei, PATHINFO_EXTENSION)), ['html', 'htm'], true) ? $datei : '';
       $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>

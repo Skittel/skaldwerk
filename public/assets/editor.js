@@ -60,6 +60,8 @@
       box.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); });
     };
     document.querySelectorAll('.baum-liste a.datei, .baum-liste summary').forEach(el => el.addEventListener('dblclick', e => { e.preventDefault(); umbenennen(el); }));
+    // Stift-Icon an der Datei macht dasselbe wie der Doppelklick (Stefan, 20.12.2026)
+    document.querySelectorAll('[data-umbenennen]').forEach(b => b.addEventListener('click', e => { e.preventDefault(); e.stopPropagation(); const a = b.closest('.datei-zeile').querySelector('a.datei'); if (a) umbenennen(a); }));
     // Der erste Klick eines Doppelklicks darf die Datei nicht öffnen: Einzelklick öffnet erst nach kurzer Wartezeit
     document.querySelectorAll('.baum-liste a.datei').forEach(el => {
       let warte = null;
@@ -71,6 +73,31 @@
       });
     });
   }
+
+  // Spaltenbreiten mit der Maus (Stefan, 20.12.2026), gemerkt für diese Sitzung (sessionStorage)
+  const raumEl = document.getElementById('raum');
+  if (raumEl) document.querySelectorAll('.griff').forEach(g => g.addEventListener('pointerdown', e => {
+    e.preventDefault(); g.setPointerCapture(e.pointerId); raumEl.classList.add('zieht');
+    const r = raumEl.getBoundingClientRect(), blatt = raumEl.querySelector('.blatt'), seite = raumEl.querySelector('.seite');
+    const bewegen = ev => {
+      if (g.dataset.griff === '1') {
+        const b = Math.max(160, Math.min(ev.clientX - r.left, Math.max(160, r.width * 0.5)));
+        raumEl.style.setProperty('--b1', Math.round(b) + 'px');
+      } else if (blatt && seite) {
+        const links = blatt.getBoundingClientRect().left, rechts = seite.getBoundingClientRect().right;
+        const anteil = Math.max(0.2, Math.min(0.8, (ev.clientX - links) / (rechts - links)));
+        raumEl.style.setProperty('--b2', anteil.toFixed(3) + 'fr'); raumEl.style.setProperty('--b3', (1 - anteil).toFixed(3) + 'fr');
+      }
+      if (window.swRahmenPassen) window.swRahmenPassen();
+    };
+    const ende = () => {
+      g.removeEventListener('pointermove', bewegen); g.removeEventListener('pointerup', ende); g.removeEventListener('pointercancel', ende); raumEl.classList.remove('zieht');
+      try { sessionStorage.setItem('sw-b1', raumEl.style.getPropertyValue('--b1') || '260px'); if (raumEl.style.getPropertyValue('--b2')) sessionStorage.setItem('sw-b2', raumEl.style.getPropertyValue('--b2')); } catch (err) {}
+    };
+    g.addEventListener('pointermove', bewegen); g.addEventListener('pointerup', ende); g.addEventListener('pointercancel', ende);
+  }));
+  // --b3 folgt --b2 (gespeichert wird nur --b2)
+  if (raumEl && raumEl.style.getPropertyValue('--b2')) raumEl.style.setProperty('--b3', (1 - parseFloat(raumEl.style.getPropertyValue('--b2'))).toFixed(3) + 'fr');
 
   // Löschen über das Icon an der Datei, mit Sicherheitsabfrage (Stefan, 20.12.2026)
   const loeschForm = document.getElementById('form-loeschen');

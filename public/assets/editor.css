@@ -29,7 +29,7 @@ form.inline{display:inline}
 .meldung.fehler{background:#fbe9e7;border-color:#f0c6c0}
 .hinweis{padding:.5rem .9rem;background:#fff6e5;border-bottom:1px solid #f0dfb8;font-size:.93rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap}
 .hinweis.ki{background:#e9eef7;border-color:#cbd6ea}
-.raum{flex:1;display:grid;grid-template-columns:260px 1fr;min-height:0}
+.raum{--b1:260px;--b2:1fr;--b3:1fr;flex:1;display:grid;grid-template-columns:var(--b1) 6px minmax(0,1fr);min-height:0}
 .baum{border-right:1px solid var(--line);background:var(--flaeche);display:flex;flex-direction:column;min-height:0}
 .baum-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:.35rem;padding:.6rem .8rem;border-bottom:1px solid var(--line)}
 .baum-kopf strong{flex-basis:100%;margin-bottom:.1rem}
@@ -262,7 +262,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .pfad-marke{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;color:var(--mut);white-space:nowrap}
 
 /* Editor mit rechter Spalte (Vorschau + KI) und KI-Seite zweispaltig (20.12.2026) */
-.raum.mit-seite{grid-template-columns:260px minmax(0,1fr) minmax(0,1fr)}
+.raum.mit-seite{grid-template-columns:var(--b1) 6px minmax(0,var(--b2)) 6px minmax(0,var(--b3))}
 .blatt-kopf .ms-auto{margin-left:auto;flex-shrink:0}
 .seite{display:flex;flex-direction:column;min-height:0;border-left:1px solid var(--line);background:var(--bg)}
 .seite[hidden]{display:none}
@@ -289,7 +289,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .ki-vorschau .seite-leiste{border:1px solid var(--line);border-radius:.5rem}
 .ki-geraet .klein{margin-bottom:.3rem}
 @media (max-width:1100px){.ki.ki-seite{grid-template-columns:1fr;grid-template-rows:auto auto;overflow:auto}.ki-links{overflow:visible}.ki-rahmen{height:60vh}}
-@media (max-width:800px){.raum.mit-seite{grid-template-columns:1fr}.seite{border-left:0;border-top:1px solid var(--line);max-height:60vh}}
+@media (max-width:800px){.raum,.raum.mit-seite{grid-template-columns:1fr}.griff{display:none}.seite{border-left:0;border-top:1px solid var(--line);max-height:60vh}}
 
 .schritte .einrueck{display:inline-block;padding-left:1.2rem;color:var(--mut)}
 .rahmen-zeit{font-variant-numeric:tabular-nums}
@@ -327,3 +327,11 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .datei-zeile.aktiv .ikon{color:rgba(255,255,255,.75)}
 .datei-zeile.aktiv .ikon:hover{background:rgba(255,255,255,.15);color:#fff}
 .baum-liste details>.datei-zeile{margin-left:.9rem}
+
+/* Spaltengriffe (20.12.2026) */
+.griff{cursor:col-resize;background:var(--line);position:relative;touch-action:none}
+.griff::after{content:"";position:absolute;inset:0 -3px}
+.griff:hover,.raum.zieht .griff{background:var(--akzent2)}
+.raum.zieht{user-select:none;cursor:col-resize}
+.raum.zieht iframe{pointer-events:none}
+.raum:not(.mit-seite) .griff[data-griff="2"]{display:none}
