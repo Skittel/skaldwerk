@@ -1,9 +1,13 @@
 // Geräte-Rahmen (Desktop/Tablet/Mobil) so skalieren, dass sie in ihre Spalte passen (20.12.2026)
 (() => {
   const passen = el => {
-    const b = parseFloat(getComputedStyle(el).getPropertyValue('--b')) || 1280;
-    const platz = el.parentElement.clientWidth - 2;
-    el.style.setProperty('--s', Math.min(1, platz / b).toFixed(4));
+    const cs = getComputedStyle(el), p = el.parentElement, pcs = getComputedStyle(p);
+    const b = parseFloat(cs.getPropertyValue('--b')) || 1280, h = parseFloat(cs.getPropertyValue('--h')) || 800;
+    const rb = parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth), rh = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+    const platzB = p.clientWidth - parseFloat(pcs.paddingLeft) - parseFloat(pcs.paddingRight) - rb - 1;
+    // Höhe nur, wenn der Behälter selbst begrenzt ist (.rahmen-platz) – sonst wäre sie vom Rahmen abhängig
+    const platzH = p.classList.contains('rahmen-platz') ? p.clientHeight - parseFloat(pcs.paddingTop) - parseFloat(pcs.paddingBottom) - rh - 1 : Infinity;
+    el.style.setProperty('--s', Math.max(0.05, Math.min(1, platzB / b, platzH / h)).toFixed(4));
   };
   const alle = () => document.querySelectorAll('.geraet-auto').forEach(passen);
   alle();

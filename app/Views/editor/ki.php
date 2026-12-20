@@ -97,7 +97,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
      <span class="mut klein rahmen-zeit" id="zeit-ki"></span>
      <a class="knopf klein still" href="/vorschau" title="Große Vorschau">↗</a>
    </div>
-   <div class="geraet-auto" id="ki-geraet" style="--b:1280px;--h:800px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-ki"></iframe></div>
+   <div class="ki-rahmen rahmen-platz"><div class="geraet-auto" id="ki-geraet" style="--b:1280px;--h:800px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-ki"></iframe></div></div>
  </aside>
  <?php endif; ?>
 </main>

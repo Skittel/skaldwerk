@@ -116,7 +116,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
       <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
       <a class="knopf klein still" href="/vorschau?ansicht=desktop<?= $vorschauPfad !== '' ? '&amp;pfad=' . rawurlencode($vorschauPfad) : '' ?>" title="Große Vorschau">↗</a>
     </div>
-    <div class="seite-vorschau">
+    <div class="seite-vorschau rahmen-platz">
       <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl . $vorschauPfad, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
     </div>
     <?php if (in_array('ki', $rechte, true)): ?>
