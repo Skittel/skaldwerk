@@ -59,18 +59,36 @@
   foreach ($knoepfe as $k) { if ((string) ((array) ($k['parameter'] ?? []))['online'] ?? '' === '1') { $onlineKnopf = $k; break; } }
   if ($onlineKnopf !== null) { $onlineQ = array_merge((array) $onlineKnopf['parameter'], ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]); } ?>
   <div class="kopf-unten">
+  <?php // Icons vor den Menüpunkten (Stefan, 20.12.2026), Strich-Icons wie in der Dateileiste
+  $navIkon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
+      'start'      => '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
+      'vorschau'   => '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
+      'ki'         => '<path d="M12 3v3"/><path d="M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z"/><path d="M9 12h.01M15 12h.01"/><path d="M9 15h6"/><path d="M2 12h3M19 12h3"/>',
+      'bilder'     => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
+      'editor'     => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
+      'verlauf'    => '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',
+      'verbrauch'  => '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/>',
+      'tipps'      => '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.5 2-1.5 3h-5c0-1-.5-2-1.5-3Z"/>',
+      'vorschauen' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
+      'zugaenge'   => '<circle cx="8" cy="15" r="4"/><path d="m10.9 12.1 9.1-9.1"/><path d="m16 7 3 3"/><path d="m13 10 2 2"/>',
+  ][$n] . '</svg>';
+  $navEintraege = [
+      ['/', 'start', 'Start', true],
+      ['/vorschau', 'vorschau', 'Vorschau', true],
+      ['/ki', 'ki', 'KI', in_array('ki', $rechte, true)],
+      ['/bilder', 'bilder', 'Bilder', true],
+      ['/dateien', 'editor', 'Dateien', true],
+      ['/verlauf', 'verlauf', 'Verlauf', true],
+      ['/verbrauch', 'verbrauch', 'Verbrauch', true],
+      ['/tipps', 'tipps', 'Tipps', true],
+      ['/vorschauen', 'vorschauen', 'Kundenvorschau', in_array('vorschau_kunde', $rechte, true)],
+      ['/zugaenge', 'zugaenge', 'Zugänge', in_array('api_zugang', $rechte, true)],
+  ]; ?>
   <nav class="haupt" aria-label="Bereiche">
     <?php // Reihenfolge für Menschen, die vor allem mit der KI arbeiten (Stefan, 20.12.2026) ?>
-    <a href="/" class="<?= ($seite ?? '') === 'start' ? 'aktiv' : '' ?>">Start</a>
-    <a href="/vorschau" class="<?= ($seite ?? '') === 'vorschau' ? 'aktiv' : '' ?>">Vorschau</a>
-    <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
-    <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
-    <a href="/dateien" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
-    <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
-    <a href="/verbrauch" class="<?= ($seite ?? '') === 'verbrauch' ? 'aktiv' : '' ?>">Verbrauch</a>
-    <a href="/tipps" class="<?= ($seite ?? '') === 'tipps' ? 'aktiv' : '' ?>">Tipps</a>
-    <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
-    <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
+    <?php foreach ($navEintraege as [$href, $key, $text, $zeigen]): if (! $zeigen) { continue; } ?>
+      <a href="<?= $href ?>" class="<?= ($seite ?? '') === $key ? 'aktiv' : '' ?>"><?= $navIkon($key) ?><span><?= esc($text) ?></span></a>
+    <?php endforeach; ?>
   </nav>
   <?php if ($onlineKnopf !== null): ?>
     <button type="button" class="knopf primaer online-knopf" data-dialog-kopf="online" title="<?= esc($onlineKnopf['text'], 'attr') ?>">Online stellen</button>
