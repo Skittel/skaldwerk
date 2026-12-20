@@ -11,12 +11,14 @@
 </head>
 <body>
 <header class="kopf">
-  <a class="logo" href="/" title="Skaldwerk – zu den Dateien">
+  <a class="logo" href="/start" title="Skaldwerk – zur Startseite">
     <img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28">
     <span class="logo-name"><?= esc($webseite['name']) ?> <span class="mut">(<?= esc($webseite['kennung']) ?>)</span></span>
   </a>
   <nav class="haupt" aria-label="Bereiche">
+    <a href="/start" class="<?= ($seite ?? '') === 'start' ? 'aktiv' : '' ?>">Start</a>
     <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
+    <a href="/vorschau" class="<?= ($seite ?? '') === 'vorschau' ? 'aktiv' : '' ?>">Vorschau</a>
     <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
     <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
