@@ -342,9 +342,9 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .menue-info summary{list-style:none;cursor:pointer;color:var(--mut)}
 .menue-info summary::-webkit-details-marker{display:none}
 .menue-info summary:hover,.menue-info[open] summary{color:var(--ink);background:var(--bg)}
-.menue-info .menue{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;min-width:17rem;padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:.88rem}
+.menue-info .menue{position:absolute;left:0;top:calc(100% + .3rem);z-index:20;min-width:34rem;max-width:min(60rem,90vw);padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.12);font-size:.88rem}
 .menue.info dl{display:grid;grid-template-columns:auto 1fr;gap:.3rem .8rem;margin:0}
 .menue.info dt{color:var(--mut);white-space:nowrap}
-.menue.info dd{margin:0;display:flex;align-items:center;gap:.3rem;min-width:0;word-break:break-all}
+.menue.info dd{margin:0;display:flex;align-items:center;gap:.3rem;min-width:0;white-space:nowrap}
 .menue.info code{font-size:.85rem}
 .ikon.kopieren.ok{color:var(--akzent2)}
