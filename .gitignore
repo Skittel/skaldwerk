@@ -111,3 +111,6 @@ vendor/
 
 # Visual Studio Code
 .vscode/
+
+# MiniStart: Konfiguration mit geheimem Schlüssel nie committen
+ministart/konfig.php

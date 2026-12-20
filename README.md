@@ -20,6 +20,11 @@ stellt Sitzungen aus und holt fertige Stände ab. Skaldwerk ruft die Verwaltung 
 
 Die Schnittstelle zur Verwaltung ist in [docs/api-vertrag.md](docs/api-vertrag.md) festgelegt.
 
+**Ohne Kuratoron nutzen:** [ministart/](ministart/) ist die kleinste mögliche Verwaltung – eine PHP-Seite mit einem Knopf,
+die eine Webseite anlegt und die eingetragene Person im Editor anmeldet. APIs liegen unter
+`https://api.eu01.skaldwerk.online/` (Verwaltungs-API `/api/v1/`, Bearbeitungs-API für KI-Agenten `/api/bearbeitung/v1/`,
+Anleitung ohne Token unter `/api/bearbeitung/v1/anleitung`). Öffentliche Dokumentation: https://wiki.skit.center/books/skaldwerkpub
+
 ## Technik
 
 CodeIgniter 4, PHP 8.5, MySQL 8, Apache. KI über die Anthropic-API (offizielles PHP-SDK) mit eigenen
