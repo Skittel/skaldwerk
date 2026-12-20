@@ -18,7 +18,7 @@ class Vorschau extends Controller
     {
         $host = Kontext::$host;
         $w = (new WebseiteModel())->where('kennung', $host->kennung)->first();
-        $v = $w === null ? null : db_connect()->table('vorschauen')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
+        $v = $w === null ? null : db_connect()->table('vorschauen')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('deaktiviert_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
         if ($v === null) {
             return $this->unbekannt();
         }
@@ -143,7 +143,7 @@ class Vorschau extends Controller
     {
         $host = Kontext::$host;
         $w = (new WebseiteModel())->where('kennung', $host->kennung)->first();
-        $v = $w === null ? null : db_connect()->table('vorschauen')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
+        $v = $w === null ? null : db_connect()->table('vorschauen')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('deaktiviert_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
         if ($v === null) {
             return $this->response->setStatusCode(404)->setJSON(['stand' => null]);
         }
@@ -172,12 +172,19 @@ class Vorschau extends Controller
 
     public function unbekannt(): ResponseInterface
     {
-        $body = view('editor/hinweis', ['text' => 'Diese Vorschau gibt es nicht oder nicht mehr.', 'rueckkehr' => null, 'kennung' => Kontext::$host?->kennung]);
-        // Fehlende Unterseite in der eingebetteten Arbeitsvorschau: der Anwendung Bescheid geben, sie wechselt zur Startseite (§13)
         $host = Kontext::$host;
         $w    = $host?->kennung ? (new WebseiteModel())->where('kennung', $host->kennung)->first() : null;
-        $v    = $w === null ? null : db_connect()->table('vorschauen')->select('art')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
-        if ($v !== null && $v['art'] === 'arbeit') {
+        $v    = $w === null ? null : db_connect()->table('vorschauen')->select('art, widerrufen_am, deaktiviert_am, gueltig_bis')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->get()->getRowArray();
+        $gueltig = $v !== null && $v['widerrufen_am'] === null && $v['deaktiviert_am'] === null && Time::parse($v['gueltig_bis'])->isAfter(Time::now());
+        // Kundenvorschau (§43): neutraler Text ohne technische Angaben – gleich, ob abgelaufen, deaktiviert oder widerrufen
+        if ($v !== null && $v['art'] === 'kunde') {
+            $text = $gueltig ? 'Diese Seite gibt es in der Vorschau nicht.' : 'Diese Vorschau ist derzeit nicht verfügbar. Bitte wenden Sie sich an die Person, die Ihnen den Vorschaulink zur Verfügung gestellt hat.';
+            $body = view('editor/hinweis', ['text' => $text, 'rueckkehr' => null, 'kennung' => null]);
+        } else {
+            $body = view('editor/hinweis', ['text' => $gueltig ? 'Diese Seite gibt es in der Vorschau nicht.' : 'Diese Vorschau gibt es nicht oder nicht mehr.', 'rueckkehr' => null, 'kennung' => $host?->kennung]);
+        }
+        // Fehlende Unterseite in der eingebetteten Arbeitsvorschau: der Anwendung Bescheid geben, sie wechselt zur Startseite (§13)
+        if ($gueltig && $v['art'] === 'arbeit') {
             $skript = '<script>try{if(window.parent&&window.parent!==window){window.parent.postMessage({skaldwerk:"fehlt",pfad:location.pathname},' . json_encode(self::editorHerkunft($w)) . ')}}catch(e){}</script>';
             $body   = str_replace('</body>', $skript . '</body>', $body);
         }

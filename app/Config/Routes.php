@@ -75,6 +75,8 @@ switch ($weiche->art) {
             $r->get('vorschauen', 'Editor\Vorschauen::index');
             $r->post('vorschauen/anlegen', 'Editor\Vorschauen::anlegen');
             $r->post('vorschauen/widerrufen', 'Editor\Vorschauen::widerrufen');
+            $r->post('vorschauen/aktion', 'Editor\Vorschauen::aktion'); // deaktivieren, erneut aktivieren, Gültigkeit, Bezeichnung, Widerruf (UI-Auftrag Phase 5, §42)
+            $r->get('vorschauen/qr/(:num)', 'Editor\Vorschauen::qr/$1'); // QR-Code als PNG, lokal erzeugt (§41)
             $r->get('zugaenge', 'Editor\Zugaenge::index');
             $r->post('zugaenge/anlegen', 'Editor\Zugaenge::anlegen');
             $r->post('zugaenge/aktivieren', 'Editor\Zugaenge::aktivieren');

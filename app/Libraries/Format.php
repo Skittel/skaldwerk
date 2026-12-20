@@ -88,6 +88,32 @@ final class Format
         return self::TAGE[(int) $t->format('w')] . ', ' . (int) $t->format('j') . '. ' . self::MONATE[(int) $t->format('n') - 1] . ' ' . $t->format('Y');
     }
 
+    /** Restdauer bis zu einem Zeitpunkt in Alltagssprache (UI-Auftrag Phase 5, §42): „noch 6 Tage“, „noch 5 Stunden“, „noch 20 Minuten“, „abgelaufen“ */
+    public static function restdauer(mixed $bis, string $sprache = 'de'): string
+    {
+        $t = self::zeit($bis);
+        if ($t === null) {
+            return '–';
+        }
+        $s = $t->getTimestamp() - Time::now()->getTimestamp();
+        if ($s <= 0) {
+            return $sprache === 'de' ? 'abgelaufen' : 'expired';
+        }
+        if ($s < 3600) {
+            $n = max(1, intdiv($s, 60));
+
+            return $sprache === 'de' ? 'noch ' . self::anzahl($n, 'Minute', 'Minuten') : $n . ' min left';
+        }
+        if ($s < 86400) {
+            $n = intdiv($s, 3600);
+
+            return $sprache === 'de' ? 'noch ' . self::anzahl($n, 'Stunde', 'Stunden') : $n . ' h left';
+        }
+        $n = intdiv($s + 43200, 86400);
+
+        return $sprache === 'de' ? 'noch ' . self::anzahl($n, 'Tag', 'Tage') : $n . ' days left';
+    }
+
     /** „Dezember 2026“ */
     public static function monat(mixed $z, string $sprache = 'de'): string
     {

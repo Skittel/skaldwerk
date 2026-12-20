@@ -18,9 +18,8 @@ class Zugaenge extends Editor
     /** Die Zugänge stehen seit 20.12.2026 ausklappbar unter der Kundenvorschau (Stefan); alte Links landen dort. */
     public function index(): string
     {
-        $this->response->redirect(Hostweiche::url('/vorschauen') . '#zugaenge');
-
-        return '';
+        // eigene Seite (UI-Auftrag Phase 5, §44); Neugestaltung in Phase 6
+        return view('editor/zugaenge', $this->ansicht() + ['zugaenge' => self::datenFuer($this->webseite, $this->sitzung, $this->darf('api_zugang'))]);
     }
 
     /** Daten für das Partial editor/_zugaenge – auch von Vorschauen::index genutzt */
@@ -71,7 +70,7 @@ class Zugaenge extends Editor
         $id = (int) $db->insertID();
         Protokoll::schreiben((int) $this->webseite['id'], 'api_zugang_angelegt', ['id' => $this->sitzung['benutzer_id'], 'name' => $this->sitzung['benutzer_name'], 'zugang_id' => $id, 'zugang_bemerkung' => $bemerkung], ['rechte' => $rechte, 'ip_liste' => $ips]);
 
-        return redirect()->to(Hostweiche::url('/vorschauen') . '#zugaenge')->with('neues_token', ['token' => $token, 'bemerkung' => $bemerkung, 'id' => $id]);
+        return redirect()->to(Hostweiche::url('/zugaenge'))->with('neues_token', ['token' => $token, 'bemerkung' => $bemerkung, 'id' => $id]);
     }
 
     public function aktivieren(): ResponseInterface
@@ -128,6 +127,6 @@ class Zugaenge extends Editor
 
     private function zu(string $meldung, string $art): ResponseInterface
     {
-        return redirect()->to(Hostweiche::url('/vorschauen') . '#zugaenge')->with('meldung', $meldung)->with('meldung_art', $art);
+        return redirect()->to(Hostweiche::url('/zugaenge'))->with('meldung', $meldung)->with('meldung_art', $art);
     }
 }

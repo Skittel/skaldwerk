@@ -1500,3 +1500,48 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .vl-dialog-dateien{margin:0 0 10px;font-size:13px}.vl-dialog-dateien ul{margin:6px 0 0;padding-left:18px;max-height:180px;overflow:auto}
 .vl-dialog-knoepfe{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
 @media (max-width:900px){.vl-seite{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.vl-griff{display:none}.vl-links{max-height:45vh}}
+
+/* ---- Kundenvorschau (UI-Auftrag Phase 5, 20.12.2026, §38–§44) ---- */
+.kv-seite{background:var(--sw-bg)}
+body:has(.kv-seite){background:var(--sw-bg)}
+.kv-seite .sw-intro p{max-width:72ch}
+.kv-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.kv-kopf h3{display:flex;align-items:center;gap:8px}
+.kv-name{margin:0;font-size:16px;color:var(--sw-kopf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.kv-adresse{display:flex;align-items:center;gap:6px;min-width:0}
+.kv-adresse code{font-size:13px;color:var(--sw-text);background:var(--sw-bg);border:1px solid var(--sw-linie);border-radius:6px;padding:4px 8px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:0 1 auto}
+.kv-adresse.gross code{font-size:15px;padding:8px 12px}
+.kv-adresse .ikon{flex:none}
+.kv-form{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto;gap:14px;align-items:end}
+.kv-form .sw-feld{display:flex;flex-direction:column;gap:5px;font-size:13.5px;color:var(--sw-sek)}
+.kv-form input,.kv-form select{font:inherit;padding:8px 10px;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);background:#fff;color:var(--sw-text);min-width:0}
+.kv-form input:focus,.kv-form select:focus{outline:2px solid var(--sw-primaer);outline-offset:1px}
+.kv-gruppe{display:flex;flex-direction:column;gap:12px}
+.kv-karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+.kv-karte{gap:10px}
+.kv-karte.status-abgelaufen,.kv-karte.status-deaktiviert{background:#FAFBFC}
+.kv-karte.status-widerrufen{background:#FAFBFC;opacity:.85}
+.kv-daten{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
+.kv-daten div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.kv-daten dt{color:var(--sw-sek);font-size:12px}
+.kv-daten dd{margin:0;color:var(--sw-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kv-aktionen{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px solid var(--sw-linie)}
+.kv-aktionen .gefahr.still{margin-left:auto;color:var(--sw-fehler);background:transparent;border-color:transparent}
+.kv-aktionen .gefahr.still:hover{background:#FBE9E7;border-color:#F5C6C0}
+.kv-klapp>summary{list-style:none;cursor:pointer;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.kv-klapp>summary::-webkit-details-marker{display:none}
+.kv-klapp>summary h3::before{content:"▸";display:inline-block;width:1em;color:var(--sw-sek);transition:transform .15s}
+.kv-klapp[open]>summary h3::before{transform:rotate(90deg)}
+.kv-klapp>.kv-karten{margin-top:12px}
+.kv-api{flex-direction:row;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.kv-dialog{max-width:440px;width:min(92vw,440px)}
+.kv-dialog h3{margin:0 0 .6rem}
+.kv-dialog label{display:block;margin:.8rem 0 0;font-size:.9rem;color:var(--sw-sek)}
+.kv-dialog select,.kv-dialog input{display:block;width:100%;margin-top:.3rem;padding:.5rem .6rem;border:1px solid var(--sw-linie);border-radius:.4rem;font:inherit}
+.kv-dialog [hidden]{display:none}
+.kv-qr-bild{display:flex;justify-content:center;padding:8px;background:#fff}
+.kv-qr-bild img{width:330px;height:330px;image-rendering:pixelated}
+.kv-qr-adresse{display:block;text-align:center;font-size:12.5px;color:var(--sw-sek);word-break:break-all;margin-top:6px}
+.kv-dialog menu{display:flex;justify-content:flex-end;gap:.5rem;padding:0;margin:1rem 0 0}
+.kv-dialog .knopf.gefahr{background:var(--sw-fehler);border-color:var(--sw-fehler);color:#fff}
+@media (max-width:760px){.kv-form{grid-template-columns:1fr}.kv-daten{grid-template-columns:1fr}}
