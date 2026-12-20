@@ -143,6 +143,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
   </form>
 </dialog>
 <?php endif; ?>
-<script src="/assets/editor.js?v=<?= esc(SKALDWERK_VERSION) ?>"></script>
+<script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 </body>
 </html>

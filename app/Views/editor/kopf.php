@@ -7,7 +7,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="robots" content="noindex">
 <title><?= esc($webseite['name']) ?> · Skaldwerk</title>
-<link rel="stylesheet" href="/assets/editor.css?v=<?= esc(SKALDWERK_VERSION) ?>">
+<link rel="stylesheet" href="/assets/editor.css?v=<?= filemtime(FCPATH . 'assets/editor.css') ?>">
 </head>
 <body>
 <header class="kopf">
