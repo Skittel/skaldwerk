@@ -1362,3 +1362,53 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .sw-toast.da{opacity:1;transform:none}
 .sw-toast.ok{background:var(--sw-ok)}
 .sw-toast.fehler{background:var(--sw-fehler)}
+
+/* ---- KI-Inspektor (UI-Auftrag Phase 3, 20.12.2026): Dialog in der Vorschauseite ---- */
+.vs{position:relative}
+.vs .ikon.vs-ki[aria-pressed="true"]{background:var(--sw-primaer);color:#061c46}
+.vs-ki-dialog{position:absolute;z-index:40;left:12px;top:60px;width:380px;max-width:calc(100% - 24px);max-height:calc(100% - 72px);display:flex;flex-direction:column;background:var(--sw-flaeche);color:var(--sw-text);border:1px solid var(--sw-linie);border-radius:var(--sw-radius);box-shadow:var(--sw-schatten-stark);font-size:13.5px;overflow:hidden}
+.vs-ki-dialog.zieht{user-select:none;opacity:.96}
+.vs-ki-kopf{display:flex;align-items:center;gap:8px;padding:8px 8px 8px 12px;border-bottom:1px solid var(--sw-linie);cursor:move;background:var(--sw-bg)}
+.vs-ki-kopf h2{flex:1;margin:0;font-size:14px;font-weight:600;color:var(--sw-kopf);display:flex;align-items:center;gap:6px}
+.vs-ki-kopf h2 svg{color:var(--sw-primaer-dunkel)}
+.vs-ki-griff{color:var(--sw-sek);display:inline-flex;transform:rotate(90deg)}
+.vs-ki-zu{flex:none}
+.vs-ki-inhalt{padding:10px 12px;overflow:auto;display:flex;flex-direction:column;gap:10px;min-height:0}
+.vs-ki-pfad{display:flex;flex-wrap:wrap;align-items:center;gap:2px;font-size:12.5px}
+.vs-ki-krume{border:0;background:none;padding:2px 4px;border-radius:6px;color:var(--sw-sek);cursor:pointer;font:inherit;font-size:12.5px}
+.vs-ki-krume:hover{background:var(--sw-hover);color:var(--sw-text)}
+.vs-ki-krume.aktiv{color:var(--sw-aktiv-ink);background:var(--sw-aktiv-bg);font-weight:600}
+.vs-ki-trenn{color:var(--sw-sek)}
+.vs-ki-element{border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:8px 10px;cursor:pointer;background:#fff}
+.vs-ki-element:hover{border-color:var(--sw-primaer)}
+.vs-ki-typ{font-weight:600;color:var(--sw-kopf);display:flex;gap:8px;align-items:baseline;flex-wrap:wrap}
+.vs-ki-typ .mut{font-weight:400;font-size:12px}
+.vs-ki-auszug{margin-top:4px;color:var(--sw-text);line-height:1.4;overflow-wrap:anywhere}
+.vs-ki-frage{display:flex;flex-direction:column;gap:4px;font-weight:600;color:var(--sw-kopf)}
+.vs-ki-frage textarea{font:inherit;font-weight:400;color:var(--sw-text);border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:8px 10px;resize:vertical;min-height:64px;background:#fff}
+.vs-ki-frage textarea:focus{outline:2px solid var(--sw-primaer);outline-offset:0;border-color:transparent}
+.vs-ki-chips{display:flex;flex-wrap:wrap;gap:6px}
+.vs-ki-chip{border:1px solid var(--sw-linie);background:#fff;border-radius:999px;padding:4px 10px;font:inherit;font-size:12.5px;color:var(--sw-text);cursor:pointer;text-decoration:none;display:inline-flex;align-items:center}
+.vs-ki-chip:hover{border-color:var(--sw-primaer);background:var(--sw-hover)}
+.vs-ki-chip:disabled{opacity:.5;cursor:default}
+.vs-ki-felder{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vs-ki-felder label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sw-sek)}
+.vs-ki-felder select{font:inherit;font-size:13px;color:var(--sw-text);border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:5px 8px;background:#fff;max-width:100%}
+.vs-ki-auswirkung{margin:0;padding:8px 10px;border-radius:var(--sw-radius-klein);background:#FFF7E6;color:var(--sw-warn);font-size:12.5px;line-height:1.4;display:flex;gap:6px;align-items:flex-start}
+.vs-ki-auswirkung svg{flex:none;margin-top:1px}
+.vs-ki-links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12.5px}
+.vs-ki-links a{display:inline-flex;align-items:center;gap:4px;color:var(--sw-primaer-dunkel);text-decoration:none}
+.vs-ki-links a:hover{text-decoration:underline}
+.vs-ki-lauf{display:flex;flex-direction:column;gap:8px}
+.vs-ki-status{display:flex;align-items:center;gap:8px;color:var(--sw-sek)}
+.vs-ki-puls{width:10px;height:10px;border-radius:50%;background:var(--sw-primaer);animation:vs-ki-puls 1.2s ease-in-out infinite;flex:none}
+.vs-ki-puls.aus{animation:none;background:var(--sw-ok)}
+@keyframes vs-ki-puls{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.4;transform:scale(.7)}}
+.vs-ki-ergebnis{white-space:pre-wrap;line-height:1.45;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:8px 10px;background:#fff;max-height:240px;overflow:auto}
+.vs-ki-ergebnis.fehler{border-color:#F3C6C2;background:#FFF5F4;color:var(--sw-fehler)}
+.vs-ki-fuss{border-top:1px solid var(--sw-linie);padding:8px 12px;display:flex;flex-direction:column;gap:6px;background:var(--sw-bg)}
+.vs-ki-verbrauch{font-size:12px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.vs-ki-verbrauch .sw-balken.klein{width:60px;height:5px;display:inline-block;vertical-align:middle}
+.vs-ki-knoepfe{display:flex;justify-content:flex-end;gap:8px}
+.vs-ki-grund{margin:0;font-size:12px}
+@media (prefers-reduced-motion: reduce){.vs-ki-puls{animation:none}}

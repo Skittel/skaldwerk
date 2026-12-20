@@ -290,6 +290,8 @@ final class TextLauf
         return match ($this->kontext['art'] ?? 'projekt') {
             'datei', 'offene', 'dateien' => array_values(array_map('strval', (array) ($this->kontext['dateien'] ?? []))),
             'auswahl' => [(string) ($this->kontext['datei'] ?? '')],
+            // KI-Inspektor (UI-Auftrag Phase 3): Seite, Include und Stylesheets; „gleichartige der Website“ darf alle Seiten ändern
+            'inspektor' => ($this->kontext['umfang'] ?? 'element') === 'website' ? null : array_values(array_map('strval', (array) ($this->kontext['dateien'] ?? []))),
             default   => null,
         };
     }
@@ -310,6 +312,8 @@ final class TextLauf
         if ($art === 'datei' || $art === 'offene' || $art === 'dateien') {
             $bloecke[] = ($this->modus === 'fragen' ? 'Die Frage bezieht sich auf: ' : 'Kontext des Auftrags: ') . implode(', ', $pfade) . '.'
                 . ($this->modus === 'fragen' ? ' Andere Dateien darfst du zum Verständnis lesen.' : ' Nur diese Dateien darfst du ändern; andere Dateien darfst du lesen. Verlangt die Aufgabe Änderungen an weiteren Dateien, führe sie nicht aus, sondern nenne sie am Ende und schlage vor, den Kontext zu erweitern.');
+        } elseif ($art === 'inspektor') {
+            $bloecke[] = $this->inspektorBlock();
         } elseif ($art === 'auswahl') {
             $datei = (string) ($this->kontext['datei'] ?? '');
             $von   = (int) ($this->kontext['von'] ?? 1);
@@ -320,6 +324,61 @@ final class TextLauf
         }
 
         return $bloecke;
+    }
+
+    /**
+     * Kontextblock des KI-Inspektors (UI-Auftrag Phase 3, §21–§22): Die Person hat in der Vorschau ein Element gewählt
+     * und kennt keinen Quellcode. Übergeben werden Seite, Element, Hierarchie, eindeutige Fundstellen, CSS-Regeln,
+     * berechnete Werte, Umfang und Geräteeinschränkung. Nichts davon wird ungeprüft ausgeführt – es ist Beschreibung.
+     */
+    private function inspektorBlock(): string
+    {
+        $k  = $this->kontext;
+        $e  = (array) ($k['element'] ?? []);
+        $a  = (array) ($k['analyse'] ?? []);
+        $z  = [];
+        $z[] = 'Auswahl im KI-Inspektor der Vorschau: Die Person hat auf der Seite /' . ($k['seite'] ?? 'index.html') . ($k['titel'] ? ' („' . $k['titel'] . '“)' : '') . ' ein Element ausgewählt und beschreibt im Auftrag, was sich daran ändern soll. Sie sieht nur die Website, keinen Quellcode – setze den Wunsch an genau diesem Element um und erkläre das Ergebnis in einfachen Worten.';
+        $z[] = 'Element: <' . $e['tag'] . '>' . ($e['label'] ? ' (' . $e['label'] . ')' : '') . ($e['id'] ? ', id="' . $e['id'] . '"' : '') . ($e['classes'] ? ', class="' . implode(' ', $e['classes']) . '"' : '') . ($e['text'] ? ', sichtbarer Text: „' . $e['text'] . '“' : '') . ($e['href'] ? ', href="' . $e['href'] . '"' : '') . ($e['src'] ? ', src="' . $e['src'] . '"' : '') . ($e['selector'] ? '; CSS-Selektor im Dokument: ' . $e['selector'] : '') . '.';
+        if (! empty($k['kette'])) {
+            $z[] = 'Hierarchie (außen nach innen): ' . implode(' › ', $k['kette']) . '.';
+        }
+        if (! empty($a['quelle'])) {
+            $z[] = 'Eindeutige Fundstelle im Quellcode: /' . $a['quelle']['datei'] . ', Zeile ' . $a['quelle']['zeile'] . ($a['quelle']['include'] ? ' (eingebundene Datei, erscheint auf jeder Seite, die sie per SSI einbindet)' : '') . '.';
+        } else {
+            $z[] = 'Im Quellcode wurde keine eindeutige Fundstelle gefunden – lies die Seite und finde das Element anhand von Tag, Klassen und Text selbst; ändere nichts, was nicht sicher dieses Element ist.';
+        }
+        if (! empty($a['css'])) {
+            $z[] = 'Passende CSS-Regeln: ' . implode('; ', array_map(static fn ($c) => '/' . $c['datei'] . ':' . $c['zeile'] . ' ' . $c['selektor'], array_slice($a['css'], 0, 12))) . '.';
+        }
+        if (! empty($k['css'])) {
+            $z[] = 'Berechnete Darstellung im Browser: ' . implode(', ', array_map(static fn ($n, $v) => $n . ': ' . $v, array_keys($k['css']), $k['css'])) . '.';
+        }
+        if (! empty($k['html'])) {
+            $z[] = "HTML-Ausschnitt des Elements aus dem Browser (Formularwerte und Skripte entfernt, kann vom Quellcode abweichen):\n" . $k['html'];
+        }
+        $vp = (array) ($k['viewport'] ?? []);
+        $z[] = 'Ansicht bei der Auswahl: ' . ($k['device'] ?? 'flexibel') . ', Viewport ' . ($vp['width'] ?? 0) . ' × ' . ($vp['height'] ?? 0) . ' px.';
+        $umfang = $k['umfang'] ?? 'element';
+        $verbreitung = array_filter((array) ($a['klassen'] ?? []), static fn ($n) => $n > 1);
+        if ($umfang === 'element') {
+            $z[] = 'Umfang: Nur dieses eine Element. Wenn seine Klassen auch anderswo verwendet werden' . ($verbreitung ? ' (' . implode(', ', array_map(static fn ($kl, $n) => $kl . ' auf ' . $n . ' Seiten', array_keys($verbreitung), $verbreitung)) . ')' : '') . ', ändere die gemeinsame Regel nicht, sondern begrenze die Änderung auf dieses Element (eigene Klasse oder spezifischer Selektor).';
+        } elseif ($umfang === 'seite') {
+            $z[] = 'Umfang: Alle gleichartigen Elemente dieser Seite (gleicher Tag und gleiche Klassen; der Browser zählt ' . (int) ($k['gleichartige'] ?? 1) . '). Andere Seiten bleiben unverändert – gemeinsame Regeln in Stylesheets nur ändern, wenn sie ausschließlich diese Seite betreffen.';
+        } else {
+            $z[] = 'Umfang: Alle gleichartigen Elemente der gesamten Website' . ($verbreitung ? ' (' . implode(', ', array_map(static fn ($kl, $n) => 'Klasse ' . $kl . ' auf ' . $n . ' Seiten', array_keys($verbreitung), $verbreitung)) . ')' : '') . '. Ändere bevorzugt die gemeinsame Regel oder die eingebundene Datei, damit alle Seiten konsistent bleiben.';
+        }
+        $geraet = $k['geraet'] ?? 'alle';
+        if ($geraet !== 'alle') {
+            $bereich = ['mobil' => 'nur für kleine Bildschirme (Breite bis 767 px)', 'tablet' => 'nur für Tablets (Breite 768 bis 1023 px)', 'desktop' => 'nur für Desktop-Bildschirme (Breite ab 1024 px)'][$geraet];
+            $z[] = 'Darstellung anpassen ' . $bereich . ': Setze die Änderung über Media Queries um und übernimm vorhandene Breakpoints der Website, wenn es welche gibt; andere Geräteklassen bleiben unverändert. Keine unnötigen Regeln.';
+        } else {
+            $z[] = 'Darstellung anpassen für alle Geräte.';
+        }
+        if ($umfang !== 'website') {
+            $z[] = 'Änderbare Dateien in diesem Auftrag: ' . implode(', ', array_map(static fn ($p) => '/' . $p, (array) ($k['dateien'] ?? []))) . '. Braucht die Aufgabe Änderungen an weiteren Dateien, nenne sie im Ergebnis statt sie auszuführen.';
+        }
+
+        return implode("\n", $z);
     }
 
     /**

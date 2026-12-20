@@ -31,6 +31,7 @@ switch ($weiche->art) {
             $r->get('ki/lauf/(:segment)', 'Editor\Ki::lauf/$1'); // ein Eintrag als HTML-Stück
             $r->get('ki/stand', 'Editor\Ki::stand'); // Verbrauch für die Kopfzeile des Assistenten
             $r->post('ki/starten', 'Editor\Ki::starten');
+            $r->post('ki/inspektor/analyse', 'Editor\Ki::inspektorAnalyse'); // KI-Inspektor: Fundstellen zum gewählten Element (UI-Auftrag Phase 3)
             $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
             $r->post('suche/text', 'Editor\Projektsuche::text'); // Projektsuche (Editor-Modernisierung, 20.12.2026) – POST, damit Begriffe nicht im Zugriffsprotokoll stehen
             $r->post('suche/farben', 'Editor\Projektsuche::farben');
@@ -103,6 +104,7 @@ switch ($weiche->art) {
 
     case 'vorschau':
         $routes->get('__skaldwerk/stand', 'Vorschau::stand'); // Poller für das automatische Neuladen
+        $routes->get('__skaldwerk/inspektor.js', 'Vorschau::inspektorSkript'); // KI-Inspektor, nur in der Arbeitsvorschau eingebunden (UI-Auftrag Phase 3)
         $routes->get('(:any)', 'Vorschau::ausliefern/$1');
         $routes->get('/', 'Vorschau::ausliefern');
         $routes->set404Override('App\Controllers\Vorschau::unbekannt');

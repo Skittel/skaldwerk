@@ -40,6 +40,7 @@ class Vorschauseite extends Editor
             'ansichten' => self::ANSICHTEN,
             'geraete'   => self::GERAETE,
             'standard'  => self::STANDARD,
+            'stufen'    => $this->stufen(), // Modellwahl im KI-Inspektor (UI-Auftrag Phase 3)
         ]);
     }
 

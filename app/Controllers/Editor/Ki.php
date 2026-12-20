@@ -102,7 +102,7 @@ class Ki extends Editor
             return $this->weiter('Monatslimit erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ' verbraucht. Es wird am Monatsersten zurückgesetzt.', 'fehler');
         }
         // Herkunft nur zur Anzeige im Auftragsverlauf (Editor-Seitenspalte oder Assistent)
-        $quelle = (string) $this->request->getPost('quelle') === 'editor' ? 'editor' : 'assistent';
+        $quelle = in_array((string) $this->request->getPost('quelle'), ['editor', 'inspektor'], true) ? (string) $this->request->getPost('quelle') : 'assistent';
         // Bildreferenzen getrennt vom Text: geprüfte Pfade der Webseite, nummeriert in Auswahlreihenfolge
         $roh = (array) ($this->request->getPost('bilder') ?? []);
         if (count($roh) > self::MAX_BILDER) {
@@ -155,6 +155,27 @@ class Ki extends Editor
             'gestartet' => $start !== null,
             'ergebnis' => in_array($z['status'], ['fertig', 'fehler', 'abgebrochen'], true) ? $z['ergebnis'] : null,
         ]);
+    }
+
+    /**
+     * KI-Inspektor (UI-Auftrag Phase 3, §21–§22): Fundstellen zum gewählten Element – Quelldatei und Zeile (nur eindeutig),
+     * CSS-Regeln, Verbreitung der Klassen, Durchschnittskosten der letzten Aufträge. Liest nur; keine KI-Aufrufe.
+     */
+    public function inspektorAnalyse(): ResponseInterface
+    {
+        $csrf = ['csrf' => [csrf_token() => csrf_hash()]];
+        if (! $this->darf('ki')) {
+            return $this->response->setStatusCode(403)->setJSON(['fehler' => 'Dafür fehlt das Recht „ki“.'] + $csrf);
+        }
+        [$kontext, $fehler] = $this->kontextPruefen((string) $this->request->getPost('kontext'));
+        if ($fehler !== null || ($kontext['art'] ?? '') !== 'inspektor') {
+            return $this->response->setStatusCode(422)->setJSON(['fehler' => $fehler ?? 'Kein Inspektor-Kontext.'] + $csrf);
+        }
+        $analyse = $kontext['analyse'];
+        $zeilen  = db_connect()->table('ki_laeufe')->select('kosten_vk_cent')->where('webseite_id', $this->webseite['id'])->where('art', 'text')->where('status', 'fertig')->orderBy('created_at', 'DESC')->limit(10)->get()->getResultArray();
+        $analyse['kosten_schnitt'] = $zeilen === [] ? null : Kosten::euro(array_sum(array_map(static fn ($z) => (float) $z['kosten_vk_cent'], $zeilen)) / count($zeilen));
+
+        return $this->response->setHeader('Cache-Control', 'no-store')->setJSON(['analyse' => $analyse] + $csrf);
     }
 
     public function abbrechen(): ResponseInterface
@@ -240,7 +261,97 @@ class Ki extends Editor
             return [['art' => 'auswahl', 'datei' => $p, 'von' => $von, 'bis' => $bis, 'sha256' => $this->dateien->sha256($p), 'dateien' => [$p], 'text' => $text], null];
         }
 
+        if ($art === 'inspektor') {
+            return $this->inspektorKontext($k);
+        }
+
         return [null, 'Unbekannte Kontextart.'];
+    }
+
+    /**
+     * Kontext des KI-Inspektors (UI-Auftrag Phase 3, §21–§23) prüfen: alle Angaben aus der Vorschau sind ungeprüfte
+     * Eingaben – Tag, Klassen, id, Selektor, Text, HTML-Ausschnitt und CSS-Werte werden begrenzt und auf harmlose
+     * Zeichen geprüft; Dateipfade kommen nie vom Client, sondern aus der serverseitigen Analyse (Libraries/Inspektor).
+     */
+    private function inspektorKontext(array $k): array
+    {
+        $seite = \App\Libraries\Dateien::normalisieren((string) ($k['seite'] ?? ''));
+        if ($seite === null) {
+            return [null, 'Ungültiger Seitenpfad.'];
+        }
+        $seite = ltrim($seite, '/');
+        if ($seite === '' || str_ends_with($seite, '/')) {
+            $seite .= 'index.html';
+        }
+        if (! \App\Libraries\Einbinden::istHtml($seite) || ! is_file($this->dateien->voll($seite))) {
+            return [null, 'Die Seite /' . $seite . ' gibt es im Arbeitsstand nicht (mehr).'];
+        }
+        $e   = (array) ($k['element'] ?? []);
+        $tag = strtolower((string) ($e['tag'] ?? ''));
+        if (! preg_match('/^[a-z][a-z0-9-]{0,30}$/', $tag)) {
+            return [null, 'Ungültiges Element.'];
+        }
+        $sauber = static fn ($s, int $max): string => mb_substr(trim((string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F]/u', '', (string) $s)), 0, $max);
+        $klassen = array_values(array_filter(array_map('strval', array_slice((array) ($e['classes'] ?? []), 0, 20)), static fn ($c) => preg_match('/^[\w-]{1,80}$/u', $c) === 1));
+        $id      = (string) ($e['id'] ?? '');
+        $element = [
+            'tag'      => $tag,
+            'label'    => $sauber($e['label'] ?? '', 40),
+            'id'       => preg_match('/^[\w-]{1,80}$/u', $id) ? $id : '',
+            'classes'  => $klassen,
+            'text'     => $sauber($e['text'] ?? '', 300),
+            'selector' => $sauber($e['selector'] ?? '', 300),
+            'href'     => $sauber($e['href'] ?? '', 500),
+            'src'      => $sauber($e['src'] ?? '', 500),
+        ];
+        $vp     = (array) ($k['viewport'] ?? []);
+        $css    = [];
+        foreach (array_slice((array) ($k['css'] ?? []), 0, 20, true) as $name => $wert) {
+            if (preg_match('/^[a-z-]{1,40}$/', (string) $name)) {
+                $css[(string) $name] = $sauber($wert, 120);
+            }
+        }
+        $kette = array_values(array_filter(array_map(static fn ($t) => strtolower((string) $t), array_slice((array) ($k['kette'] ?? []), 0, 12)), static fn ($t) => preg_match('/^[a-z][a-z0-9-]{0,30}$/', $t) === 1));
+        $analyse = (new \App\Libraries\Inspektor($this->dateien, $this->dateien->voll('')))->analyse($seite, $element);
+        $kontext = [
+            'art'         => 'inspektor',
+            'seite'       => $seite,
+            'element'     => $element,
+            'kette'       => $kette,
+            'viewport'    => ['width' => max(0, min(8000, (int) ($vp['width'] ?? 0))), 'height' => max(0, min(8000, (int) ($vp['height'] ?? 0)))],
+            'device'      => in_array($k['device'] ?? '', ['flexibel', 'desktop', 'tablet', 'mobil', 'vergleich'], true) ? $k['device'] : 'flexibel',
+            'umfang'      => in_array($k['umfang'] ?? '', ['element', 'seite', 'website'], true) ? $k['umfang'] : 'element',
+            'geraet'      => in_array($k['geraet'] ?? '', ['alle', 'desktop', 'tablet', 'mobil'], true) ? $k['geraet'] : 'alle',
+            'gleichartige' => max(1, min(10000, (int) ($k['gleichartige'] ?? 1))),
+            'titel'       => $sauber($k['titel'] ?? '', 200),
+            'html'        => $sauber($k['html'] ?? '', 4000),
+            'css'         => $css,
+            'analyse'     => $analyse,
+            // Dateien, die der Auftrag ändern darf (TextLauf::umfang): Seite, eingebundene Datei, alle Stylesheets
+            'dateien'     => array_values(array_unique(array_filter(array_merge([$seite], $analyse['quelle'] ? [$analyse['quelle']['datei']] : [], array_map(static fn ($c) => $c['datei'], $analyse['css']), $this->stylesheets())))),
+        ];
+
+        return [$kontext, null];
+    }
+
+    /** Alle .css-Dateien des Arbeitsstands (für den Schreibumfang des Inspektors) */
+    private function stylesheets(): array
+    {
+        $erg = [];
+        $wurzel = rtrim($this->dateien->voll(''), '/');
+        if (! is_dir($wurzel)) {
+            return $erg;
+        }
+        foreach (new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator($wurzel, \FilesystemIterator::SKIP_DOTS)) as $f) {
+            if ($f->isFile() && strtolower($f->getExtension()) === 'css') {
+                $erg[] = ltrim(substr($f->getPathname(), strlen($wurzel)), '/');
+            }
+            if (count($erg) >= 50) {
+                break;
+            }
+        }
+
+        return $erg;
     }
 
     private function weiter(?string $meldung, string $art, ?string $lauf = null): ResponseInterface

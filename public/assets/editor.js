@@ -1566,7 +1566,8 @@
     const offen = (gemerkt.offen || []).filter(p => Baum.existiert(p));
     for (const p of offen) { if (p !== startDatei) await Tabs.oeffnen(p, {hintergrund: true}); }
     const erste = startDatei && Baum.existiert(startDatei) ? startDatei : (gemerkt.aktiv && Baum.existiert(gemerkt.aktiv) ? gemerkt.aktiv : offen[0] || '');
-    if (erste) await Tabs.oeffnen(erste); else { Code.leer(); Status.aktualisieren(); }
+    const zeileParam = parseInt(new URLSearchParams(location.search).get('zeile') || '', 10); // Sprung aus dem KI-Inspektor (UI-Auftrag Phase 3)
+    if (erste) await Tabs.oeffnen(erste, zeileParam > 0 && erste === startDatei ? {zeile: zeileParam} : undefined); else { Code.leer(); Status.aktualisieren(); }
     Tabs.startFertig();
   })();
 })();

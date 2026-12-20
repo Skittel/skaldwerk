@@ -30,6 +30,7 @@ $herkunft = match (true) {
     ($l['akteur_typ'] ?? '') === 'zugang'                            => ['api', 'API-Zugang'],
     ($p['modus'] ?? '') === 'fragen'                                 => ['frage', 'Frage'], // Fragenmodus (Auftrag 20.12.2026, §19): nichts geändert
     ($p['quelle'] ?? '') === 'editor'                                => ['editor', 'Editor'],
+    ($p['quelle'] ?? '') === 'inspektor'                             => ['inspektor', 'KI-Inspektor'], // Auswahl in der Vorschau (UI-Auftrag Phase 3)
     default                                                          => ['assistent', 'KI-Assistent'],
 };
 $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" width="' . $g . '" height="' . $g . '" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
@@ -47,6 +48,7 @@ $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" 
     'verlauf'        => '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',
     'frage'          => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/>',
     'kontext'        => '<path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h7"/>',
+    'inspektor'      => '<path d="m4 4 7 17 2.5-7.5L21 11Z"/><path d="M19 3v3M17.5 4.5h3"/>',
 ][$n] . '</svg>';
 [$status, $statusText] = match ($l['status']) {
     'fertig'      => ['fertig', 'Abgeschlossen'],
@@ -75,9 +77,10 @@ $kxArt  = (string) ($kx['art'] ?? 'projekt');
 $kxText = match ($kxArt) {
     'auswahl' => '/' . (string) ($kx['datei'] ?? '') . ' · Zeile ' . (int) ($kx['von'] ?? 0) . '–' . (int) ($kx['bis'] ?? 0),
     'datei', 'offene', 'dateien' => implode(', ', array_map(static fn ($d) => '/' . $d, (array) ($kx['dateien'] ?? []))),
+    'inspektor' => (($kx['element']['label'] ?? '') !== '' ? $kx['element']['label'] : '<' . ($kx['element']['tag'] ?? '?') . '>') . (($kx['element']['text'] ?? '') !== '' ? ' „' . mb_substr((string) $kx['element']['text'], 0, 60) . (mb_strlen((string) $kx['element']['text']) > 60 ? '…' : '') . '“' : '') . ' auf /' . ($kx['seite'] ?? '') . (($kx['umfang'] ?? 'element') === 'seite' ? ' · gleichartige dieser Seite' : ((($kx['umfang'] ?? '') === 'website') ? ' · gleichartige der Website' : '')) . (($kx['geraet'] ?? 'alle') !== 'alle' ? ' · nur ' . ucfirst((string) $kx['geraet']) : ''),
     default => '',
 };
-$kxJson = $kxArt === 'projekt' || $kxText === '' ? '' : json_encode(['art' => $kxArt === 'auswahl' ? 'dateien' : $kxArt, 'dateien' => array_values((array) ($kx['dateien'] ?? []))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$kxJson = $kxArt === 'projekt' || $kxArt === 'inspektor' || $kxText === '' ? '' : json_encode(['art' => $kxArt === 'auswahl' ? 'dateien' : $kxArt, 'dateien' => array_values((array) ($kx['dateien'] ?? []))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 $istFrage = ($p['modus'] ?? '') === 'fragen';
 $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) => ['pfad' => (string) ($r['pfad'] ?? ''), 'name' => (string) ($r['name'] ?? basename((string) ($r['pfad'] ?? ''))), 'breite' => $r['breite'] ?? null, 'hoehe' => $r['hoehe'] ?? null], $referenzen), static fn ($r) => $r['pfad'] !== '' && $vorhanden($r['pfad']))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>

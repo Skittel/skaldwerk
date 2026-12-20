@@ -75,9 +75,23 @@ class Vorschau extends Controller
         $stand   = json_encode(self::standKennzeichen($wurzel));
         $ziel    = json_encode(self::editorHerkunft($w));
 
-        return '<script data-skaldwerk-vorschau>(function(){var s=' . $stand . ',z=' . $ziel . ';'
+        // KI-Inspektor (UI-Auftrag Phase 3): eigenes Skript, spricht nur mit dem Editor-Host; nie in Kunden-/API-Vorschauen (Aufruf ist auf art=arbeit begrenzt)
+        $inspektor = '<script src="/__skaldwerk/inspektor.js?v=' . @filemtime(FCPATH . 'assets/inspektor-seite.js') . '" data-ziel="' . esc(self::editorHerkunft($w), 'attr') . '" data-skaldwerk-vorschau></script>';
+
+        return $inspektor . '<script data-skaldwerk-vorschau>(function(){var s=' . $stand . ',z=' . $ziel . ';'
             . 'try{if(window.parent&&window.parent!==window){window.parent.postMessage({skaldwerk:"seite",pfad:location.pathname+location.search,titel:document.title},z)}}catch(e){}'
             . 'function t(){fetch("/__skaldwerk/stand",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.stand!==s){location.reload()}else{setTimeout(t,2500)}}).catch(function(){setTimeout(t,5000)})}setTimeout(t,2500)})();</script>';
+    }
+
+    /** Das Inspektor-Skript (public/assets/inspektor-seite.js) unter dem Vorschauhost – damit es nicht mit Dateien der Website kollidiert */
+    public function inspektorSkript(): ResponseInterface
+    {
+        $datei = FCPATH . 'assets/inspektor-seite.js';
+        if (! is_file($datei)) {
+            return $this->response->setStatusCode(404)->setBody('');
+        }
+
+        return $this->response->setHeader('Content-Type', 'text/javascript; charset=utf-8')->setHeader('Cache-Control', 'public, max-age=86400')->setBody((string) file_get_contents($datei));
     }
 
     /** Kennzeichen des Arbeitsstands für den Poller: neueste Änderungszeit, Anzahl und Bytes aller Dateien */
