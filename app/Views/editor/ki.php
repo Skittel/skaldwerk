@@ -1,6 +1,10 @@
 <?= view('editor/kopf', ['seite' => 'ki']) ?>
 <?php // Bildläufe nennen das Bild mit Pfad ab Wurzel vor der Anweisung (Stefan, 20.12.2026)
-$mitPfad = static fn (array $l): string => (($pp = (string) ((array) json_decode((string) ($l['parameter'] ?? '{}'), true))['pfad'] ?? '') !== '' ? '/' . $pp . ': ' : '') . (string) $l['prompt']; ?>
+$mitPfad = static function (array $l): string {
+    $pp = (string) (((array) json_decode((string) ($l['parameter'] ?? '{}'), true))['pfad'] ?? '');
+
+    return ($pp !== '' ? '/' . $pp . ': ' : '') . (string) $l['prompt'];
+}; ?>
 <?php
 $darfKi = $haelt && ! $kiAktiv && in_array('ki', $rechte, true);
 $fmt = static fn (string $z): string => substr($z, 0, 16);
