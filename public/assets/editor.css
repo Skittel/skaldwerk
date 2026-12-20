@@ -258,3 +258,5 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
   .verlauf{overflow-x:auto}
   .vorschau-seite .rahmen{padding:.4rem}
 }
+
+.pfad-marke{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.85rem;color:var(--mut);white-space:nowrap}

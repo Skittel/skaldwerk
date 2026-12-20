@@ -1,4 +1,6 @@
 <?= view('editor/kopf', ['seite' => 'ki']) ?>
+<?php // Bildläufe nennen das Bild mit Pfad ab Wurzel vor der Anweisung (Stefan, 20.12.2026)
+$mitPfad = static fn (array $l): string => (($pp = (string) ((array) json_decode((string) ($l['parameter'] ?? '{}'), true))['pfad'] ?? '') !== '' ? '/' . $pp . ': ' : '') . (string) $l['prompt']; ?>
 <?php
 $darfKi = $haelt && ! $kiAktiv && in_array('ki', $rechte, true);
 $fmt = static fn (string $z): string => substr($z, 0, 16);
@@ -10,7 +12,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
       <div class="lauf laeuft" id="lauf" data-id="<?= esc($aktiv['id'], 'attr') ?>">
         <div class="lauf-kopf"><span class="puls"></span><strong id="l-aktion">Wartet auf den Worker …</strong><span class="mut" id="l-dauer"></span>
           <form class="inline rechts" method="post" action="/ki/abbrechen"><?= csrf_field() ?><input type="hidden" name="lauf" value="<?= esc($aktiv['id'], 'attr') ?>"><button class="knopf klein warnung" type="submit">Abbrechen</button></form></div>
-        <p class="prompt"><?= nl2br(esc($aktiv['prompt'])) ?></p>
+        <p class="prompt"><?= nl2br(esc($mitPfad($aktiv))) ?></p>
         <dl class="zaehler">
           <div><dt>Schritte</dt><dd id="l-schritte">0</dd></div>
           <div><dt>Werkzeuge</dt><dd id="l-werkzeuge">0</dd></div>
@@ -26,7 +28,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
         <div class="lauf <?= esc($zeige['status'], 'attr') ?>">
           <div class="lauf-kopf"><strong><?= ['fertig' => 'Fertig', 'fehler' => 'Fehler', 'abgebrochen' => 'Abgebrochen'][$zeige['status']] ?? esc($zeige['status']) ?></strong><span class="mut"><?= esc($fmt((string) $zeige['created_at'])) ?> · <?= esc($zeige['stufe']) ?> <?= $zeige['art'] === 'text' ? ' · ' . number_format((int) $zeige['token_ein']) . ' / ' . number_format((int) $zeige['token_aus']) . ' Token' : ' · Bild' ?> · <?= esc(\App\Libraries\Ki\Kosten::euro((float) $zeige['kosten_vk_cent'])) ?><?= ! empty($zeige['schnappschuss_kennung']) ? ' · Verlauf <code class="kennung">' . esc($zeige['schnappschuss_kennung']) . '</code>' : '' ?></span>
             <?php if ($vorschauUrl): ?><a class="knopf klein rechts" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?></div>
-          <p class="prompt"><?= nl2br(esc($zeige['prompt'])) ?></p>
+          <p class="prompt"><?= nl2br(esc($mitPfad($zeige))) ?></p>
           <?php $zq = (array) (json_decode((string) ($zeige['zaehler'] ?? '{}'), true)['quellen'] ?? []); if ($zq !== []): ?>
             <?php /* Stefan, 20.12.2026: bei jedem Zugriff auf externe Medien eine rote Warnung – Rechte und Gesetze selbst prüfen */ ?>
             <div class="medien-warnung"><strong>Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</strong>
@@ -65,7 +67,7 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
         <tr>
           <td class="nowrap"><a href="/ki?lauf=<?= esc($l['id'], 'attr') ?>"><?= esc($fmt((string) $l['created_at'])) ?></a></td>
           <td><?= esc($l['akteur_name']) ?></td>
-          <td class="kurz"><?= esc(mb_substr($l['prompt'], 0, 90)) ?><?= mb_strlen($l['prompt']) > 90 ? '…' : '' ?></td>
+          <td class="kurz"><?= esc(mb_substr($mitPfad($l), 0, 90)) ?><?= mb_strlen($mitPfad($l)) > 90 ? '…' : '' ?></td>
           <td><?= esc($l['stufe']) ?></td>
           <td class="zahl"><?= number_format((int) $l['token_ein']) ?> / <?= number_format((int) $l['token_aus']) ?></td>
           <td class="zahl"><?= esc(\App\Libraries\Ki\Kosten::euro((float) $l['kosten_vk_cent'])) ?></td>

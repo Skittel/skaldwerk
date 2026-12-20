@@ -90,6 +90,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
           <?php if ($begleit): ?><p class="mut klein">KI-Bild · <?= esc($begleit['modell'] ?? '') ?><?= isset($begleit['prompt']) ? ' · „' . esc(mb_substr($begleit['prompt'], 0, 160)) . '“' : '' ?><?= isset($begleit['anweisung']) ? ' · Anweisung „' . esc(mb_substr($begleit['anweisung'], 0, 160)) . '“' : '' ?></p><?php endif; ?>
           <?php if ($haelt && ! $kiAktiv && in_array('ki', $rechte, true)): ?>
           <form method="post" action="/bilder/bearbeiten" class="zeile-form"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
+            <span class="pfad-marke" title="Dieses Bild wird bearbeitet">/<?= esc($datei) ?></span>
             <input name="anweisung" placeholder="Mit KI ändern: z. B. „Himmel blauer“, „Person entfernen“" required minlength="3">
             <label class="zeile"><input type="checkbox" name="ersetzen" value="1"> ersetzen</label>
             <button class="knopf klein" type="submit">Bearbeiten</button>
