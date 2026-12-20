@@ -13,7 +13,24 @@
 <header class="kopf">
   <div class="kopf-oben">
     <a class="logo" href="/" title="Skaldwerk – zur Startseite"><img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28"></a>
-    <span class="seitenname"><?= esc($webseite['name']) ?> <span class="mut">(<?= esc($webseite['kennung']) ?>)</span></span>
+    <span class="kopf-strich" aria-hidden="true"></span>
+    <span class="seitenname"><?= esc($webseite['name']) ?></span>
+    <?php // Stefan, 20.12.2026: statt „(kennung)“ ein Info-Icon, das Kennung (mit Kopieren) und technische Angaben aufklappt ?>
+    <details class="menue-info">
+      <summary class="ikon" title="Technische Angaben zur Webseite" aria-label="Technische Angaben"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></summary>
+      <div class="menue info">
+        <dl>
+          <dt>Kennung</dt><dd><code><?= esc($webseite['kennung']) ?></code> <button type="button" class="ikon kopieren" data-kopieren="<?= esc($webseite['kennung'], 'attr') ?>" title="Kennung kopieren" aria-label="Kennung kopieren"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg></button></dd>
+          <dt>Editor</dt><dd><code><?= esc($_SERVER['HTTP_HOST'] ?? '') ?></code></dd>
+          <?php if (! empty($vorschauUrl)): ?><dt>Vorschau</dt><dd><a href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener"><?= esc(preg_replace('#^https?://#', '', (string) $vorschauUrl)) ?></a></dd><?php endif; ?>
+          <?php if (! empty($letzter)): ?><dt>Letzte Änderung</dt><dd><?= esc(substr((string) $letzter['zeit'], 0, 16)) ?> · <?= esc($letzter['akteur_name']) ?></dd><?php endif; ?>
+          <dt>Sprache</dt><dd><?= esc($webseite['sprache'] ?? 'de') ?></dd>
+          <dt>Verlauf</dt><dd><?= (int) ($webseite['verlauf_tage'] ?? 0) ?> Tage</dd>
+          <dt>Angelegt</dt><dd><?= esc(substr((string) ($webseite['created_at'] ?? ''), 0, 10)) ?></dd>
+          <dt>Skaldwerk</dt><dd><?= esc(SKALDWERK_VERSION) ?></dd>
+        </dl>
+      </div>
+    </details>
     <div class="rechts">
       <?php if ($knoepfe !== []): // Knöpfe der Verwaltung (Vertrag 4.2) als Menü „Kuratoron“ (Stefan, 20.12.2026) ?>
       <details class="menue-kuratoron">
@@ -51,6 +68,8 @@
     <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>
 </header>
+<script>document.querySelectorAll('.menue-info [data-kopieren]').forEach(function (b) { b.addEventListener('click', function (e) { e.preventDefault(); navigator.clipboard.writeText(b.dataset.kopieren).then(function () { b.classList.add('ok'); b.title = 'Kopiert'; setTimeout(function () { b.classList.remove('ok'); b.title = 'Kennung kopieren'; }, 1500); }); }); });
+document.addEventListener('click', function (e) { document.querySelectorAll('details.menue-info[open], details.menue-wer[open], details.menue-kuratoron[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; }); });</script>
 <?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung <?= esc(session()->getFlashdata('meldung_art') ?? 'ok', 'attr') ?>"><?= esc($m) ?></div><?php endif; ?>
 <?php if ($kiAktiv): ?>
   <div class="hinweis ki">Ein KI-Lauf arbeitet gerade am Arbeitsstand. Solange ist nur Lesen möglich.</div>
