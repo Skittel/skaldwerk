@@ -1694,6 +1694,8 @@ body:has(.st-seite){background:var(--sw-bg)}
 .st-geraet:hover .st-lupe,.st-geraet:focus-visible .st-lupe{opacity:1}
 .st-geraet-name{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--sw-kopf)}
 .st-stand{text-align:center;margin:0}
+.st-bearbeitung .sw-status{white-space:normal;align-items:flex-start;text-align:left;max-width:100%}
+.st-bearbeitung .sw-status::before{flex:none;margin-top:6px}
 .st-spalten{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:24px;align-items:start}
 .st-links h3,.st-aktivitaeten h3,.st-info h3{margin:0 0 12px;font-size:15px;color:var(--sw-kopf)}
 .st-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
