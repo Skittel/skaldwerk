@@ -283,7 +283,8 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .ki-stand .fehler{color:var(--akzent)}
 .ki-stand .medien-warnung{margin:.4rem 0}
 .ki.ki-seite{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.6rem;max-width:none;align-items:start}
-.ki-vorschau{display:flex;flex-direction:column;gap:1.2rem;position:sticky;top:.5rem}
+.ki-vorschau{display:flex;flex-direction:column;gap:.6rem;position:sticky;top:.5rem}
+.ki-vorschau .seite-leiste{border:1px solid var(--line);border-radius:.5rem}
 .ki-geraet .klein{margin-bottom:.3rem}
 @media (max-width:1100px){.ki.ki-seite{grid-template-columns:1fr}.ki-vorschau{position:static}}
 @media (max-width:800px){.raum.mit-seite{grid-template-columns:1fr}.seite{border-left:0;border-top:1px solid var(--line);max-height:60vh}}

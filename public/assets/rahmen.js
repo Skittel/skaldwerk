@@ -22,4 +22,17 @@
     const el = document.getElementById(f.dataset.zeit); if (el) el.textContent = 'lädt …';
   });
   setInterval(schreiben, 60000);
+
+  // Umschalter Desktop/Tablet/Mobil für einen Rahmen: <nav data-umschalter="#geraet"> mit <button data-b data-h>
+  document.querySelectorAll('[data-umschalter]').forEach(nav => {
+    const geraet = document.querySelector(nav.dataset.umschalter); if (!geraet) return;
+    const rahmen = geraet.querySelector('iframe');
+    nav.querySelectorAll('button').forEach(b => b.addEventListener('click', () => {
+      nav.querySelectorAll('button').forEach(x => x.classList.toggle('aktiv', x === b));
+      geraet.style.setProperty('--b', b.dataset.b + 'px'); geraet.style.setProperty('--h', b.dataset.h + 'px');
+      if (rahmen) { rahmen.width = b.dataset.b; rahmen.height = b.dataset.h; }
+      geraet.classList.toggle('geraet-mobil', b.dataset.b !== '1280');
+      alle();
+    }));
+  });
 })();

@@ -42,9 +42,9 @@
     <a href="/" class="<?= ($seite ?? '') === 'start' ? 'aktiv' : '' ?>">Start</a>
     <a href="/vorschau" class="<?= ($seite ?? '') === 'vorschau' ? 'aktiv' : '' ?>">Vorschau</a>
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
-    <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <a href="/bilder" class="<?= ($seite ?? '') === 'bilder' ? 'aktiv' : '' ?>">Bilder</a>
     <a href="/dateien" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
+    <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <a href="/verbrauch" class="<?= ($seite ?? '') === 'verbrauch' ? 'aktiv' : '' ?>">Verbrauch</a>
     <a href="/tipps" class="<?= ($seite ?? '') === 'tipps' ? 'aktiv' : '' ?>">Tipps</a>
     <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>

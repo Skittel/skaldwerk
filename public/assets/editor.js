@@ -142,12 +142,6 @@
     const zeigen = an => { raum.classList.toggle('mit-seite', an); seite.hidden = !an; knopf.textContent = an ? 'Vorschau & KI ⟩' : '⟨ Vorschau & KI'; localStorage.setItem('sw-seite', an ? '1' : '0'); if (an && window.swRahmenPassen) setTimeout(window.swRahmenPassen, 30); };
     zeigen(localStorage.getItem('sw-seite') !== '0');
     knopf.addEventListener('click', () => zeigen(seite.hidden));
-    const rahmen = document.getElementById('seite-rahmen'), geraet = rahmen && rahmen.parentElement;
-    document.querySelectorAll('#seite-ansichten button').forEach(b => b.addEventListener('click', () => {
-      document.querySelectorAll('#seite-ansichten button').forEach(x => x.classList.toggle('aktiv', x === b));
-      geraet.style.setProperty('--b', b.dataset.b + 'px'); geraet.style.setProperty('--h', b.dataset.h + 'px'); rahmen.width = b.dataset.b; rahmen.height = b.dataset.h;
-      geraet.classList.toggle('geraet-mobil', b.dataset.b !== '1280'); if (window.swRahmenPassen) window.swRahmenPassen();
-    }));
     const kiForm = document.getElementById('ki-datei'), stand = document.getElementById('ki-stand');
     if (kiForm && stand) {
       kiForm.addEventListener('submit', async e => {

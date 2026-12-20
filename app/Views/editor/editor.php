@@ -110,14 +110,14 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
       $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>
   <aside class="seite" id="seite">
     <div class="seite-leiste">
-      <nav class="umschalter klein" aria-label="Ansicht" id="seite-ansichten">
+      <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#seite-geraet">
         <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
       </nav>
       <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
       <a class="knopf klein still" href="/vorschau?ansicht=desktop<?= $vorschauPfad !== '' ? '&amp;pfad=' . rawurlencode($vorschauPfad) : '' ?>" title="Große Vorschau">↗</a>
     </div>
     <div class="seite-vorschau">
-      <div class="geraet-auto" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl . $vorschauPfad, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
+      <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl . $vorschauPfad, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
     </div>
     <?php if (in_array('ki', $rechte, true)): ?>
     <div class="seite-ki">

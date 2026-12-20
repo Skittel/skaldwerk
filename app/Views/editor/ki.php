@@ -89,12 +89,15 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
  </div>
  <?php if ($vorschauUrl): // rechts die Vorschau in Desktop, Tablet und Mobil untereinander (Stefan, 20.12.2026) ?>
  <aside class="ki-vorschau">
-   <?php foreach (\App\Controllers\Editor\Vorschauseite::ANSICHTEN as $k => [$b, $h, $name]): ?>
-     <div class="ki-geraet">
-       <div class="mut klein"><?= esc($name) ?> <?= $b ?> × <?= $h ?> · <a href="/vorschau?ansicht=<?= $k ?>">groß</a> · <span class="rahmen-zeit" id="zeit-<?= $k ?>"></span></div>
-       <div class="geraet-auto<?= $k === 'desktop' ? '' : ' geraet-mobil' ?>" style="--b:<?= $b ?>px;--h:<?= $h ?>px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" title="<?= esc($name) ?>" data-zeit="zeit-<?= $k ?>"></iframe></div>
-     </div>
-   <?php endforeach; ?>
+   <?php $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>
+   <div class="seite-leiste">
+     <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#ki-geraet">
+       <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
+     </nav>
+     <span class="mut klein rahmen-zeit" id="zeit-ki"></span>
+     <a class="knopf klein still" href="/vorschau" title="Große Vorschau">↗</a>
+   </div>
+   <div class="geraet-auto" id="ki-geraet" style="--b:1280px;--h:800px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-ki"></iframe></div>
  </aside>
  <?php endif; ?>
 </main>
