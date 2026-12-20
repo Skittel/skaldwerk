@@ -705,6 +705,10 @@ details.bl-verw-liste li{display:flex;align-items:center;gap:6px;font-size:12.5p
 .raum.ed.ohne-baum.ohne-seite,.raum.ed.maxi{grid-template-columns:0 0 minmax(0,1fr) 0 0}
 .raum.ed.ohne-baum .baum,.raum.ed.ohne-baum .griff[data-griff="1"],.raum.ed.ohne-seite .seite,.raum.ed.ohne-seite .griff[data-griff="2"]{display:none}
 .raum.ed .griff[data-griff="2"]{display:block}
+/* Feste Spaltenzuordnung (20.12.2026): ohne sie rückt das Grid beim Ausblenden von Baum und Griff 1 (display:none) den Editor in die 0 px breite
+   erste Spalte – Werkzeugleiste und Knöpfe zum Einblenden verschwanden. */
+.raum.ed>.baum{grid-column:1}.raum.ed>.griff[data-griff="1"]{grid-column:2}.raum.ed>.blatt{grid-column:3}.raum.ed>.griff[data-griff="2"]{grid-column:4}.raum.ed>.seite{grid-column:5}
+.raum.ed>.baum,.raum.ed>.griff,.raum.ed>.blatt,.raum.ed>.seite{grid-row:1}
 .raum.ed .baum{background:#fff;min-width:0}
 .raum.ed .baum-kopf{display:flex;flex-wrap:nowrap;align-items:center;gap:4px;padding:6px 8px 6px 12px;min-height:40px}
 .raum.ed .baum-kopf strong{flex:1;margin:0;font-size:13px;color:var(--ka-kopf,#10233F)}
