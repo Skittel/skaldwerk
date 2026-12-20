@@ -67,7 +67,16 @@
       if (!auswahl) return;
       const k = auswahl.kette, i = auswahl.index, d = k[i], typ = typVon(d);
       const laeuft = !!lauf;
-      const pfad = k.map((x, j) => '<button type="button" class="vs-ki-krume' + (j === i ? ' aktiv' : '') + '" data-index="' + j + '" data-tipp="' + esc(x.tag === 'body' ? 'Gesamte Seite' : 'HTML: <' + x.tag + '>' + (x.id ? ' #' + x.id : '') + (x.classes.length ? ' .' + x.classes.join(' .') : '')) + '"' + (laeuft ? ' disabled' : '') + '>' + esc(j === 0 && x.tag === 'body' ? (auswahl.titel || 'Seite') : x.label) + '</button>').join('<span class="vs-ki-trenn">›</span>');
+      // Hierarchie (K3 §7.5): verständliche Namen; generische Zwischenebenen (div/span) bleiben wählbar, sind aber hinter „…“ eingeklappt
+      const generisch = (x, j) => (x.tag === 'div' || x.tag === 'span') && j !== i && j !== i - 1 && j !== 0;
+      let mehrEingefuegt = false;
+      const pfad = k.map((x, j) => {
+        const g = generisch(x, j);
+        let h = '';
+        if (g && !mehrEingefuegt) { mehrEingefuegt = true; h += '<button type="button" class="vs-ki-krume mehr" data-krumen-alle data-tipp="Alle Ebenen anzeigen">…</button><span class="vs-ki-trenn">›</span>'; }
+        h += '<button type="button" class="vs-ki-krume' + (j === i ? ' aktiv' : '') + (g ? ' generisch' : '') + '" data-index="' + j + '" data-tipp="' + esc(x.tag === 'body' ? 'Gesamte Seite' : 'HTML: <' + x.tag + '>' + (x.id ? ' #' + x.id : '') + (x.classes.length ? ' .' + x.classes.join(' .') : '')) + '"' + (laeuft ? ' disabled' : '') + '>' + esc(j === 0 && x.tag === 'body' ? (auswahl.titel || 'Seite') : x.label) + '</button>';
+        return h;
+      }).join('<span class="vs-ki-trenn">›</span>').replace(/<\/span><span class="vs-ki-trenn">›<\/span>(<button[^>]*generisch)/g, '</span>$1');
       const aktionen = (AKTIONEN[typ] || []).map(a => '<button type="button" class="vs-ki-chip" data-prompt="' + esc(a[1]) + '"' + (laeuft ? ' disabled' : '') + '>' + esc(a[0]) + '</button>').join('')
         + (typ === 'bild' && d.src ? '<a class="vs-ki-chip" href="/bilder?bild=' + encodeURIComponent(d.src.replace(/^\/+/, '').split('?')[0]) + '" target="_blank" rel="noopener">In Bilderverwaltung öffnen</a>' : '');
       const a = analyse || {};
@@ -88,7 +97,7 @@
         '<header class="vs-ki-kopf"><span class="vs-ki-griff" aria-hidden="true">' + IK('mehr') + '</span><h2>' + IK('cursor-ki') + ' Mit KI bearbeiten</h2><button type="button" class="ikon vs-ki-zu" aria-label="Schließen" data-tipp="Schließen">' + IK('zu') + '</button></header>' +
         '<div class="vs-ki-inhalt">' +
           '<nav class="vs-ki-pfad" aria-label="Hierarchie">' + pfad + '</nav>' +
-          '<div class="vs-ki-element"><div class="vs-ki-typ">' + esc(d.label) + '<span class="mut">‹' + esc(d.tag) + '›' + (d.classes.length ? ' · ' + esc(d.classes.slice(0, 3).join(' ')) : '') + '</span></div>' + (d.text ? '<div class="vs-ki-auszug">„' + esc(d.text.length > 140 ? d.text.slice(0, 139) + '…' : d.text) + '“</div>' : (d.src ? '<div class="vs-ki-auszug mut">' + esc(d.src) + '</div>' : '')) + '</div>' +
+          '<div class="vs-ki-element"><div class="vs-ki-typ">' + esc(d.label) + '<span class="vs-ki-tech" data-tipp="' + esc('HTML-Element <' + d.tag + '>' + (d.id ? ', ID ' + d.id : '') + (d.classes.length ? ', Klassen: ' + d.classes.join(' ') : '')) + '">‹' + esc(d.tag) + '›</span></div>' + (d.text ? '<div class="vs-ki-auszug">„' + esc(d.text.length > 140 ? d.text.slice(0, 139) + '…' : d.text) + '“</div>' : (d.src ? '<div class="vs-ki-auszug mut">' + esc(d.src) + '</div>' : '')) + '</div>' +
           (lauf ? '' :
           '<label class="vs-ki-frage"><span class="vs-ki-frage-kopf">Was möchten Sie ändern?<button type="button" class="ikon vs-ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern" aria-pressed="' + (dlg.classList.contains('gross') ? 'true' : 'false') + '">' + IK(dlg.classList.contains('gross') ? 'einpassen' : 'vollbild') + '</button></span><textarea rows="3" placeholder="Beschreiben Sie Ihren Änderungswunsch …" maxlength="20000">' + esc(textAlt) + '</textarea></label>' +
           '<div class="vs-ki-chips" aria-label="Schnellaktionen">' + aktionen + '</div>' +
@@ -106,7 +115,8 @@
       verbrauchZeigen();
       // Ereignisse
       dlg.querySelector('.vs-ki-zu').addEventListener('click', () => { if (lauf) { schliessen(); } else { schliessen(); } });
-      dlg.querySelectorAll('.vs-ki-krume').forEach(b => { b.addEventListener('click', () => senden({befehl: 'waehle', index: b.dataset.index | 0})); b.addEventListener('mouseenter', () => senden({befehl: 'hover', index: b.dataset.index | 0})); b.addEventListener('mouseleave', () => senden({befehl: 'hover', index: -1})); });
+      const alleKrumen = dlg.querySelector('[data-krumen-alle]'); if (alleKrumen) alleKrumen.addEventListener('click', () => { dlg.classList.add('alle-krumen'); alleKrumen.remove(); });
+      dlg.querySelectorAll('.vs-ki-krume[data-index]').forEach(b => { b.addEventListener('click', () => senden({befehl: 'waehle', index: b.dataset.index | 0})); b.addEventListener('mouseenter', () => senden({befehl: 'hover', index: b.dataset.index | 0})); b.addEventListener('mouseleave', () => senden({befehl: 'hover', index: -1})); });
       dlg.querySelectorAll('.vs-ki-chip[data-prompt]').forEach(b => b.addEventListener('click', () => { const t = feld(); if (!t) return; t.value = b.dataset.prompt; t.focus(); const p = t.value.indexOf('…'); if (p >= 0) t.setSelectionRange(p, p + 1); }));
       const abbr = dlg.querySelector('.vs-ki-abbrechen'); if (abbr) abbr.addEventListener('click', schliessen);
       const gross = dlg.querySelector('.vs-ki-gross'); if (gross) gross.addEventListener('click', () => { const an2 = dlg.classList.toggle('gross'); gross.setAttribute('aria-pressed', an2 ? 'true' : 'false'); gross.innerHTML = IK(an2 ? 'einpassen' : 'vollbild'); gross.dataset.tipp = an2 ? 'Eingabefeld verkleinern' : 'Eingabefeld vergrößern'; begrenzen(); const t = feld(); if (t) t.focus(); });

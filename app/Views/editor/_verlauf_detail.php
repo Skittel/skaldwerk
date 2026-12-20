@@ -32,7 +32,7 @@ $artenText = implode(' · ', array_filter([($zaehl['neu'] ?? 0) ? $zaehl['neu'] 
   <header class="vl-kopf">
     <div class="vl-kopf-ikon typ-<?= esc($z['typ'], 'attr') ?>"><?= Ikonen::svg(Verlauf::ikon($z), 22) ?></div>
     <div class="vl-kopf-text">
-      <h2><?= esc($z['titel_text']) ?><?php if ($z['aktuell']): ?> <span class="sw-status gruen">Aktueller Arbeitsstand</span><?php endif; ?><?php if ($z['stand'] !== null): ?> <span class="sw-status tuerkis">Übergabestand <?= (int) $z['stand'] ?></span><?php endif; ?></h2>
+      <h2><?= esc($z['titel_lang'] ?? $z['titel_text']) ?><?php if ($z['aktuell']): ?> <span class="sw-status gruen">Aktueller Arbeitsstand</span><?php endif; ?><?php if ($z['stand'] !== null): ?> <span class="sw-status tuerkis">Übergabestand <?= (int) $z['stand'] ?></span><?php endif; ?></h2>
       <p class="mut"><?= esc(Format::datum($z['zeit'], true, $sprache)) ?> · <?= esc($akteur) ?> · <?= esc(Verlauf::typName($z)) ?> · <?= $z['anzahl'] > 0 ? esc($nurGeaendert ? Format::anzahl((int) $z['anzahl'], 'Datei geändert', 'Dateien geändert') : Format::anzahl((int) $z['anzahl'], 'Datei betroffen', 'Dateien betroffen')) : 'keine Dateiänderung' ?></p>
     </div>
     <div class="vl-aktionen">

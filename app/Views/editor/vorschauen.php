@@ -7,7 +7,7 @@ use App\Libraries\Ikonen;
 $sprache = $webseite['sprache'] ?? 'de';
 $karte = fn (array $v) => view('editor/_vorschau_karte', ['v' => $v, 'darf' => $darf, 'sprache' => $sprache]);
 ?>
-<main class="sw-seite kv-seite" id="kv-seite" style="--sw-max:1200px" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
+<main class="sw-seite kv-seite" id="kv-seite" style="--sw-max:1280px" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
   <header class="sw-intro">
     <h2>Kundenvorschau</h2>
     <p class="mut">Teilen Sie den aktuellen Entwicklungsstand Ihrer Website mit anderen Personen. Änderungen werden nach dem Neuladen der Seite sichtbar. Eine Anmeldung ist nicht erforderlich.</p>

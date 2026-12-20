@@ -46,7 +46,19 @@ final class ApiZugaenge
     /** @return list<string> */
     public static function rechte(array $zugang): array
     {
-        return array_values((array) json_decode((string) $zugang['rechte'], true));
+        $eigene = array_values((array) json_decode((string) $zugang['rechte'], true));
+        // K3 §10.4: Rechte, die der Person inzwischen entzogen wurden, gelten auch für ihren Zugang nicht mehr. Maßstab ist die
+        // jüngste von der Verwaltung angelegte Sitzung dieser Person für diese Website; ohne Sitzung bleibt es bei den gespeicherten Rechten.
+        if (($zugang['angelegt_von_id'] ?? '') !== '' && isset($zugang['webseite_id'])) {
+            $sitzung = db_connect()->table('sitzungen')->select('rechte')->where('webseite_id', $zugang['webseite_id'])->where('benutzer_id', (string) $zugang['angelegt_von_id'])
+                ->orderBy('id', 'DESC')->limit(1)->get()->getRowArray();
+            if ($sitzung !== null) {
+                $aktuell = (array) json_decode((string) $sitzung['rechte'], true);
+                $eigene  = array_values(array_intersect($eigene, $aktuell));
+            }
+        }
+
+        return $eigene;
     }
 
     public static function anzeigename(array $zugang): string

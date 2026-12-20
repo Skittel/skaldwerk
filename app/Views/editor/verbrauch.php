@@ -74,13 +74,13 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
           </g>
         <?php endforeach; ?>
       </svg>
-      <figcaption class="mut klein"><span class="vb-legende aktuell"></span> laufender Monat <span class="vb-legende"></span> abgeschlossene Monate – Werte wie zum jeweiligen Zeitpunkt festgehalten.</figcaption>
+      <figcaption class="mut klein"><span class="vb-legende aktuell"></span> laufender Monat <span class="vb-legende"></span> abgeschlossene Monate – festgeschriebene Monate sind in der Tabelle gekennzeichnet, alle anderen Werte werden aus den Einzelaufträgen berechnet.</figcaption>
     </figure>
     <table class="sw-tabelle vb-monate">
       <thead><tr><th>Monat</th><th class="zahl">KI-Aufträge</th><th class="zahl">Bildaufträge</th><th class="zahl">Verbrauch</th></tr></thead>
       <tbody>
       <?php foreach (array_reverse($hist) as $m): ?>
-        <tr<?= $m['aktuell'] ? ' class="aktuell"' : '' ?>><td><?= esc($m['name']) ?><?= $m['aktuell'] ? ' <span class="mut klein">laufend</span>' : '' ?></td><td class="zahl"><?= (int) $m['laeufe'] ?></td><td class="zahl"><?= (int) $m['bilder'] ?></td><td class="zahl"><?= esc(Format::euro($m['vk_cent'])) ?></td></tr>
+        <tr<?= $m['aktuell'] ? ' class="aktuell"' : '' ?>><td><?= esc($m['name']) ?><?= $m['aktuell'] ? ' <span class="mut klein">laufend</span>' : (! empty($m['festgeschrieben']) ? ' <span class="mut klein" data-tipp="Am ' . esc(Format::datum($m['festgeschrieben'], false, $sprache), 'attr') . ' festgeschrieben – ändert sich nicht mehr">festgeschrieben</span>' : ' <span class="mut klein" data-tipp="Aus den Einzelaufträgen berechnet">berechnet</span>') ?></td><td class="zahl"><?= (int) $m['laeufe'] ?></td><td class="zahl"><?= (int) $m['bilder'] ?></td><td class="zahl"><?= esc(Format::euro($m['vk_cent'])) ?></td></tr>
       <?php endforeach; ?>
       </tbody>
     </table>

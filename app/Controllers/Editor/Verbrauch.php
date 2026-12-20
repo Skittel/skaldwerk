@@ -48,7 +48,7 @@ class Verbrauch extends Editor
         if ($art === 'monate') {
             $zeilen = [];
             foreach (array_reverse(Verbrauchsdaten::monate($id)) as $m) {
-                $zeilen[] = [$kennung, $m['von']->format('Y-m'), $m['name'], $m['laeufe'], $m['bilder'], round($m['vk_cent'] / 100, 2), $m['aktuell'] ? 'laufend' : 'abgeschlossen'];
+                $zeilen[] = [$kennung, $m['von']->format('Y-m'), $m['name'], $m['laeufe'], $m['bilder'], round($m['vk_cent'] / 100, 2), $m['aktuell'] ? 'laufend' : (! empty($m['festgeschrieben']) ? 'festgeschrieben' : 'abgeschlossen (berechnet)')];
             }
             $csv  = Verbrauchsdaten::csv(['Kennung', 'Monat', 'Monatsname', 'KI-Aufträge', 'Bildaufträge', 'Verbrauch (EUR, netto)', 'Status'], $zeilen);
             $name = 'ki-verbrauch-' . $kennung . '-monate.csv';

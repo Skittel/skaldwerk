@@ -16,6 +16,9 @@ use CodeIgniter\I18n\Time;
 final class Verbrauchsdaten
 {
     public const KOSTENPFLICHTIG = ['ki_lauf', 'ki_bild'];
+
+    /** Tage nach Monatsende, bevor ein Monat festgeschrieben wird (nachträglich abgeschlossene Aufträge) */
+    public const ABSCHLUSS_KARENZ_TAGE = 2;
     public const SEITE = 25;
     public const MAX_MONATE = 6;
 
@@ -61,18 +64,86 @@ final class Verbrauchsdaten
         $grenze = $start->subMonths(self::MAX_MONATE);
         $mitDaten = array_column($db->table('log')->select("DATE_FORMAT(zeit, '%Y-%m') AS m")->where('webseite_id', $webseiteId)->whereIn('aktion', self::KOSTENPFLICHTIG)
             ->where('zeit >=', $grenze->toDateTimeString())->where('zeit <', $start->toDateTimeString())->groupBy('m')->get()->getResultArray(), 'm');
-        $liste = [self::monat($webseiteId, $start, $start->addMonths(1))];
+        // Festgeschriebene Monate (K4 §11.6) haben Vorrang vor der Berechnung aus den Einzelprotokollen
+        $fest = array_column($db->table('verbrauch_monate')->where('webseite_id', $webseiteId)->get()->getResultArray(), null, 'monat');
+        $liste = [self::monat($webseiteId, $start, $start->addMonths(1)) + ['festgeschrieben' => null]];
         for ($i = 1; $i <= self::MAX_MONATE; $i++) {
             $von = $start->subMonths($i);
-            if (in_array($von->format('Y-m'), $mitDaten, true)) {
-                $liste[] = self::monat($webseiteId, $von, $von->addMonths(1));
+            $ym  = $von->format('Y-m');
+            if (isset($fest[$ym])) {
+                $liste[] = self::ausFestschreibung($fest[$ym], $von);
+            } elseif (in_array($ym, $mitDaten, true)) {
+                $liste[] = self::monat($webseiteId, $von, $von->addMonths(1)) + ['festgeschrieben' => null];
             }
         }
 
         return $liste;
     }
 
-    /** Verbrauch je Benutzer bzw. API-Zugang (§56), absteigend nach Verbrauch; nichts doppelt */
+    /** Monatszeile aus verbrauch_monate in der Form von monat() */
+    private static function ausFestschreibung(array $f, Time $von): array
+    {
+        return [
+            'von'       => $von,
+            'bis'       => $von->addMonths(1),
+            'name'      => Format::monat($von),
+            'laeufe'    => (int) $f['laeufe'],
+            'bilder'    => (int) $f['bilder'],
+            'token_ein' => (int) $f['token_ein'],
+            'token_aus' => (int) $f['token_aus'],
+            'vk_cent'   => round((float) $f['vk_cent'], 4),
+            'personen'  => [],
+            'aktuell'   => false,
+            'festgeschrieben' => $f['abgeschlossen_am'],
+        ];
+    }
+
+    /**
+     * Abgeschlossene Monate festschreiben (K4 §11.6): je Webseite und Monat genau eine Zeile, wiederholbar ohne Doppelbuchung.
+     * Ein Monat wird erst festgeschrieben, wenn sein Ende mindestens ABSCHLUSS_KARENZ_TAGE zurückliegt, damit Aufträge, die
+     * über den Monatswechsel liefen, mitgezählt sind. Bestehende Zeilen werden nie neu berechnet (keine Neubewertung
+     * historischer Kosten). Rückgabe: Anzahl neu festgeschriebener Monate.
+     */
+    public static function monateAbschliessen(?int $nurWebseite = null): int
+    {
+        $db    = db_connect();
+        $jetzt = Time::now();
+        $start = self::monatsanfang();
+        $q = $db->table('log')->select("webseite_id, DATE_FORMAT(zeit, '%Y-%m') AS m")->whereIn('aktion', self::KOSTENPFLICHTIG)->where('zeit <', $start->toDateTimeString())->groupBy('webseite_id, m');
+        if ($nurWebseite !== null) {
+            $q->where('webseite_id', $nurWebseite);
+        }
+        $vorhanden = [];
+        foreach ($db->table('verbrauch_monate')->select('webseite_id, monat')->get()->getResultArray() as $v) {
+            $vorhanden[$v['webseite_id'] . ' ' . $v['monat']] = true;
+        }
+        $n = 0;
+        foreach ($q->get()->getResultArray() as $z) {
+            if (isset($vorhanden[$z['webseite_id'] . ' ' . $z['m']])) {
+                continue;
+            }
+            $von = Time::parse($z['m'] . '-01 00:00:00');
+            $bis = $von->addMonths(1);
+            if ($bis->addDays(self::ABSCHLUSS_KARENZ_TAGE)->isAfter($jetzt)) {
+                continue; // Karenz: zu frisch
+            }
+            $id = (int) $z['webseite_id'];
+            $m  = self::monat($id, $von, $bis);
+            $t  = self::technik($id, $von, $bis);
+            $ek = $db->table('log')->selectSum('kosten_ek_cent', 'ek')->where('webseite_id', $id)->whereIn('aktion', self::KOSTENPFLICHTIG)->where('zeit >=', $von->toDateTimeString())->where('zeit <', $bis->toDateTimeString())->get()->getRowArray();
+            $db->table('verbrauch_monate')->insert([
+                'webseite_id' => $id, 'monat' => $z['m'], 'laeufe' => $m['laeufe'], 'bilder' => $m['bilder'],
+                'bild_erzeugt' => $t['bild_erzeugt'], 'bild_bearbeitet' => $t['bild_bearbeitet'], 'fehlgeschlagen' => $t['fehlgeschlagen'],
+                'token_ein' => $m['token_ein'], 'token_aus' => $m['token_aus'], 'token_cache' => $t['cache_lesen'] + $t['cache_schreiben'],
+                'vk_cent' => $m['vk_cent'], 'ek_cent' => round((float) ($ek['ek'] ?? 0), 4),
+                'abgeschlossen_am' => $jetzt->toDateTimeString(), 'created_at' => $jetzt->toDateTimeString(),
+            ]);
+            $n++;
+        }
+
+        return $n;
+    }
+
     public static function jeBenutzer(int $webseiteId, Time $von, Time $bis): array
     {
         $zeilen = db_connect()->table('log')->select("MIN(benutzer_name) AS benutzer_name, MIN(zugang_bemerkung) AS zugang_bemerkung, zugang_id, COALESCE(benutzer_id, '') AS benutzer_id, COUNT(*) AS laeufe, SUM(aktion = 'ki_bild') AS bilder, COALESCE(SUM(kosten_vk_cent),0) AS vk")

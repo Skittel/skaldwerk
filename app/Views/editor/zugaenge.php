@@ -18,7 +18,7 @@ $felder = function (string $praefix, bool $neu) use ($waehlbar, $rechteText): st
     return $h;
 };
 ?>
-<main class="sw-seite az-seite" id="az-seite" style="--sw-max:1200px" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
+<main class="sw-seite az-seite" id="az-seite" style="--sw-max:1280px" data-csrf-name="<?= esc(csrf_token(), 'attr') ?>" data-csrf-hash="<?= esc(csrf_hash(), 'attr') ?>">
   <header class="sw-intro az-intro">
     <div>
       <h2>API-Zugänge</h2>

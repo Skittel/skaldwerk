@@ -154,6 +154,11 @@ class Aufraeumen extends BaseCommand
         }
         $this->zeile('Logdateien', $n);
 
+        // Abgeschlossene Verbrauchsmonate festschreiben (K4 §11.6) – legt nur an, löscht und ändert nichts
+        if (! $this->probe) {
+            CLI::write('  Verbrauchsmonate festgeschrieben: ' . \App\Libraries\Verbrauchsdaten::monateAbschliessen());
+        }
+
         CLI::write(sprintf('fertig in %.1f s', microtime(true) - $start), 'green');
 
         return EXIT_SUCCESS;

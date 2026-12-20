@@ -71,11 +71,11 @@ final class Verlauf
      * Kurztitel (§27): gespeicherter Titel, sonst lokal aus Aktion und Bemerkung abgeleitet. Höchstens 60 Zeichen,
      * ohne Satzzeichen am Ende, nichts erfunden.
      */
-    public static function titel(array $s): string
+    public static function titel(array $s, bool $kurz = true): string
     {
         $t = trim((string) ($s['titel'] ?? ''));
         if ($t !== '') {
-            return self::kuerzen($t);
+            return self::kuerzen($t, $kurz ? 60 : 200);
         }
         $a = (string) ($s['aktion'] ?? '');
         $b = trim((string) ($s['bemerkung'] ?? ''));
@@ -98,15 +98,15 @@ final class Verlauf
             default                     => $b !== '' ? $b : ucfirst(str_replace('_', ' ', $a)),
         };
 
-        return self::kuerzen($t);
+        return self::kuerzen($t, $kurz ? 60 : 300);
     }
 
-    private static function kuerzen(string $t): string
+    private static function kuerzen(string $t, int $max = 60): string
     {
         $t = trim((string) preg_replace('/\s+/u', ' ', $t));
         $t = rtrim($t, " .:;,!-–");
-        if (mb_strlen($t) > 60) {
-            $t = rtrim(mb_substr($t, 0, 59), " .:;,") . '…';
+        if (mb_strlen($t) > $max) {
+            $t = rtrim(mb_substr($t, 0, $max - 1), " .:;,") . '…';
         }
 
         return $t === '' ? 'Änderung' : $t;
@@ -179,6 +179,7 @@ final class Verlauf
             $z['ki_bild_bearbeitet'] = isset($bildArten[(int) $z['id']]);
             $z['typ'] = self::typ($z);
             $z['titel_text'] = self::titel($z);
+            $z['titel_lang'] = self::titel($z, false);
             $z['stand'] = isset($staende[$z['id']]) ? (int) $staende[$z['id']] : null;
             $z['ki'] = isset($prompts[$z['id']]) ? ['prompt' => (string) $prompts[$z['id']]['prompt'], 'lauf' => (string) $prompts[$z['id']]['id']] : null;
             $z['aktuell'] = $i === 0;
