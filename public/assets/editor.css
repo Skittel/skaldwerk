@@ -52,7 +52,9 @@ form.inline{display:inline}
 .code .flaeche pre.hl,.code .flaeche textarea{position:absolute;inset:0;margin:0;border:0;outline:0;resize:none;padding:.8rem .8rem .8rem .3rem;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;box-sizing:border-box;background:transparent}
 .code .flaeche pre.hl{pointer-events:none;color:var(--codeink)}
 .code .flaeche pre.hl code,.code .flaeche pre.hl code.hljs{display:block;padding:0;background:transparent;color:var(--codeink);font:inherit;white-space:pre;overflow:visible}
-.code .flaeche textarea{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--codeink);z-index:1}
+.code .flaeche textarea{color:var(--codeink);caret-color:var(--codeink);z-index:1}
+.code.hl-aktiv .flaeche textarea{color:transparent;-webkit-text-fill-color:transparent}
+.code:not(.hl-aktiv) .flaeche pre.hl{visibility:hidden}
 .code .flaeche textarea::selection{background:rgba(47,111,106,.25)}
 .code .flaeche textarea[readonly]{cursor:default}
 .editorform{flex-direction:column}

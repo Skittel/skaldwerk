@@ -7,8 +7,8 @@
   document.querySelectorAll('[data-schliessen]').forEach(b => b.addEventListener('click', () => b.closest('dialog').close()));
 
   // Verschieben mit der Maus (20.12.2026): Datei/Ordner auf einen Ordner oder die Baumfläche ziehen
-  const form = document.getElementById('form-verschieben');
-  if (form) {
+  const ziehForm = document.getElementById('form-verschieben');
+  if (ziehForm) {
     let von = null;
     document.querySelectorAll('.baum-liste [draggable]').forEach(el => {
       el.addEventListener('dragstart', e => { von = el.dataset.pfad; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', von); el.classList.add('zieht'); });
@@ -22,7 +22,7 @@
         const ordner = z.dataset.ziel, name = von.split('/').pop(), nach = (ordner ? ordner + '/' : '') + name;
         const alterOrdner = von.includes('/') ? von.slice(0, von.lastIndexOf('/')) : '';
         if (nach === von || alterOrdner === ordner || (ordner + '/').startsWith(von + '/')) { von = null; return; }
-        form.querySelector('[name=von]').value = von; form.querySelector('[name=nach]').value = nach; form.submit();
+        ziehForm.querySelector('[name=von]').value = von; ziehForm.querySelector('[name=nach]').value = nach; ziehForm.submit();
       });
     });
   }
@@ -34,7 +34,7 @@
   const male = () => {
     const text = ta.value;
     code.textContent = text + (text.endsWith('\n') ? ' ' : '\n');
-    if (window.hljs && text.length < 300000) { code.className = 'language-' + form.dataset.sprache; code.removeAttribute('data-highlighted'); hljs.highlightElement(code); }
+    if (window.hljs && text.length < 300000) { code.className = 'language-' + form.dataset.sprache; code.removeAttribute('data-highlighted'); hljs.highlightElement(code); form.querySelector('.code').classList.add('hl-aktiv'); } else { form.querySelector('.code').classList.remove('hl-aktiv'); }
     zeilen.textContent = Array.from({length: text.split('\n').length}, (_, i) => i + 1).join('\n');
   };
   const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; zeilen.scrollTop = ta.scrollTop; };
