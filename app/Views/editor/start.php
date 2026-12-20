@@ -18,7 +18,7 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
 
   <?php if ($vorschauUrl): ?>
   <section class="ansichten">
-    <?php foreach (['desktop', 'mobil'] as $k): [$b, $h, $name] = $ansichten[$k]; ?>
+    <?php foreach (['desktop', 'tablet', 'mobil'] as $k): [$b, $h, $name] = $ansichten[$k]; // Stefan, 20.12.2026: auch das Tablet ?>
       <a class="ansicht ansicht-<?= $k ?>" href="/vorschau?ansicht=<?= $k ?>" title="<?= esc($name) ?>-Ansicht in der Vorschau öffnen" style="--b:<?= $b ?>px;--h:<?= $h ?>px">
         <span class="ansicht-rahmen"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" tabindex="-1" aria-hidden="true" loading="eager" title="<?= esc($name) ?>" data-zeit="zeit-<?= $k ?>"></iframe></span>
         <span class="ansicht-name"><?= esc($name) ?> <span class="mut"><?= $b ?> × <?= $h ?></span> <span class="mut rahmen-zeit" id="zeit-<?= $k ?>"></span></span>
