@@ -724,6 +724,8 @@ details.bl-verw-liste li{display:flex;align-items:center;gap:6px;font-size:12.5p
 .bz.datei.system .bz-name{font-style:italic}
 .bz-pfeil{display:inline-flex;width:14px;height:14px;align-items:center;justify-content:center;color:var(--ka-sek,#667085);flex:none;transition:transform var(--nav-wechsel,150ms)}
 .bz.ordner.auf>.bz-pfeil{transform:rotate(90deg)}
+/* Dateien ohne Pfeil-Platzhalter (Stefan, 20.12.2026): Root-Dateien beginnen bündig mit Root-Ordnern, Dateien in Ordnern rücken 14 px je Ebene ein */
+.bz-pfeil.leer{display:none}
 .bz-ikon{display:inline-flex;flex:none;line-height:0}
 .bz-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}
 .bz-pfad{display:block;font-size:11px;color:var(--ka-sek);font-weight:400;line-height:1.1;overflow:hidden;text-overflow:ellipsis}
@@ -732,7 +734,7 @@ details.bl-verw-liste li{display:flex;align-items:center;gap:6px;font-size:12.5p
 .bz.zieht{opacity:.45}
 .bz.ordner.ziel-aktiv{outline:2px dashed #0DBFAF;outline-offset:-2px;background:#F0F5F5}
 .bz-kinder[hidden]{display:none}
-.bz-leer{height:26px;line-height:26px;padding-left:calc(26px + var(--t,0) * 14px);font-size:12px}
+.bz-leer{height:26px;line-height:26px;padding-left:calc(6px + var(--t,0) * 14px);font-size:12px}
 .bz-nichts{margin:12px 10px;font-size:13px}
 .bz-umbenennen{width:100%;font:inherit;font-size:13px;padding:2px 6px;border:1px solid #0DBFAF;border-radius:4px;color:var(--ka-text);background:#fff;outline:0}
 .ed-ablage{position:absolute;inset:0;z-index:30}
