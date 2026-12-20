@@ -1,4 +1,4 @@
-:root{--bg:#f6f4ef;--flaeche:#fff;--ink:#2b2a27;--mut:#6b675f;--line:#e2ddd2;--akzent:#b5473f;--akzent2:#2f6f6a;--code:#1f1d1a;--codeink:#e8e2d6}
+:root{--bg:#f6f4ef;--flaeche:#fff;--ink:#2b2a27;--mut:#6b675f;--line:#e2ddd2;--akzent:#b5473f;--akzent2:#2f6f6a;--code:#ffffff;--codeink:#1f1d1a}
 *{box-sizing:border-box}
 html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
@@ -45,13 +45,13 @@ form.inline{display:inline}
 .aktionen{margin-left:auto;display:flex;gap:.4rem;align-items:center;flex-shrink:0}
 .editorform{flex:1;display:flex;min-height:0}
 .code{flex:1;display:flex;background:var(--code);color:var(--codeink);min-height:0}
-.zeilen{padding:.8rem .5rem .8rem .8rem;text-align:right;color:#6f685c;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
+.zeilen{padding:.8rem .5rem .8rem .8rem;text-align:right;color:#9a948a;border-right:1px solid var(--line);font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
 .code .flaeche{flex:1;position:relative;min-width:0}
 .code .flaeche pre.hl,.code .flaeche textarea{position:absolute;inset:0;margin:0;border:0;outline:0;resize:none;padding:.8rem .8rem .8rem .3rem;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;box-sizing:border-box;background:transparent}
 .code .flaeche pre.hl{pointer-events:none;color:var(--codeink)}
-.code .flaeche pre.hl code{display:block;padding:0;background:transparent;font:inherit;white-space:pre;overflow:visible}
+.code .flaeche pre.hl code,.code .flaeche pre.hl code.hljs{display:block;padding:0;background:transparent;color:var(--codeink);font:inherit;white-space:pre;overflow:visible}
 .code .flaeche textarea{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--codeink);z-index:1}
-.code .flaeche textarea::selection{background:rgba(120,150,255,.35)}
+.code .flaeche textarea::selection{background:rgba(47,111,106,.25)}
 .code .flaeche textarea[readonly]{cursor:default}
 .editorform{flex-direction:column}
 .editor-fuss{display:flex;align-items:center;gap:.8rem;padding:.5rem .8rem;border-top:1px solid var(--line);background:var(--flaeche)}
@@ -143,7 +143,7 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .baum-liste .zieht{opacity:.45}
 .baum-liste .ziel-aktiv{outline:2px dashed var(--akzent2);outline-offset:-2px;background:var(--bg)}
 .baum-liste summary[draggable],.baum-liste a[draggable]{cursor:grab}
-.zieh-hinweis{margin:.8rem .3rem 0}
+.baum-fuss{margin-top:auto;padding:.5rem .8rem;border-top:1px solid var(--line);font-size:.78rem;color:var(--mut)}
 
 /* Logo oben links, an der Stelle des früheren „S“ (Stefan, 20.12.2026) */
 .kopf .logo{display:inline-flex;align-items:center;margin-right:.2rem}

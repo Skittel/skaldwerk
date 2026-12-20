@@ -37,8 +37,8 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     </div>
     <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
       <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
-      <?php if ($schreiben && $baum !== []): ?><p class="mut klein zieh-hinweis">Ziehen verschiebt eine Datei in einen Ordner; auf die Fläche hier ziehen legt sie in die Wurzel.</p><?php endif; ?>
     </nav>
+    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Ziehen verschiebt eine Datei in einen Ordner; auf die Liste ziehen legt sie in die Wurzel.</div><?php endif; ?>
     <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
 
@@ -76,7 +76,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             <?php endif; ?>
           </div>
         </form>
-        <link rel="stylesheet" href="/assets/hljs/github-dark.min.css"><script src="/assets/hljs/highlight.min.js"></script>
+        <link rel="stylesheet" href="/assets/hljs/github.min.css"><script src="/assets/hljs/highlight.min.js"></script>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
 
