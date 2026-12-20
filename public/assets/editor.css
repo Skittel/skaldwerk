@@ -226,10 +226,10 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .umschalter{display:flex;gap:.1rem;padding:.18rem;background:var(--bg);border:1px solid var(--line);border-radius:.55rem}
 .umschalter a{padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem}
 .umschalter a.aktiv{background:var(--flaeche);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
-.vorschau-seite .rahmen{--s:1;flex:1;overflow:auto;padding:1rem;display:flex;justify-content:center;align-items:flex-start}
-.vorschau-seite .rahmen iframe{border:1px solid var(--line);background:#fff;box-shadow:0 8px 30px rgba(0,0,0,.12);width:var(--b);height:var(--h);transform:scale(var(--s));transform-origin:top center;flex-shrink:0}
-.vorschau-seite .rahmen-mobil iframe,.vorschau-seite .rahmen-tablet iframe{border:6px solid #2b2a27;border-radius:1.6rem}
-.vorschau-seite .rahmen-desktop iframe{width:min(var(--b),100%)}
+.vorschau-seite .rahmen{--s:1;flex:1;min-height:0;overflow:hidden;padding:.8rem;display:flex;justify-content:center;align-items:center}
+.vorschau-seite .geraet{position:relative;overflow:hidden;background:#fff;border:1px solid var(--line);box-shadow:0 8px 30px rgba(0,0,0,.12);width:calc(var(--b) * var(--s));height:calc(var(--h) * var(--s));box-sizing:content-box}
+.vorschau-seite .geraet iframe{position:absolute;left:0;top:0;border:0;width:var(--b);height:var(--h);transform:scale(var(--s));transform-origin:0 0}
+.vorschau-seite .rahmen-mobil .geraet,.vorschau-seite .rahmen-tablet .geraet{border:6px solid #2b2a27;border-radius:1.6rem}
 
 /* Mobilgeräte (Stefan, 20.12.2026: „skaldwerk selber soll auch auf mobilgeräten nutzbar sein“) */
 @media (max-width:800px){

@@ -15,7 +15,7 @@
   </div>
   <?php if ($ziel): ?>
     <div class="rahmen rahmen-<?= $ansicht ?>" style="--b:<?= $breite ?>px;--h:<?= $hoehe ?>px">
-      <iframe id="vorschau-rahmen" src="<?= esc($ziel, 'attr') ?>" title="Vorschau des Arbeitsstands" width="<?= $breite ?>" height="<?= $hoehe ?>" loading="eager"></iframe>
+      <div class="geraet"><iframe id="vorschau-rahmen" src="<?= esc($ziel, 'attr') ?>" title="Vorschau des Arbeitsstands" width="<?= $breite ?>" height="<?= $hoehe ?>" loading="eager"></iframe></div>
     </div>
   <?php else: ?>
     <p class="mut">Für diese Sitzung gibt es keine Vorschau-Adresse. Bitte neu anmelden.</p>
@@ -25,9 +25,15 @@
 (function () {
   var f = document.getElementById('vorschau-rahmen'), b = document.getElementById('vorschau-neu');
   if (b && f) b.addEventListener('click', function () { f.src = f.src; });
-  // Rahmen verkleinern, wenn der Bildschirm schmaler ist als die gewählte Breite (Mobilgeräte)
+  // Gerät so verkleinern, dass es ganz in die Fläche passt – nichts scrollen (Stefan, 20.12.2026)
   var r = document.querySelector('.rahmen');
-  function passen() { if (!r) return; var platz = r.parentElement.clientWidth - 8, breite = parseInt(getComputedStyle(r).getPropertyValue('--b')); var s = platz < breite ? platz / breite : 1; r.style.setProperty('--s', s); }
+  function passen() {
+    if (!r) return;
+    var cs = getComputedStyle(r), b = parseInt(cs.getPropertyValue('--b')), h = parseInt(cs.getPropertyValue('--h'));
+    var rand = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), randO = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+    var s = Math.min(1, (r.clientWidth - rand - 12) / b, (r.clientHeight - randO - 12) / h);
+    r.style.setProperty('--s', Math.max(0.1, s));
+  }
   passen(); addEventListener('resize', passen);
 })();
 </script>
