@@ -9,7 +9,8 @@ $mitPfad = static function (array $l): string {
 $darfKi = $haelt && ! $kiAktiv && in_array('ki', $rechte, true);
 $fmt = static fn (string $z): string => substr($z, 0, 16);
 ?>
-<main class="ki">
+<main class="ki ki-seite">
+ <div class="ki-links">
   <section class="ki-auftrag">
     <h2>KI-Auftrag</h2>
     <?php if ($aktiv): ?>
@@ -85,7 +86,19 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
     </table>
   </section>
   <?php endif; ?>
+ </div>
+ <?php if ($vorschauUrl): // rechts die Vorschau in Desktop, Tablet und Mobil untereinander (Stefan, 20.12.2026) ?>
+ <aside class="ki-vorschau">
+   <?php foreach (\App\Controllers\Editor\Vorschauseite::ANSICHTEN as $k => [$b, $h, $name]): ?>
+     <div class="ki-geraet">
+       <div class="mut klein"><?= esc($name) ?> <?= $b ?> × <?= $h ?> · <a href="/vorschau?ansicht=<?= $k ?>">groß</a></div>
+       <div class="geraet-auto<?= $k === 'desktop' ? '' : ' geraet-mobil' ?>" style="--b:<?= $b ?>px;--h:<?= $h ?>px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" title="<?= esc($name) ?>" loading="lazy"></iframe></div>
+     </div>
+   <?php endforeach; ?>
+ </aside>
+ <?php endif; ?>
 </main>
+<script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 <script>
 (() => {
   const el = document.getElementById('lauf'); if (!el) return;

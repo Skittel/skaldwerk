@@ -126,7 +126,7 @@
     male();
   });
   const sync = () => { hl.scrollTop = ta.scrollTop; hl.scrollLeft = ta.scrollLeft; zeilen.scrollTop = ta.scrollTop; };
-  ta.addEventListener('input', () => { dirty = ta.value !== start; if (zustand) zustand.textContent = dirty ? 'Ungespeicherte Änderungen – Strg+S speichert.' : 'Strg+S speichert.'; clearTimeout(timer); timer = setTimeout(male, 120); });
+  ta.addEventListener('input', () => { dirty = ta.value !== start; form.classList.toggle('dirty', dirty); if (zustand) zustand.textContent = dirty ? 'Ungespeicherte Änderungen – Strg+S speichert.' : 'Strg+S speichert.'; clearTimeout(timer); timer = setTimeout(male, 120); });
   ta.addEventListener('scroll', sync);
   ta.addEventListener('keydown', e => {
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); if (!ta.readOnly) form.requestSubmit(); }
@@ -135,4 +135,48 @@
   form.addEventListener('submit', () => { dirty = false; });
   window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
   male();
+
+  // Rechte Spalte: Vorschau (Desktop/Tablet/Mobil) und KI-Auftrag zur Datei (Stefan, 20.12.2026)
+  const seite = document.getElementById('seite'), raum = document.getElementById('raum'), knopf = document.getElementById('seite-knopf');
+  if (seite && raum && knopf) {
+    const zeigen = an => { raum.classList.toggle('mit-seite', an); seite.hidden = !an; knopf.textContent = an ? 'Vorschau & KI ⟩' : '⟨ Vorschau & KI'; localStorage.setItem('sw-seite', an ? '1' : '0'); if (an && window.swRahmenPassen) setTimeout(window.swRahmenPassen, 30); };
+    zeigen(localStorage.getItem('sw-seite') !== '0');
+    knopf.addEventListener('click', () => zeigen(seite.hidden));
+    const rahmen = document.getElementById('seite-rahmen'), geraet = rahmen && rahmen.parentElement;
+    document.querySelectorAll('#seite-ansichten button').forEach(b => b.addEventListener('click', () => {
+      document.querySelectorAll('#seite-ansichten button').forEach(x => x.classList.toggle('aktiv', x === b));
+      geraet.style.setProperty('--b', b.dataset.b + 'px'); geraet.style.setProperty('--h', b.dataset.h + 'px'); rahmen.width = b.dataset.b; rahmen.height = b.dataset.h;
+      geraet.classList.toggle('geraet-mobil', b.dataset.b !== '1280'); if (window.swRahmenPassen) window.swRahmenPassen();
+    }));
+    const kiForm = document.getElementById('ki-datei'), stand = document.getElementById('ki-stand');
+    if (kiForm && stand) {
+      kiForm.addEventListener('submit', async e => {
+        e.preventDefault();
+        const knopfKi = kiForm.querySelector('button'); knopfKi.disabled = true; stand.hidden = false; stand.innerHTML = '<span class="puls"></span> Lauf wird gestartet …';
+        try {
+          const r = await fetch('/ki/starten', {method: 'POST', body: new FormData(kiForm), credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}});
+          const d = await r.json();
+          if (d.csrf) Object.entries(d.csrf).forEach(([n, v]) => { const i = kiForm.querySelector('input[name="' + n + '"]'); if (i) i.value = v; });
+          if (!r.ok || !d.lauf) { stand.innerHTML = '<span class="fehler">' + (d.meldung || 'Start fehlgeschlagen.') + '</span>'; knopfKi.disabled = false; return; }
+          const t = kiForm.querySelector('textarea'); t.value = t.value.split(': ')[0] + ': '; // Pfad behalten, Auftrag leeren
+          const datei = form.querySelector('[name=pfad]').value;
+          const tick = async () => {
+            const s = await fetch('/ki/status/' + encodeURIComponent(d.lauf), {cache: 'no-store'}).then(x => x.json()).catch(() => null);
+            if (!s) { setTimeout(tick, 5000); return; }
+            if (s.ergebnis === null) { stand.innerHTML = '<span class="puls"></span> <strong>' + (s.letzte_aktion || s.status) + '</strong> <span class="mut">' + (s.dauer_s ? s.dauer_s + ' s · ' : '') + s.kosten_vk + '</span>'; setTimeout(tick, 4000); return; }
+            const geaendert = (s.dateien || []).includes(datei), quellen = s.quellen && Object.keys(s.quellen).length;
+            let html = '<strong>' + ({fertig: 'Fertig', fehler: 'Fehler', abgebrochen: 'Abgebrochen'}[s.status] || s.status) + '</strong> <span class="mut">' + s.dauer_s + ' s · ' + s.kosten_vk + '</span>';
+            if (quellen) html += '<div class="medien-warnung">Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</div>';
+            html += '<div class="antwort">' + (s.ergebnis || '').replace(/[&<>]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;'}[c])) + '</div>';
+            if (s.dateien && s.dateien.length) html += '<div class="mut klein">Geändert: ' + s.dateien.join(', ') + '</div>';
+            if (geaendert) html += form.classList.contains('dirty') ? '<div class="fehler">Die KI hat diese Datei geändert – deine ungespeicherten Änderungen bleiben hier, bis du die Seite neu lädst.</div>' : '<div class="mut klein">Die Datei wurde neu geladen.</div>';
+            stand.innerHTML = html; knopfKi.disabled = false;
+            if (geaendert && !form.classList.contains('dirty')) { sessionStorage.setItem('sw-ki-stand', html); location.reload(); }
+          };
+          setTimeout(tick, 2000);
+        } catch (err) { stand.innerHTML = '<span class="fehler">Start fehlgeschlagen.</span>'; knopfKi.disabled = false; }
+      });
+      const alt = sessionStorage.getItem('sw-ki-stand'); if (alt) { stand.hidden = false; stand.innerHTML = alt; sessionStorage.removeItem('sw-ki-stand'); }
+    }
+  }
 })();

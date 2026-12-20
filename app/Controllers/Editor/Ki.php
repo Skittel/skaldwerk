@@ -114,6 +114,9 @@ class Ki extends Editor
 
     private function weiter(?string $meldung, string $art, ?string $lauf = null): ResponseInterface
     {
+        if ($this->request->isAJAX()) { // Start aus der Editor-Seitenspalte (Stefan, 20.12.2026): Antwort als JSON, die Seite bleibt
+            return $this->response->setStatusCode($art === 'ok' ? 200 : 422)->setJSON(['lauf' => $lauf, 'meldung' => $meldung, 'csrf' => [csrf_token() => csrf_hash()]]); // Token wechselt je Anfrage
+        }
         $r = redirect()->to(\App\Libraries\Hostweiche::url('/ki') . ($lauf ? '?lauf=' . $lauf : ''));
 
         return $meldung === null ? $r : $r->with('meldung', $meldung)->with('meldung_art', $art);

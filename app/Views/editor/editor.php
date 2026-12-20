@@ -19,7 +19,8 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     }
 };
 ?>
-<div class="raum">
+<?php $mitSeite = $datei !== '' && $art === 'text' && $vorschauUrl; // rechte Spalte Vorschau + KI (Stefan, 20.12.2026) ?>
+<div class="raum<?= $mitSeite ? ' mit-seite' : '' ?>" id="raum">
   <aside class="baum">
     <div class="baum-kopf">
       <strong>Dateien</strong>
@@ -58,6 +59,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <?php else: ?>
       <div class="blatt-kopf">
         <h2 class="pfad"><?= esc($datei) ?> <span class="mut"><?= esc(\App\Libraries\Dateien::groesse($bytes)) ?></span></h2>
+        <?php if ($mitSeite): ?><button type="button" class="knopf klein ms-auto" id="seite-knopf" title="Rechte Spalte mit Vorschau und KI ein- oder ausblenden">Vorschau &amp; KI ⟩</button><?php endif; ?>
       </div>
       <?php if ($art === 'text'): ?>
         <?php
@@ -76,12 +78,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             <?php endif; ?>
           </div>
         </form>
-        <?php if (in_array('ki', $rechte, true)): // KI-Auftrag zur geöffneten Datei, wie auf der Bilderseite (Stefan, 20.12.2026) ?>
-          <form method="post" action="/ki/starten" class="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard">
-            <textarea name="prompt" rows="2" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>In der Datei /<?= esc($datei) ?>: </textarea>
-            <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
-          </form>
-        <?php endif; ?>
         <link rel="stylesheet" href="/assets/hljs/github.min.css"><script src="/assets/hljs/highlight.min.js"></script>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
@@ -109,6 +105,32 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
       <?php endif; ?>
     <?php endif; ?>
   </main>
+  <?php if ($mitSeite):
+      $vorschauPfad = in_array(strtolower(pathinfo($datei, PATHINFO_EXTENSION)), ['html', 'htm'], true) ? $datei : '';
+      $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>
+  <aside class="seite" id="seite">
+    <div class="seite-leiste">
+      <nav class="umschalter klein" aria-label="Ansicht" id="seite-ansichten">
+        <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
+      </nav>
+      <span class="mut klein">lädt bei Änderungen selbst neu</span>
+      <a class="knopf klein still" href="/vorschau?ansicht=desktop<?= $vorschauPfad !== '' ? '&amp;pfad=' . rawurlencode($vorschauPfad) : '' ?>" title="Große Vorschau">↗</a>
+    </div>
+    <div class="seite-vorschau">
+      <div class="geraet-auto" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl . $vorschauPfad, 'attr') ?>" width="1280" height="800" title="Vorschau"></iframe></div>
+    </div>
+    <?php if (in_array('ki', $rechte, true)): ?>
+    <div class="seite-ki">
+      <form method="post" action="/ki/starten" class="ki-datei" id="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard">
+        <textarea name="prompt" rows="3" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>In der Datei /<?= esc($datei) ?>: </textarea>
+        <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
+      </form>
+      <div class="ki-stand" id="ki-stand" hidden></div>
+      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Lauf arbeitet gerade – <a href="/ki">zur KI-Seite</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten erst „Bearbeitung übernehmen“.</p><?php endif; ?>
+    </div>
+    <?php endif; ?>
+  </aside>
+  <?php endif; ?>
 </div>
 
 <?php if ($hochladen): ?>
@@ -141,5 +163,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
 </dialog>
 <?php endif; ?>
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
+<script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 </body>
 </html>
