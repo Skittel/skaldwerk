@@ -539,6 +539,12 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .bl-stil:hover .bl-stil-bild img{transform:scale(1.04)}
 .bl-stil:has(input:checked) .bl-stil-bild{background:#fff}
 .bl-stil-name{font-size:12.5px;line-height:1.2}
+.bl-stil-vorschau{position:fixed;z-index:60;width:270px;background:#fff;border:1px solid var(--ka-linie);border-radius:10px;box-shadow:0 10px 30px rgba(16,35,63,.18);overflow:hidden;pointer-events:none;animation:bl-ein .15s ease-out}
+.bl-stil-vorschau img{display:block;width:270px;height:180px;object-fit:contain;background:var(--ka-flaeche)}
+.bl-stil-vorschau-text{padding:8px 10px;font-size:12.5px;line-height:1.4;color:var(--ka-sek);display:flex;flex-direction:column;gap:2px}
+.bl-stil-vorschau-text b{color:var(--ka-kopf);font-size:13px}
+@keyframes bl-ein{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.bl-stil-vorschau{animation:none}}
 /* Formatkacheln (§2): kontrastreiche Seitenverhältnis-Grafik */
 .bl-format-rect{fill:#E2E8F0;stroke:#94A3B8;transition:fill var(--nav-wechsel),stroke var(--nav-wechsel)}
 .bl-kachel:hover .bl-format-rect{fill:#CCFBF1;stroke:#14B8A6}

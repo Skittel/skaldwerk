@@ -222,6 +222,37 @@
     }).catch(function () { sendet = false; kostenAnzeigen(); meldung('Übertragung fehlgeschlagen – Ihre Eingaben bleiben erhalten.', false); });
   }
 
+  // Vergrößerte Stil-Vorschau (Stefan, 20.12.2026): nach 500 ms Mouseover 270 × 180 px über bzw. unter der Kachel,
+  // nur für Kacheln mit Beispielbild; bei Tastaturfokus sofort. Schließt bei Verlassen, Klick, Scrollen, Escape.
+  (function () {
+    var karte = null, timer = null;
+    function weg() { clearTimeout(timer); timer = null; if (karte) karte.hidden = true; }
+    function zeigen(k) {
+      var img = k.querySelector('.bl-stil-bild img'); if (!img) return;
+      if (!karte) {
+        karte = document.createElement('div'); karte.className = 'bl-stil-vorschau'; karte.setAttribute('role', 'tooltip');
+        karte.innerHTML = '<img alt="" width="270" height="180"><div class="bl-stil-vorschau-text"><b></b><span></span></div>';
+        document.body.appendChild(karte);
+      }
+      karte.querySelector('img').src = img.currentSrc || img.src;
+      karte.querySelector('b').textContent = k.querySelector('.bl-stil-name').textContent;
+      karte.querySelector('span').textContent = k.dataset.beschreibung || '';
+      karte.hidden = false;
+      var r = k.getBoundingClientRect(), kb = karte.offsetWidth, kh = karte.offsetHeight;
+      var links = Math.max(8, Math.min(r.left + r.width / 2 - kb / 2, window.innerWidth - kb - 8));
+      var oben = r.top - kh - 10; if (oben < 8) oben = r.bottom + 10;
+      karte.style.left = links + 'px'; karte.style.top = oben + 'px';
+    }
+    document.querySelectorAll('.bl-stil').forEach(function (k) {
+      if (!k.querySelector('.bl-stil-bild img')) return;
+      k.addEventListener('mouseenter', function () { clearTimeout(timer); timer = setTimeout(function () { zeigen(k); }, 500); });
+      k.addEventListener('mouseleave', weg);
+      var radio = k.querySelector('input'); if (radio) { radio.addEventListener('focus', function () { if (radio.matches(':focus-visible')) zeigen(k); }); radio.addEventListener('blur', weg); }
+    });
+    document.addEventListener('pointerdown', weg); window.addEventListener('scroll', weg, true); window.addEventListener('resize', weg);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') weg(); });
+  })();
+
   // ---------- Laufender Auftrag ----------
   function pollen(id, art) {
     laufendeId = id; sendet = true; kostenAnzeigen(); seite.dataset.kiAktiv = '1';

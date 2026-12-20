@@ -81,7 +81,7 @@ $sperreKnopf = ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 
           <div class="bl-kacheln bl-stile" role="radiogroup" aria-label="Bildstil">
             <?php foreach ($stile as $k => [$name, , $tipp]): ?>
               <?php $bildUrl = $stilBild($k); ?>
-              <label class="bl-kachel bl-stil" data-tipp="<?= esc($tipp, 'attr') ?>"><input type="radio" name="stil" value="<?= $k ?>"<?= $k === 'auto' ? ' checked' : '' ?>><span class="bl-stil-bild"><?php if ($bildUrl !== null): ?><img src="<?= esc($bildUrl, 'attr') ?>" alt="" width="84" height="56" loading="lazy" decoding="async" onerror="this.remove()"><?php endif; ?><?= $ikon('stil-' . $k, $k === 'auto' ? 30 : 22) ?></span><span class="bl-stil-name"><?= esc($name) ?></span></label>
+              <label class="bl-kachel bl-stil"<?= $bildUrl !== null ? ' data-beschreibung="' . esc($tipp, 'attr') . '"' : ' data-tipp="' . esc($tipp, 'attr') . '"' ?>><input type="radio" name="stil" value="<?= $k ?>"<?= $k === 'auto' ? ' checked' : '' ?>><span class="bl-stil-bild"><?php if ($bildUrl !== null): ?><img src="<?= esc($bildUrl, 'attr') ?>" alt="" width="84" height="56" loading="lazy" decoding="async" onerror="this.remove()"><?php endif; ?><?= $ikon('stil-' . $k, $k === 'auto' ? 30 : 22) ?></span><span class="bl-stil-name"><?= esc($name) ?></span></label>
             <?php endforeach; ?>
           </div>
           <details class="bl-klapp">
