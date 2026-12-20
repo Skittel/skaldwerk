@@ -92,10 +92,10 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
    <?php $ansichten = \App\Controllers\Editor\Vorschauseite::ANSICHTEN; ?>
    <div class="seite-leiste">
      <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#ki-geraet">
-       <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
+       <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>"><?= esc($name) ?></button><?php endforeach; ?>
      </nav>
      <span class="mut klein rahmen-zeit" id="zeit-ki"></span>
-     <a class="knopf klein still" href="/vorschau" title="Große Vorschau">↗</a>
+     <a class="knopf klein still" data-gross="/vorschau?ansicht={a}" href="/vorschau?ansicht=desktop" title="Große Vorschau in neuem Tab, in der gewählten Ansicht" target="skaldwerk-vorschau">↗</a>
    </div>
    <div class="ki-rahmen rahmen-platz"><div class="geraet-auto" id="ki-geraet" style="--b:1280px;--h:800px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-ki"></iframe></div></div>
  </aside>

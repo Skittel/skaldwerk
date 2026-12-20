@@ -36,6 +36,8 @@
       geraet.style.setProperty('--b', b.dataset.b + 'px'); geraet.style.setProperty('--h', b.dataset.h + 'px');
       if (rahmen) { rahmen.width = b.dataset.b; rahmen.height = b.dataset.h; }
       geraet.classList.toggle('geraet-mobil', b.dataset.b !== '1280');
+      // Der ↗-Link öffnet die große Vorschau in derselben Ansicht (Stefan, 20.12.2026)
+      const gross = nav.parentElement.querySelector('a[data-gross]'); if (gross && b.dataset.ansicht) gross.href = gross.dataset.gross.replace('{a}', b.dataset.ansicht);
       alle();
     }));
   });
