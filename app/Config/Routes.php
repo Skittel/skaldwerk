@@ -81,7 +81,9 @@ switch ($weiche->art) {
             $r->post('zugaenge/anlegen', 'Editor\Zugaenge::anlegen');
             $r->post('zugaenge/aktivieren', 'Editor\Zugaenge::aktivieren');
             $r->post('zugaenge/deaktivieren', 'Editor\Zugaenge::deaktivieren');
-            $r->post('zugaenge/loeschen', 'Editor\Zugaenge::loeschen');
+            $r->post('zugaenge/loeschen', 'Editor\Zugaenge::loeschen'); // „Dauerhaft widerrufen“
+            $r->post('zugaenge/aendern', 'Editor\Zugaenge::aendern'); // Bezeichnung, Berechtigungen, IP (UI-Auftrag Phase 6, §49)
+            $r->post('zugaenge/token', 'Editor\Zugaenge::token'); // Token erneuern
         });
         // Bearbeitungs-API für KI-Agenten (Vertrag 11): Bearer-Token statt Cookie, kein CSRF
         $routes->get('api/bearbeitung/v1/anleitung', 'Api\Bearbeitung\Anleitung::index');

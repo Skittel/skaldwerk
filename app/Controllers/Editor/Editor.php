@@ -131,7 +131,13 @@ class Editor extends EditorBasis
         // Bezeichnung des angebundenen Verwaltungssystems (UI-Auftrag Phase 1, §2.2): aus verwaltungen, kein fester Name in der Oberfläche
         $verwaltung = db_connect()->table('verwaltungen')->select('name, anzeigename')->where('id', $this->webseite['verwaltung_id'])->get()->getRowArray();
 
+        $apiAktiv = null;
+        if ($sperre['art'] === 'api_zugang') { // globale Meldung „Externer API-Zugriff aktiv“ (UI-Auftrag Phase 6, §50)
+            $apiAktiv = db_connect()->table('api_zugaenge')->select('id, bemerkung, angelegt_von_name, aktiv_bis')->where('id', (int) $sperre['inhaber_id'])->where('webseite_id', $this->webseite['id'])->get()->getRowArray();
+        }
+
         return [
+            'apiAktiv'    => $apiAktiv,
             'sitzung'     => $this->sitzung,
             'webseite'    => $this->webseite,
             'rechte'      => SitzungModel::rechte($this->sitzung),

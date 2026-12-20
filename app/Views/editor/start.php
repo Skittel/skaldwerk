@@ -40,6 +40,14 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
       <p class="mut klein"><?= (int) $monat['laeufe'] ?> KI-Aufträge<?= $monat['bilder'] ? ', davon ' . (int) $monat['bilder'] . ' Bilder' : '' ?><?= $limit['limit'] !== null ? ' · Limit ' . esc(Kosten::euro((float) $limit['limit'])) : ' · kein Limit' ?></p>
       <p class="mut klein"><a href="/verbrauch">Verbrauch im Einzelnen</a></p>
     </div>
+    <?php if (! empty($apiZugaenge)): // UI-Auftrag Phase 6, §45 ?>
+    <div class="kachel">
+      <h3>API-Zugänge</h3>
+      <p class="gross"><?= (int) $apiZugaenge['aktiv'] ?> <span class="mut">heute aktiv</span></p>
+      <p class="mut klein"><?= (int) $apiZugaenge['gesamt'] ?> <?= $apiZugaenge['gesamt'] === 1 ? 'Zugang' : 'Zugänge' ?> für externe KI-Agenten und Entwicklungssysteme</p>
+      <p class="mut klein"><a href="/zugaenge">API-Zugänge verwalten</a></p>
+    </div>
+    <?php endif; ?>
   </section>
 
   <section class="letzte">

@@ -64,6 +64,7 @@
           <div class="mut klein">Sitzung läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 11, 5)) ?> Uhr</div>
           <?php if ($vorschauUrl): ?><a class="menue-eintrag" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau in neuem Tab ↗</a><?php endif; ?>
           <a class="menue-eintrag<?= ($seite ?? '') === 'verbrauch' ? ' aktiv' : '' ?>" href="/verbrauch"><?= $navIkon('verbrauch') ?> KI-Verbrauch <span class="mut klein">Nutzung und Monatslimit</span></a>
+          <?php if (in_array('api_zugang', $rechte, true)): // UI-Auftrag Phase 6, §45: kein Hauptmenüpunkt ?><a class="menue-eintrag<?= ($seite ?? '') === 'zugaenge' ? ' aktiv' : '' ?>" href="/zugaenge"><?= $navIkon('zugaenge') ?> API-Zugänge <span class="mut klein">Externe KI-Agenten und Entwicklungssysteme</span></a><?php endif; ?>
           <form method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>
         </div>
       </details>
@@ -152,12 +153,19 @@ document.querySelectorAll('#dialog-online [data-schliessen]').forEach(function (
 })();
 document.addEventListener('click', function (e) { document.querySelectorAll('details.menue-info[open], details.menue-wer[open], details.menue-verwaltung[open]').forEach(function (d) { if (!d.contains(e.target)) d.open = false; }); });</script>
 <?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung <?= esc(session()->getFlashdata('meldung_art') ?? 'ok', 'attr') ?>"><?= esc($m) ?></div><?php endif; ?>
+<?php if ($sperre['art'] === 'api_zugang'): // UI-Auftrag Phase 6, §50: globale Meldung auf allen Seiten ?>
+  <div class="hinweis api" role="status">
+    <strong>Externer API-Zugriff aktiv</strong> – „<?= esc($apiAktiv['bemerkung'] ?? $sperre['inhaber']) ?>“ · <?= esc($apiAktiv['angelegt_von_name'] ?? '') ?> · Aktiv bis heute, 24:00 Uhr – Die Website kann währenddessen ausschließlich über diesen API-Zugang bearbeitet werden.
+    <?php if (! empty($apiAktiv) && in_array('api_zugang', $rechte, true)): ?>
+      <form class="inline" method="post" action="/zugaenge/deaktivieren" onsubmit="return confirm('Der externe KI-Agent könnte derzeit Änderungen vorbereiten. Nach der Deaktivierung kann er keine weiteren Änderungen übermitteln.\n\nAPI-Zugang „<?= esc($apiAktiv['bemerkung'], 'js') ?>“ jetzt deaktivieren?')"><?= csrf_field() ?><input type="hidden" name="id" value="<?= (int) $apiAktiv['id'] ?>"><input type="hidden" name="zurueck" value="<?= esc(parse_url((string) current_url(), PHP_URL_PATH) ?: '/', 'attr') ?>"><button class="knopf klein" type="submit">API-Zugang deaktivieren</button></form>
+    <?php endif; ?>
+  </div>
+<?php endif; ?>
 <?php if ($kiAktiv): ?>
   <div class="hinweis ki">Ein KI-Auftrag wird gerade ausgeführt. Solange ist nur Lesen möglich.</div>
-<?php elseif (! $haelt): ?>
+<?php elseif (! $haelt && $sperre['art'] !== 'api_zugang'): ?>
   <div class="hinweis">
     <?php if ($sperre['art'] === 'frei'): ?>Sie befinden sich im Lesemodus.
-    <?php elseif ($sperre['art'] === 'api_zugang'): ?>Diese Website wird derzeit über den API-Zugang „<?= esc($sperre['inhaber']) ?>“ bearbeitet (bis <?= esc(substr((string) $sperre['bis'], 11, 5)) ?> Uhr).
     <?php else: ?>Diese Website wird derzeit von <?= esc($sperre['inhaber']) ?> bearbeitet (seit <?= esc(substr((string) $sperre['seit'], 11, 5)) ?> Uhr).<?php endif; ?>
     <?php if (in_array('bearbeiten', $rechte, true) && $sperre['art'] !== 'api_zugang'): ?>
       <form class="inline" method="post" action="/uebernehmen"><?= csrf_field() ?><button class="knopf klein" type="submit"><?= $sperre['art'] === 'frei' ? 'Bearbeitung beginnen' : 'Bearbeitung übernehmen' ?></button></form>

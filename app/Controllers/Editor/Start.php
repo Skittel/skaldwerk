@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers\Editor;
 
+use App\Models\SitzungModel;
 use App\Libraries\Ki\Kosten;
 use CodeIgniter\I18n\Time;
 
@@ -23,7 +24,14 @@ class Start extends Editor
         $staende = $db->table('staende')->where('webseite_id', $this->webseite['id'])->countAllResults();
         $kiHeute = $db->table('log')->where('webseite_id', $this->webseite['id'])->whereIn('aktion', ['ki_lauf', 'ki_bild'])->where('zeit >=', $erster->toDateTimeString())->countAllResults();
 
+        $apiZugaenge = null;
+        if (in_array('api_zugang', SitzungModel::rechte($this->sitzung), true)) { // Startseiten-Karte (UI-Auftrag Phase 6, §45)
+            $z = $db->table('api_zugaenge')->where('webseite_id', $this->webseite['id'])->where('geloescht_am', null)->get()->getResultArray();
+            $apiZugaenge = ['gesamt' => count($z), 'aktiv' => count(array_filter($z, [\App\Libraries\ApiZugaenge::class, 'aktiv']))];
+        }
+
         return view('editor/start', $this->ansicht() + [
+            'apiZugaenge' => $apiZugaenge,
             'zahlen'   => $this->arbeit->kennzahlen(),
             'verlauf'  => $verlauf,
             'staende'  => $staende,

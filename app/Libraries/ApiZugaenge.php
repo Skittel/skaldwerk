@@ -12,6 +12,13 @@ final class ApiZugaenge
     /** Rechte, die ein Zugang nie bekommt */
     public const NIE = ['stand_einfrieren', 'vorschau_kunde', 'api_zugang'];
 
+    /** Wählbare Berechtigungen mit Erklärung (UI-Auftrag Phase 6, §47) – nur Rechte, die die Bearbeitungs-API tatsächlich prüft */
+    public const RECHTE_TEXT = [
+        'bearbeiten' => ['Bearbeiten', 'Website-Dateien erstellen und verändern'],
+        'hochladen'  => ['Hochladen', 'Bilder und andere unterstützte Dateien übertragen'],
+        'ki'         => ['KI verwenden', 'Kostenpflichtige KI-Funktionen nutzen; die Kosten zählen auf das Monatslimit der Website'],
+    ];
+
     /** Unbenutzte Zugänge verschwinden nach so vielen Tagen */
     public const UNBENUTZT_TAGE = 90;
 
@@ -74,7 +81,7 @@ final class ApiZugaenge
             return $stand['inhaber'] . ' bearbeitet gerade; erst übernehmen.';
         }
         if ($stand['art'] === 'api_zugang' && $stand['inhaber_id'] !== (string) $zugang['id']) {
-            return 'Ein anderer API-Zugang („' . $stand['inhaber'] . '“) ist schon aktiv.';
+            return 'Ein anderer Zugang ist schon aktiv: ' . $stand['inhaber'] . '.';
         }
         if ($db->table('ki_laeufe')->where('webseite_id', $webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->countAllResults() > 0) {
             return 'Ein KI-Lauf läuft noch; bitte abwarten.';
@@ -109,6 +116,60 @@ final class ApiZugaenge
         self::deaktivieren($zugang, $webseite);
         db_connect()->table('api_zugaenge')->where('id', $zugang['id'])->update(['geloescht_am' => Time::now()->toDateTimeString(), 'token_hash' => 'geloescht-' . bin2hex(random_bytes(20))]);
         Protokoll::schreiben((int) $webseite['id'], 'api_zugang_geloescht', $akteur, ['zugang_id' => (int) $zugang['id'], 'bemerkung' => $zugang['bemerkung'], 'durch' => $durch]);
+    }
+
+    /** Bezeichnung, Berechtigungen und IP-Beschränkung ändern (§49); Token bleibt */
+    public static function aendern(array $zugang, array $webseite, array $neu, array $akteur): void
+    {
+        db_connect()->table('api_zugaenge')->where('id', $zugang['id'])->update(['bemerkung' => $neu['bemerkung'], 'ip_liste' => json_encode($neu['ips']), 'rechte' => json_encode($neu['rechte'])]);
+        Protokoll::schreiben((int) $webseite['id'], 'api_zugang_geaendert', $akteur + ['zugang_id' => (int) $zugang['id'], 'zugang_bemerkung' => $neu['bemerkung']], [
+            'vorher' => ['bemerkung' => $zugang['bemerkung'], 'rechte' => self::rechte($zugang), 'ip_liste' => (array) json_decode((string) ($zugang['ip_liste'] ?? '[]'), true)],
+            'nachher' => ['bemerkung' => $neu['bemerkung'], 'rechte' => $neu['rechte'], 'ip_liste' => $neu['ips']],
+        ]);
+    }
+
+    /** Token erneuern (§49): altes sofort ungültig; liefert das neue Token im Klartext (einmalig) */
+    public static function tokenErneuern(array $zugang, array $webseite, array $akteur): string
+    {
+        [$token, $hash] = self::tokenErzeugen();
+        db_connect()->table('api_zugaenge')->where('id', $zugang['id'])->update(['token_hash' => $hash]);
+        Protokoll::schreiben((int) $webseite['id'], 'api_zugang_token_neu', $akteur + ['zugang_id' => (int) $zugang['id'], 'zugang_bemerkung' => $zugang['bemerkung']]);
+
+        return $token;
+    }
+
+    /** Anleitung der Bearbeitungs-API (ohne Token abrufbar) – Dokumentationsadresse, sofern keine eigene konfiguriert ist */
+    public static function anleitungUrl(): string
+    {
+        $eigene = (string) (config('Skaldwerk')->dokuUrl ?? '');
+
+        return $eigene !== '' ? $eigene : Hostweiche::url('/api/bearbeitung/v1/anleitung');
+    }
+
+    /**
+     * „KI-Anweisung kopieren“ (§51): lokal erzeugter Text mit echten Angaben – Projekt, Kennung, Dokumentation,
+     * Endpunkt, Authentifizierung (Token getrennt), Berechtigungen, Ziel, Vorgehen. Kein Token, keine erfundenen Funktionen.
+     */
+    public static function anweisung(array $zugang, array $webseite): string
+    {
+        $basis  = Hostweiche::url('/api/bearbeitung/v1');
+        $rechte = self::rechte($zugang);
+        $namen  = array_map(static fn ($r) => self::RECHTE_TEXT[$r][0] ?? $r, $rechte);
+        $z = [
+            'Projekt: ' . $webseite['name'] . ' (Kennung ' . $webseite['kennung'] . ')',
+            'Du bearbeitest die Website „' . $webseite['name'] . '“ über die Skaldwerk-Bearbeitungs-API. Lies zuerst die Dokumentation, sie beschreibt alle Aufrufe und Regeln:',
+            'Dokumentation: ' . self::anleitungUrl(),
+            'API-Endpunkt: ' . $basis . '/',
+            'Authentifizierung: Kopfzeile „Authorization: Bearer <Token>“ bei jedem Aufruf. Das Token erhältst du getrennt von dieser Anweisung; lege es nie in Dateien, URLs oder Antworten ab.',
+            'Berechtigungen dieses Zugangs („' . $zugang['bemerkung'] . '“): ' . implode(', ', $namen) . '.',
+            'Ziel: [Hier beschreiben, was an der Website geändert werden soll.]',
+            'Vorgehen: 1. GET /webseite lesen (Name, Sprache, ob du die Bearbeitung hältst). 2. GET /dateien und die betroffenen Dateien mit GET /dateien/{pfad} lesen. 3. Vor größeren Änderungen POST /schnappschuesse mit Bemerkung. 4. Ändern mit PUT /dateien/{pfad}, POST /dateien/{pfad}/ersetzen, POST /dateien/{pfad}/umbenennen oder DELETE /dateien/{pfad}'
+                . (in_array('ki', $rechte, true) ? '; für größere Aufgaben kann POST /ki-laeufe einen KI-Lauf in Skaldwerk starten' : '') . '. 5. Ergebnis über die Adresse aus GET /vorschau prüfen.',
+            'Hinweise: Der Zugang ist nur an Tagen nutzbar, an denen ihn eine Person in Skaldwerk für heute aktiviert hat (Antwort 401 zugang_inaktiv: die Person bitten, den Zugang zu aktivieren). Solange er aktiv ist, hält er die Bearbeitung exklusiv. Jede Änderung wird automatisch im Verlauf festgehalten.',
+            'Die Veröffentlichung erfolgt separat durch Menschen über das angebundene Verwaltungssystem.',
+        ];
+
+        return implode("\n", $z);
     }
 
     /** 90 Tage unbenutzt → weg (Vertrag 11.1); läuft im Worker und beim Öffnen der Zugangsseite. */

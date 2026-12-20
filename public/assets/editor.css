@@ -1545,3 +1545,46 @@ body:has(.kv-seite){background:var(--sw-bg)}
 .kv-dialog menu{display:flex;justify-content:flex-end;gap:.5rem;padding:0;margin:1rem 0 0}
 .kv-dialog .knopf.gefahr{background:var(--sw-fehler);border-color:var(--sw-fehler);color:#fff}
 @media (max-width:760px){.kv-form{grid-template-columns:1fr}.kv-daten{grid-template-columns:1fr}}
+
+/* ---- API-Zugänge (UI-Auftrag Phase 6, 20.12.2026, §45–§50) ---- */
+.az-seite{background:var(--sw-bg)}
+body:has(.az-seite){background:var(--sw-bg)}
+.az-intro{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap}
+.az-intro p{max-width:72ch}
+.az-kopf{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.az-kopf h3{display:flex;align-items:center;gap:8px}
+.az-name{margin:0;font-size:16px;color:var(--sw-kopf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.az-gruppe{display:flex;flex-direction:column;gap:12px}
+.az-karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:16px}
+.az-karte{gap:10px}
+.az-karte.aktiv{border-color:#BFECE6;box-shadow:0 0 0 2px #D5F5F1,var(--sw-schatten)}
+.az-daten{margin:0;display:grid;grid-template-columns:1fr 1fr;gap:6px 14px;font-size:13px}
+.az-daten div{display:flex;flex-direction:column;gap:1px;min-width:0}
+.az-daten dt{color:var(--sw-sek);font-size:12px}
+.az-daten dd{margin:0;color:var(--sw-text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.az-daten code{font-size:12px}
+.az-aktionen{display:flex;flex-wrap:wrap;gap:6px;padding-top:4px;border-top:1px solid var(--sw-linie);align-items:center}
+.az-weitere{position:relative;margin-left:auto}
+.az-weitere>summary{list-style:none;cursor:pointer}
+.az-weitere>summary::-webkit-details-marker{display:none}
+.az-menue{position:absolute;right:0;top:calc(100% + 4px);z-index:20;min-width:260px;background:#fff;border:1px solid var(--sw-linie);border-radius:10px;box-shadow:var(--sw-schatten-stark);padding:6px;display:flex;flex-direction:column}
+.az-menue button{font:inherit;text-align:left;background:none;border:0;padding:8px 10px;border-radius:6px;color:var(--sw-text);cursor:pointer}
+.az-menue button:hover{background:var(--sw-hover)}
+.az-menue button.gefahr{color:var(--sw-fehler)}
+.az-token p{margin:0}
+.az-tokenwert{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.az-tokenwert code{font-size:14px;padding:8px 12px;background:#fff;border:1px solid var(--sw-linie);border-radius:8px;word-break:break-all;user-select:all}
+.az-dialog{max-width:520px;width:min(92vw,520px)}
+.az-dialog h3{margin:0 0 .8rem}
+.az-feld{display:flex;flex-direction:column;gap:4px;margin:.7rem 0 0;font-size:.9rem;color:var(--sw-sek)}
+.az-dialog .az-feld input{display:block;width:100%;margin:0;padding:.5rem .6rem;border:1px solid var(--sw-linie);border-radius:.4rem;font:inherit;color:var(--sw-text)}
+.az-rechte{border:1px solid var(--sw-linie);border-radius:.5rem;padding:.6rem .8rem;margin:.9rem 0 0;display:flex;flex-direction:column;gap:.5rem}
+.az-rechte legend{font-size:.9rem;color:var(--sw-sek);padding:0 .3rem}
+.az-recht{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin:0;color:var(--sw-text);font-size:.92rem;cursor:pointer}
+.az-recht input{margin-top:3px}
+.az-recht span span{display:block;font-size:.85rem}
+.az-dialog menu{display:flex;justify-content:flex-end;gap:.5rem;padding:0;margin:1rem 0 0}
+.az-dialog .knopf.gefahr{background:var(--sw-fehler);border-color:var(--sw-fehler);color:#fff}
+.hinweis.api{background:#E6F7F5;border-color:#BFECE6;color:#0B5A53}
+.hinweis.api form{margin-left:auto}
+@media (max-width:760px){.az-daten{grid-template-columns:1fr}}

@@ -14,6 +14,9 @@ class Skaldwerk extends BaseConfig
     /** Domain, unter der Editor- und Vorschauhosts liegen: <kennung>.domain, <zufall>-<kennung>.domain */
     public string $domain = 'skaldwerk.site';
 
+    /** Öffentliche Dokumentation der Bearbeitungs-API für „KI-Anweisung kopieren“ (UI-Auftrag Phase 6, §51); leer = Anleitung des Editor-Hosts */
+    public ?string $dokuUrl = null;
+
     /** Wurzel für Arbeitsstände, Blobs und Pakete (außerhalb von public/) */
     public string $ablage = '/var/lib/skaldwerk';
 
