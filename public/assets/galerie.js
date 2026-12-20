@@ -99,6 +99,7 @@ window.swGalerie = function (wurzel, opt) {
   });
 
   return {
+    sichtbar: gefiltert,
     setzen: function (bilder) {
       zustand.bilder = bilder || [];
       var vorhanden = {}; zustand.bilder.forEach(function (b) { vorhanden[b.pfad] = true; });

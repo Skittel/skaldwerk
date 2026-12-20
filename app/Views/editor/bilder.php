@@ -20,6 +20,8 @@ $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" 
     'einpassen' => '<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>',
     'original' => '<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>',
     'mehr'     => '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+    'links'    => '<path d="m15 18-6-6 6-6"/>',
+    'rechts'   => '<path d="m9 18 6-6-6-6"/>',
     'tipps'    => '<path d="M9 18h6"/><path d="M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.5 2-1.5 3h-5c0-1-.5-2-1.5-3Z"/>',
     'stil-auto' => '<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/><path d="M19 15c.3 1.7 1.3 2.7 3 3-1.7.3-2.7 1.3-3 3-.3-1.7-1.3-2.7-3-3 1.7-.3 2.7-1.3 3-3Z"/>',
     'stil-foto' => '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
@@ -168,12 +170,16 @@ $sperreKnopf = ($sperre['art'] ?? 'frei') === 'frei' ? 'Bearbeitung beginnen' : 
         <button type="button" class="knopf primaer klein" id="bl-auswahl-verwenden"><?= $sparkles ?> Auf Website verwenden</button>
       </div>
       <div class="bl-upload-stand" id="bl-upload-stand" hidden></div>
+      <?php if ($schreiben): ?><div class="bl-ablage" id="bl-ablage" hidden aria-hidden="true"><div><?= $ikon('hochladen', 36) ?><p id="bl-ablage-text">Bilder hier ablegen, um sie hochzuladen</p></div></div><?php endif; ?>
       <div class="bl-galerie-flaeche" id="bl-galerie" tabindex="-1"></div>
     </div>
 
     <div class="bl-rechts" id="bl-vorschau-ansicht"<?= $info === null ? ' hidden' : '' ?>>
       <div class="ki-werkzeuge bl-werkzeuge">
         <span class="bl-titel bl-vorschau-name" id="bl-vorschau-name"></span>
+        <nav class="bl-nav" id="bl-nav" aria-label="Bild wechseln" hidden>
+          <button type="button" class="ikon" data-nav="-1" data-tipp="Vorheriges Bild (Pfeil links)" aria-label="Vorheriges Bild"><?= $ikon('links', 18) ?></button><span id="bl-nav-text"></span><button type="button" class="ikon" data-nav="1" data-tipp="Nächstes Bild (Pfeil rechts)" aria-label="Nächstes Bild"><?= $ikon('rechts', 18) ?></button>
+        </nav>
         <nav class="umschalter klein" id="bl-ansichten" aria-label="Darstellung" hidden>
           <button type="button" data-ansicht="ergebnis" class="aktiv" data-tipp="Das bearbeitete Bild">Ergebnis</button><button type="button" data-ansicht="original" id="bl-ansicht-original">Original</button><button type="button" data-ansicht="vergleich" data-tipp="Beide Bilder übereinander mit verschiebbarem Trennregler">Vergleich</button>
         </nav>

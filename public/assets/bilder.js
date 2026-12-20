@@ -56,7 +56,7 @@
       var leiste = $('bl-auswahlleiste'); leiste.hidden = !auswahl.length;
       $('bl-auswahl-text').textContent = auswahl.length + (auswahl.length === 1 ? ' Bild ausgewählt' : ' Bilder ausgewählt');
     },
-    gerendert: function () { var n = galerie.bilder().filter(function (b) { return !b.entwurf; }).length, e = galerie.bilder().length - n; $('bl-anzahl').textContent = '(' + n + (e ? ' · ' + e + ' ' + (e === 1 ? 'Entwurf' : 'Entwürfe') : '') + ')'; }
+    gerendert: function () { navAktualisieren(); var n = galerie.bilder().filter(function (b) { return !b.entwurf; }).length, e = galerie.bilder().length - n; $('bl-anzahl').textContent = '(' + n + (e ? ' · ' + e + ' ' + (e === 1 ? 'Entwurf' : 'Entwürfe') : '') + ')'; }
   });
   galerie.setzen(daten);
   $('bl-suche').addEventListener('input', function () { galerie.suchen(this.value); });
@@ -120,16 +120,28 @@
       var f = this.files[0]; if (!f || !ersetzenPfad) return; var pfad = ersetzenPfad; ersetzenPfad = null;
       frage('Bild ersetzen?', '/' + pfad + ' wird durch „' + f.name + '“ ersetzt. Die Darstellung ändert sich an allen Stellen, an denen dieses Bild verwendet wird.', 'Ersetzen').then(function (ja) { if (ja) hochladen([f], {zielpfad: pfad, ueberschreiben: '1'}); });
     });
-    var flaeche = $('bl-galerie');
-    ['dragenter', 'dragover'].forEach(function (ev) { flaeche.addEventListener(ev, function (e) { if (!e.dataTransfer || !Array.prototype.some.call(e.dataTransfer.types, function (t) { return t === 'Files'; })) return; e.preventDefault(); flaeche.classList.add('ablage'); }); });
-    flaeche.addEventListener('dragleave', function (e) { if (!flaeche.contains(e.relatedTarget)) flaeche.classList.remove('ablage'); });
-    flaeche.addEventListener('drop', function (e) { if (!e.dataTransfer || !e.dataTransfer.files.length) return; e.preventDefault(); flaeche.classList.remove('ablage'); hochladen(Array.prototype.slice.call(e.dataTransfer.files)); });
+    // Ablegen (§5): die ganze rechte Galeriefläche nimmt Dateien an; Zähler, weil dragenter/dragleave für jedes Kind feuern
+    var ablageZiel = $('bl-galerie-ansicht'), ablage = $('bl-ablage'), ablageTiefe = 0;
+    function ablageZeigen(e) {
+      var n = 0; try { n = Array.prototype.filter.call(e.dataTransfer.items || [], function (it) { return it.kind === 'file'; }).length; } catch (x) { n = 0; }
+      $('bl-ablage-text').textContent = n > 1 ? n + ' Bilder zum Hochladen ablegen' : 'Bilder hier ablegen, um sie hochzuladen';
+      ablage.hidden = false;
+    }
+    function ablageWeg() { ablageTiefe = 0; ablage.hidden = true; }
+    ablageZiel.addEventListener('dragenter', function (e) { if (!hatDateien(e)) return; e.preventDefault(); ablageTiefe++; ablageZeigen(e); });
+    ablageZiel.addEventListener('dragover', function (e) { if (!hatDateien(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+    ablageZiel.addEventListener('dragleave', function (e) { if (!hatDateien(e)) return; ablageTiefe = Math.max(0, ablageTiefe - 1); if (ablageTiefe === 0) ablageWeg(); });
+    ablageZiel.addEventListener('drop', function (e) { if (!hatDateien(e)) return; e.preventDefault(); ablageWeg(); var dateien = Array.prototype.slice.call(e.dataTransfer.files); if (dateien.length) hochladen(dateien); });
     document.addEventListener('paste', function (e) {
       var ziel = e.target; if (ziel && (ziel.tagName === 'INPUT' || ziel.tagName === 'TEXTAREA' || ziel.isContentEditable)) return; // normales Einfügen von Text bleibt
       var dateien = []; Array.prototype.forEach.call((e.clipboardData || {}).items || [], function (it) { if (it.kind === 'file' && /^image\//.test(it.type)) { var f = it.getAsFile(); if (f) dateien.push(new File([f], f.name && f.name !== 'image.png' ? f.name : 'zwischenablage-' + new Date().toISOString().replace(/[-:T]/g, '').slice(0, 14) + '.' + (it.type.split('/')[1] || 'png').replace('jpeg', 'jpg'), {type: f.type})); } });
       if (dateien.length) { e.preventDefault(); hochladen(dateien); }
     });
   }
+  function hatDateien(e) { return !!(e.dataTransfer && Array.prototype.some.call(e.dataTransfer.types || [], function (t) { return t === 'Files'; })); }
+  // Der Browser darf eine daneben abgelegte Datei nie selbst öffnen – auch im Lesemodus
+  document.addEventListener('dragover', function (e) { if (hatDateien(e)) e.preventDefault(); });
+  document.addEventListener('drop', function (e) { if (hatDateien(e)) e.preventDefault(); });
   function hochladen(dateien, extra) {
     if (!dateien.length || !schreiben) return;
     var stand = $('bl-upload-stand'), ok = 0, meldungen = [];
@@ -254,7 +266,36 @@
     ['bl-galerie-ansicht', 'bl-vorschau-ansicht', 'bl-varianten-ansicht'].forEach(function (id) { $(id).hidden = id !== rechts; });
     kostenAnzeigen(); hinweisStandard();
   }
-  function galerieZeigen() { aktuellerPfad = null; zeigen('bl-erstellen', 'bl-galerie-ansicht'); history.replaceState(null, '', '/bilder'); }
+  var galerieScroll = 0;
+  function galerieZeigen() { aktuellerPfad = null; aktuelleInfo = null; zeigen('bl-erstellen', 'bl-galerie-ansicht'); history.replaceState(null, '', '/bilder'); $('bl-galerie').scrollTop = galerieScroll; navAktualisieren(); }
+  // Navigation in der großen Vorschau (Stefan, 20.12.2026): folgt der sichtbaren Galerie (Suche, Filter, Sortierung)
+  function navListe() { return galerie.sichtbar().map(function (b) { return b.pfad; }); }
+  function navAktualisieren() {
+    var nav = $('bl-nav'); if (!aktuellerPfad || $('bl-vorschau-ansicht').hidden) { nav.hidden = true; return; }
+    var l = navListe(), i = l.indexOf(aktuellerPfad);
+    nav.hidden = l.length < 2 || i < 0; if (nav.hidden) return;
+    $('bl-nav-text').textContent = 'Bild ' + (i + 1) + ' von ' + l.length;
+    nav.querySelector('[data-nav="-1"]').disabled = i === 0; nav.querySelector('[data-nav="1"]').disabled = i === l.length - 1;
+  }
+  function navWechseln(richtung) {
+    var l = navListe(), i = l.indexOf(aktuellerPfad); if (i < 0) return; var ziel = l[i + richtung]; if (!ziel) return;
+    var an = $('bl-anweisung');
+    var weiter = an && an.value.trim() ? frage('Anweisung verwerfen?', 'Ihre Bearbeitungsanweisung gilt nur für das aktuelle Bild und geht beim Wechsel verloren.', 'Trotzdem wechseln') : Promise.resolve(true);
+    weiter.then(function (ja) { if (ja) bearbeitenOeffnen(ziel); });
+  }
+  $('bl-nav').addEventListener('click', function (e) { var k = e.target.closest('[data-nav]'); if (k && !k.disabled) navWechseln(parseInt(k.dataset.nav, 10)); });
+  document.addEventListener('keydown', function (e) {
+    if ($('bl-vorschau-ansicht').hidden || document.querySelector('dialog[open]')) return;
+    var t = e.target;
+    if (t && t !== document.body && t !== document.documentElement && t.closest('input, textarea, select, button, a, [contenteditable], [role="slider"], [tabindex]:not([tabindex="-1"])')) return;
+    if (e.key === 'ArrowLeft') { navWechseln(-1); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { navWechseln(1); e.preventDefault(); }
+    else if (e.key === 'Escape') {
+      if (!menue.hidden) return; // Menü schließt sich selbst
+      if (ansicht !== 'ergebnis') { ansichtSetzen('ergebnis'); e.preventDefault(); return; } // Vergleichsansicht hat Vorrang
+      galerieZeigen(); e.preventDefault();
+    }
+  }, true);
   $('bl-zurueck').addEventListener('click', galerieZeigen);
   $('bl-varianten-zurueck').addEventListener('click', galerieZeigen);
 
@@ -263,19 +304,20 @@
     var alterText = behalteText && $('bl-anweisung') ? $('bl-anweisung').value : '';
     fetch('/bilder/info?pfad=' + encodeURIComponent(pfad), {cache: 'no-store'}).then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
       if (!info) { meldung('Das Bild wurde nicht gefunden.', false); listeLaden(); return; }
+      if (!$('bl-galerie-ansicht').hidden) galerieScroll = $('bl-galerie').scrollTop;
       bearbeitenRendern(info); if (alterText && $('bl-anweisung')) $('bl-anweisung').value = alterText;
-      vorschauZeigen(info); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); history.replaceState(null, '', '/bilder?bild=' + encodeURIComponent(pfad));
+      vorschauZeigen(info); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); history.replaceState(null, '', '/bilder?bild=' + encodeURIComponent(pfad)); navAktualisieren();
     });
   }
   // Schnellaktionen (§7): nur, was das Bearbeitungsmodell leisten kann – gleiche Abmessungen, kein transparenter Hintergrund.
   // „…“ am Ende markiert eine Stelle, die der Nutzer ergänzt; sie wird nach dem Einfügen markiert.
   var SCHNELL = [
-    ['Hintergrund freistellen', 'Entferne den Hintergrund, ersetze ihn durch eine gleichmäßige weiße Fläche und erhalte das Hauptmotiv möglichst unverändert.', 'Das Ergebnis erhält einen einfarbigen Hintergrund, keine Transparenz'],
-    ['Hintergrund verändern', 'Ersetze den bisherigen Hintergrund durch …', 'Nach dem Einfügen beschreiben Sie den neuen Hintergrund'],
-    ['Bild heller gestalten', 'Helle das Bild auf und erhalte natürliche Farben und Kontraste.', null],
+    ['Motiv freistellen', 'Entferne den Hintergrund, ersetze ihn durch eine gleichmäßige weiße Fläche und erhalte das Hauptmotiv möglichst unverändert.', 'Das Ergebnis erhält einen einfarbigen Hintergrund, keine Transparenz'],
+    ['Hintergrund ändern', 'Ersetze den bisherigen Hintergrund durch …', 'Nach dem Einfügen beschreiben Sie den neuen Hintergrund'],
+    ['Aufhellen', 'Helle das Bild auf und erhalte natürliche Farben und Kontraste.', null],
     ['Farben anpassen', 'Passe die Farben des Bildes wie folgt an: …', 'Nach dem Einfügen beschreiben Sie die gewünschten Farben'],
     ['Objekt entfernen', 'Entferne folgendes Objekt aus dem Bild und ergänze den Hintergrund passend: …', 'Nach dem Einfügen benennen Sie das Objekt'],
-    ['Bild schärfer darstellen', 'Verbessere die wahrgenommene Schärfe und Detailzeichnung des Bildes.', null],
+    ['Schärfen', 'Verbessere die wahrgenommene Schärfe und Detailzeichnung des Bildes.', null],
     ['Schwarz-Weiß', 'Erstelle eine kontrastreiche Schwarz-Weiß-Version des Bildes.', null]
   ];
   function dateiEintrag(p) {
@@ -321,7 +363,8 @@
     } else {
       h += '<form id="bl-form-bearbeiten" autocomplete="off"><input type="hidden" name="pfad" value="' + esc(info.pfad) + '">'
         + '<label class="bl-label" for="bl-anweisung">Was möchten Sie an diesem Bild ändern?</label>'
-        + '<textarea id="bl-anweisung" name="anweisung" class="bl-textarea" rows="3" maxlength="4000" placeholder="Beschreiben Sie beispielsweise, welche Farben, Gegenstände oder Details verändert werden sollen …"' + (darfKi ? '' : ' disabled') + '></textarea>'
+        + '<div class="ki-feld"><textarea id="bl-anweisung" name="anweisung" class="bl-textarea" rows="3" maxlength="4000" placeholder="Beschreiben Sie beispielsweise, welche Farben, Gegenstände oder Details verändert werden sollen …"' + (darfKi ? '' : ' disabled') + '></textarea>'
+        + '<button type="button" class="ikon ki-gross" id="bl-gross-bearbeiten" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern">' + galerie.svg('gross', 16) + '</button></div>'
         + '<div class="bl-vorschlaege">' + SCHNELL.map(function (s) { return '<button type="button" data-vorschlag="' + esc(s[1]) + '"' + (s[2] ? ' data-tipp="' + esc(s[2]) + '"' : '') + '>' + esc(s[0]) + '</button>'; }).join('') + '</div>'
         + '<div class="bl-label">Ergebnis speichern</div>'
         + '<label class="bl-wahl"><input type="radio" name="ersetzen" value="0" checked><span><b>Als neues Bild speichern</b><small>Das Original bleibt unverändert erhalten.</small></span></label>'
@@ -353,7 +396,9 @@
     var fb = $('bl-form-bearbeiten');
     if (fb) {
       var an = $('bl-anweisung');
-      an.addEventListener('input', kostenAnzeigen);
+      var hoeheAn = function () { an.style.height = 'auto'; an.style.height = Math.min(Math.max(140, an.scrollHeight + 2), Math.floor(document.querySelector('.ki-links').clientHeight * (seite.classList.contains('ki-gross-feld') ? 0.6 : 0.35))) + 'px'; };
+      an.addEventListener('input', function () { hoeheAn(); kostenAnzeigen(); }); hoeheAn();
+      $('bl-gross-bearbeiten').addEventListener('click', function () { seite.classList.toggle('ki-gross-feld'); hoeheAn(); hoehe(); an.focus(); });
       an.addEventListener('keydown', function (e) { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); if (!start.disabled) fb.requestSubmit(); } });
       fb.querySelectorAll('[data-vorschlag]').forEach(function (v) { v.addEventListener('click', function () {
         var t = v.dataset.vorschlag, alt = an.value.replace(/\s+$/, '');
@@ -465,7 +510,7 @@
 
   // ---------- Start ----------
   kostenAnzeigen(); hinweisStandard();
-  if (startInfo) { bearbeitenRendern(startInfo); vorschauZeigen(startInfo); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); }
+  if (startInfo) { bearbeitenRendern(startInfo); vorschauZeigen(startInfo); zeigen('bl-bearbeiten', 'bl-vorschau-ansicht'); navAktualisieren(); }
   if (seite.dataset.lauf) pollen(seite.dataset.lauf, 'erzeugen');
   if (galerie.bilder().some(function (b) { return b.entwurf; })) { var f = $('bl-filter'); if (!f.querySelector('option[value="entwurf"]').textContent.match(/\(/)) f.querySelector('option[value="entwurf"]').textContent = 'Entwürfe (' + galerie.bilder().filter(function (b) { return b.entwurf; }).length + ')'; }
 })();
