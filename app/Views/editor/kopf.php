@@ -15,7 +15,7 @@
   $navIkon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
       'start'      => '<path d="M3 11 12 3l9 8"/><path d="M5 10v10h14V10"/><path d="M10 20v-6h4v6"/>',
       'vorschau'   => '<path d="M2 12s3.5-6 10-6 10 6 10 6-3.5 6-10 6S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
-      'ki'         => '<path d="M12 3v3"/><path d="M8 6h8a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V9a3 3 0 0 1 3-3Z"/><path d="M9 12h.01M15 12h.01"/><path d="M9 15h6"/><path d="M2 12h3M19 12h3"/>',
+      'ki'         => '<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/><path d="M19 14c.3 1.7 1.3 2.7 3 3-1.7.3-2.7 1.3-3 3-.3-1.7-1.3-2.7-3-3 1.7-.3 2.7-1.3 3-3Z"/><path d="M5 16c.2 1.2.9 1.9 2 2-1.1.2-1.8.9-2 2-.2-1.1-.9-1.8-2-2 1.1-.2 1.8-.9 2-2Z"/>', // Sparkles statt Roboter (Stefan, 20.12.2026)
       'bilder'     => '<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/>',
       'editor'     => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>',
       'verlauf'    => '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',
@@ -158,7 +158,7 @@ document.querySelectorAll('#dialog-online [data-schliessen]').forEach(function (
     box.style.left = links + 'px'; box.style.top = oben + 'px'; box.classList.add('da');
   }
   function verstecken() { clearTimeout(timer); if (box) { box.remove(); box = null; } }
-  document.addEventListener('mouseover', function (e) { var el = e.target.closest('[data-tipp]'); if (!el || !el.dataset.tipp) return; clearTimeout(timer); timer = setTimeout(function () { zeigen(el); }, 500); });
+  document.addEventListener('mouseover', function (e) { var el = e.target.closest('[data-tipp]'); if (!el || !el.dataset.tipp) return; clearTimeout(timer); timer = setTimeout(function () { zeigen(el); }, 450); });
   document.addEventListener('mouseout', function (e) { var el = e.target.closest('[data-tipp]'); if (el && !el.contains(e.relatedTarget)) verstecken(); });
   document.addEventListener('focusin', function (e) { var el = e.target.closest('[data-tipp]'); if (el && el.dataset.tipp) zeigen(el); });
   document.addEventListener('focusout', verstecken); document.addEventListener('pointerdown', verstecken); window.addEventListener('scroll', verstecken, true);
