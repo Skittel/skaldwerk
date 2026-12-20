@@ -30,6 +30,8 @@ switch ($weiche->art) {
             $r->get('ki/stand', 'Editor\Ki::stand'); // Verbrauch für die Kopfzeile des Assistenten
             $r->post('ki/starten', 'Editor\Ki::starten');
             $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
+            $r->post('suche/text', 'Editor\Projektsuche::text'); // Projektsuche (Editor-Modernisierung, 20.12.2026) – POST, damit Begriffe nicht im Zugriffsprotokoll stehen
+            $r->post('suche/farben', 'Editor\Projektsuche::farben');
             $r->get('bilder', 'Editor\BilderSeite::index');
             $r->post('bilder/erzeugen', 'Editor\BilderSeite::erzeugen');
             $r->post('bilder/bearbeiten', 'Editor\BilderSeite::bearbeiten');

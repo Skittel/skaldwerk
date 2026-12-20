@@ -1030,3 +1030,80 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .ki-assistent.kompakt .ki-neuester{bottom:calc(var(--ki-eingabe-h,150px) + 8px)}
 .ki-assistent [hidden]{display:none!important}
 @media (max-width:1500px){.ki-assistent.kompakt .ki-stufe{display:none}}
+
+/* ===== Phase 3 (20.12.2026): Projektsuche – Textsuche und Farben im Werkzeugbereich ===== */
+.seite-suche-block{background:#fff}
+.ps-kopf{display:flex;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--ka-linie,#E5E9EF);flex:none}
+.ps-teil{flex:1;min-height:0;display:flex;flex-direction:column}
+.ps-teil[hidden]{display:none}
+.ps-zeile{display:flex;align-items:center;gap:8px;padding:6px 10px 0;flex:none;flex-wrap:wrap}
+.ps-feld{flex:1;max-width:none}
+.ps-filter{flex:1;min-width:10rem;font:inherit;font-size:12.5px;padding:4px 8px;border:1px solid #D0D5DD;border-radius:6px;color:var(--ka-text)}
+.ps-filter:focus{outline:0;border-color:#0DBFAF;box-shadow:0 0 0 2px rgba(13,191,175,.2)}
+.ps-system{font-size:12.5px;color:var(--ka-sek);display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ps-stand{padding:6px 10px 4px;font-size:12.5px;line-height:1.5;flex:none;border-bottom:1px solid var(--ka-linie,#E5E9EF)}
+.ps-stand:empty{display:none}
+.ps-stand strong{color:var(--ka-kopf)}
+.ps-mess{color:var(--ka-sek)}
+.ps-warn{color:#B45309;font-weight:600}
+.ps-skip{display:inline-block}
+.ps-skip summary{cursor:pointer;color:var(--nav-hover-ink);display:inline}
+.ps-skip div{font-size:12px;color:var(--ka-sek);padding-left:8px}
+.ps-ergebnis{flex:1;min-height:0;overflow-y:auto;overflow-x:hidden;padding:4px 6px 12px;font-size:13px}
+.ps-leer{padding:12px 6px}
+.ps-gruppe{margin:2px 0}
+.ps-gruppe summary{display:flex;align-items:center;gap:6px;padding:4px 6px;border-radius:6px;cursor:pointer;color:var(--ka-kopf);font-weight:600;list-style:none;white-space:nowrap;overflow:hidden}
+.ps-gruppe summary::-webkit-details-marker{display:none}
+.ps-gruppe summary::before{content:"";width:0;height:0;border:4px solid transparent;border-left:5px solid var(--ka-sek);margin-right:2px;transition:transform var(--nav-wechsel,150ms);flex:none}
+.ps-gruppe[open]>summary::before{transform:rotate(90deg)}
+.ps-gruppe summary:hover{background:#F5F7FA}
+.ps-gname{overflow:hidden;text-overflow:ellipsis}
+.ps-gzahl{color:var(--ka-sek);font-weight:400}
+.ps-dirty{margin-left:auto;font-size:11px;font-weight:600;color:#B45309;background:#FFF4E5;border-radius:999px;padding:1px 7px}
+.ps-treffer{display:flex;align-items:baseline;gap:8px;padding:3px 6px 3px 22px;border-radius:5px;cursor:pointer;color:var(--ka-text);min-width:0}
+.ps-treffer:hover,.ps-treffer:focus{background:var(--nav-hover-bg);outline:0}
+.ps-treffer.aktiv{background:var(--nav-aktiv-bg)}
+.ps-nr{flex:none;color:var(--ka-sek);font-size:12px;font-variant-numeric:tabular-nums;min-width:4.2em}
+.ps-snip{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12px}
+.ps-snip mark{background:rgba(245,158,11,.45);color:inherit;border-radius:2px;padding:0 1px}
+.ps-mehr{display:block;margin:10px auto;padding:6px 14px;border:1px solid var(--ka-linie);border-radius:999px;background:#fff;color:var(--ka-sek);font:inherit;font-size:12.5px;cursor:pointer}
+.ps-mehr:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+/* Farben */
+.ps-farbsuche input[type=text],.ps-farbsuche #pf-wert{flex:1;min-width:10rem;font:inherit;font-size:13px;padding:5px 8px;border:1px solid #D0D5DD;border-radius:6px;color:var(--ka-text)}
+.ps-farbsuche #pf-wert:focus{outline:0;border-color:#0DBFAF;box-shadow:0 0 0 2px rgba(13,191,175,.2)}
+.ps-farbsuche input[type=color]{width:34px;height:30px;padding:0;border:1px solid var(--ka-linie);border-radius:6px;background:none;cursor:pointer}
+.ps-farboptionen{font-size:12.5px;color:var(--ka-sek);justify-content:space-between}
+.ps-farboptionen label{display:inline-flex;align-items:center;gap:4px}
+.ps-farbtreffer{flex:none;max-height:45%;border-bottom:1px solid var(--ka-linie,#E5E9EF);margin-top:4px}
+.ps-farbtreffer[hidden]{display:none}
+.pf-suchkopf{display:flex;align-items:center;gap:8px;padding:6px 6px 2px;font-size:13px}
+.pf-suchkopf .pf-probe{width:22px;height:22px}
+.pf-abschnitt{padding:8px 6px 2px;font-size:12px;color:var(--ka-sek);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.ps-farbkopf h3{margin:0;font-size:14px;color:var(--ka-kopf);flex:1}
+.ps-sort{font-size:12.5px;color:var(--ka-sek);display:inline-flex;align-items:center;gap:4px}
+.ps-sort select{font:inherit;font-size:12.5px;padding:3px 6px;border:1px solid var(--ka-linie);border-radius:6px;background:#fff;color:var(--ka-text)}
+.ps-farbkopf .ikon{width:28px;height:28px}
+.pf-karte{display:grid;grid-template-columns:30px minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:6px;border-radius:8px}
+.pf-karte:hover{background:#F8FAFC}
+.pf-karte.offen{background:#F5F7FA}
+.pf-probe{display:inline-block;width:30px;height:30px;border-radius:7px;overflow:hidden;border:0;padding:0;cursor:pointer;background:repeating-conic-gradient(#d8d4cb 0 25%,#fff 0 50%) 0 0/10px 10px;box-shadow:0 0 0 1px rgba(16,35,63,.15)}
+.pf-probe i{display:block;width:100%;height:100%;background:var(--c)}
+.pf-probe.hell{box-shadow:0 0 0 1px rgba(16,35,63,.45)}
+.pf-probe:hover{box-shadow:0 0 0 2px #0DBFAF}
+.pf-info{min-width:0}
+.pf-wert{display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:13px;color:var(--ka-kopf)}
+.pf-wert code{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:12.5px;font-weight:600}
+.pf-zahlen{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pf-zahlen code{font-size:11.5px;background:var(--ka-flaeche);border:1px solid var(--ka-linie);border-radius:4px;padding:0 .3em}
+.pf-aktionen{display:flex;gap:2px}
+.pf-aktionen .ikon{width:26px;height:26px;color:var(--ka-sek)}
+.pf-abstand{font-size:12px;color:var(--ka-sek);font-weight:400;font-variant-numeric:tabular-nums}
+.pf-fundstellen{grid-column:1/-1;border-top:1px dashed var(--ka-linie);padding-top:4px}
+.pf-fundstellen[hidden]{display:none}
+.pf-fundstellen .ps-treffer{padding-left:6px}
+.pf-datei{color:var(--ka-text);font-size:12px}
+.pf-art{flex:none;font-size:10.5px;font-weight:600;text-transform:uppercase;letter-spacing:.03em;padding:1px 6px;border-radius:999px;background:var(--ka-flaeche);color:var(--ka-sek)}
+.pf-art.variable{background:#F1E6FB;color:#5B21B6}
+.pf-art.indirekt{background:#E0F2FE;color:#075985}
+.pf-art.js{background:#FEF3C7;color:#92400E}
+.pf-fundstellen .ps-nr{display:flex;align-items:center;gap:6px;min-width:0;flex:none;max-width:60%}

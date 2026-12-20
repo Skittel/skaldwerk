@@ -51,7 +51,7 @@
     text: '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/>'
   };
   const ikon = (typ, g, extra) => '<svg class="typ-ikon" viewBox="0 0 24 24" width="' + (g || 16) + '" height="' + (g || 16) + '" fill="none" stroke="' + (FARBE[typ === 'ordner-auf' ? 'ordner' : typ] || FARBE.text) + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (extra || '') + '>' + (PFADE[typ] || PFADE.text) + '</svg>';
-  const uiIkon = {
+  const uiIkon = {kopie: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>', liste: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h10"/></svg>', 
     zu: '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>',
     mehr: '<svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>',
     pfeil: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>'
@@ -67,12 +67,12 @@
       if (d && d.csrf) csrfSetzen(d.csrf);
       return {r, d: d || {ok: false, meldung: 'Keine Antwort vom Server.'}};
     },
-    async post(url, felder) {
+    async post(url, felder, init) {
       const fd = felder instanceof FormData ? felder : new FormData();
       if (!(felder instanceof FormData)) Object.entries(felder || {}).forEach(([k, v]) => { if (Array.isArray(v)) v.forEach(x => fd.append(k, x)); else if (v !== undefined && v !== null) fd.append(k, v); });
       fd.set(csrf.name, csrf.hash);
       let r, d = null;
-      try { r = await fetch(url, {method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}); try { d = await r.json(); } catch (e) {} } catch (e) { return {r: null, d: {ok: false, meldung: 'Keine Verbindung zum Server – bitte erneut versuchen.'}}; }
+      try { r = await fetch(url, Object.assign({method: 'POST', body: fd, credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}, init || {})); try { d = await r.json(); } catch (e) {} } catch (e) { if (e && e.name === 'AbortError') return {r: null, d: {ok: false, abgebrochen: true}}; return {r: null, d: {ok: false, meldung: 'Keine Verbindung zum Server – bitte erneut versuchen.'}}; }
       if (d && d.csrf) csrfSetzen(d.csrf);
       if (!d && r && r.status === 403) d = {ok: false, meldung: 'Die Sitzung ist abgelaufen oder das Formular veraltet. Bitte Seite neu laden.'};
       return {r, d: d || {ok: false, meldung: 'Keine Antwort vom Server.'}};
@@ -1188,7 +1188,7 @@
     const ansichtSetzen = (a, merken) => {
       ansicht = a; ANSICHTEN.forEach(x => seite.classList.toggle('w-' + x, x === a));
       document.querySelectorAll('#seite-werkzeuge [data-werkzeug]').forEach(b => { const an = b.dataset.werkzeug === a; b.classList.toggle('aktiv', an); b.setAttribute('aria-pressed', an ? 'true' : 'false'); });
-      const su = $('seite-suche-block'); if (su) su.hidden = a !== 'suche';
+      const su = $('seite-suche-block'); if (su) { su.hidden = a !== 'suche'; if (a === 'suche') Projekt.gezeigt(); }
       if (merken !== false) Speicher.schreibe(KEY + '-werkzeug', a);
       hoeheAnwenden(); if (ki) requestAnimationFrame(() => { ki.eingabe(); ki.kuerzen(); });
     };
@@ -1240,9 +1240,151 @@
     const kiAuftrag = v => { if (!ki) { melden('Der KI-Assistent ist hier nicht verfügbar.', 'fehler'); return; } kiZeigen(); ki.vorbelegen(v); }; // §21: nur vorbelegen
     const kiFokus = () => { if (!ki) return; kiZeigen(); ki.fokus(); };
     const kiVorbelegen = text => kiAuftrag({text});
-    const projektsuche = () => { Layout.seite(true); ansichtSetzen('suche'); melden('Die Projektsuche kommt in Phase 3 des Umbaus.', 'ok'); };
+    const projektsuche = () => { Layout.seite(true); ansichtSetzen('suche'); const cm = Code.cm(); const sel = cm && cm.somethingSelected() ? cm.getSelection() : ''; Projekt.oeffnen(sel && sel.length <= 200 && !sel.includes('\n') ? sel : ''); };
     ansichtSetzen(ansicht, false);
     return {datei, aktualisieren, kiVorbelegen, kiFokus, ki: kiAuftrag, kiAktualisieren, projektsuche, ansicht: ansichtSetzen};
+  })();
+
+  // ---- Projektsuche (§22–§27): Textsuche und Farben im Werkzeugbereich „Suche“; Server scannt den Arbeitsstand ----
+  const Projekt = (() => {
+    const block = $('seite-suche-block');
+    if (!block) return {oeffnen: () => {}, tab: () => {}, gezeigt: () => {}};
+    const F = window.swFarben;
+    let tab = Speicher.lese(KEY + '-ps-tab') || 'text';
+    const tabSetzen = t => {
+      tab = t; Speicher.schreibe(KEY + '-ps-tab', t);
+      block.querySelectorAll('#ps-tabs [data-ps]').forEach(b => { const an = b.dataset.ps === t; b.classList.toggle('aktiv', an); b.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+      $('ps-text').hidden = t !== 'text'; $('ps-farben').hidden = t !== 'farben';
+      if (t === 'farben' && !palette && !laedtPalette && !block.hidden) analysieren();
+    };
+    block.querySelectorAll('#ps-tabs [data-ps]').forEach(b => b.addEventListener('click', () => tabSetzen(b.dataset.ps)));
+    const trefferZeile = (t, extra) => '<div class="ps-treffer" role="button" tabindex="0" data-pfad="' + esc(t.pfad) + '" data-zeile="' + t.zeile + '" data-spalte="' + t.spalte + '" data-laenge="' + t.laenge + '"><span class="ps-nr">' + (extra || 'Zeile ' + t.zeile) + '</span><span class="ps-snip">' + esc(t.text.slice(0, t.von)) + '<mark>' + esc(t.text.slice(t.von, t.von + t.laenge)) + '</mark>' + esc(t.text.slice(t.von + t.laenge)) + '</span></div>';
+    // Klick auf eine Fundstelle: Datei öffnen oder Tab aktivieren, Zeile/Spalte anspringen, Fundstelle markieren; Liste bleibt
+    block.addEventListener('click', e => {
+      const z = e.target.closest('.ps-treffer'); if (!z) return;
+      const zeile = parseInt(z.dataset.zeile, 10), spalte = parseInt(z.dataset.spalte, 10), laenge = parseInt(z.dataset.laenge, 10);
+      Tabs.oeffnen(z.dataset.pfad, {nachAktiv: true, zeile, spalte, bis: {zeile, spalte: spalte + laenge}});
+      block.querySelectorAll('.ps-treffer.aktiv').forEach(x => x.classList.remove('aktiv')); z.classList.add('aktiv');
+    });
+    block.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.classList && e.target.classList.contains('ps-treffer')) { e.preventDefault(); e.target.click(); } });
+
+    // ---- Textsuche ----
+    const feld = $('ps-begriff'), filter = $('ps-filter'), system = $('ps-system'), stand = $('ps-stand'), ergebnis = $('ps-ergebnis');
+    const opt = Object.assign({gross: false, wort: false, regex: false}, Speicher.lese(KEY + '-ps-opt', {}));
+    block.querySelectorAll('[data-ps-opt]').forEach(b => {
+      const k = b.dataset.psOpt; b.setAttribute('aria-pressed', opt[k] ? 'true' : 'false');
+      b.addEventListener('click', () => { opt[k] = !opt[k]; b.setAttribute('aria-pressed', opt[k] ? 'true' : 'false'); Speicher.schreibe(KEY + '-ps-opt', opt); suchen(); });
+    });
+    let timer = null, laufNr = 0, abbrecher = null, letzte = null;
+    const suchen = async ab => {
+      const begriff = feld.value;
+      if (!begriff.trim()) { laufNr++; if (abbrecher) abbrecher.abort(); ergebnis.innerHTML = ''; stand.textContent = ''; letzte = null; return; }
+      const nr = ++laufNr; if (abbrecher) abbrecher.abort(); abbrecher = new AbortController();
+      stand.textContent = ab ? 'Lädt weitere Treffer …' : 'Sucht …';
+      const {r, d} = await api.post('/suche/text', {q: begriff, gross: opt.gross ? '1' : '0', wort: opt.wort ? '1' : '0', regex: opt.regex ? '1' : '0', system: system.checked ? '1' : '0', filter: filter.value, ab: ab || 0}, {signal: abbrecher.signal});
+      if (nr !== laufNr) return; // inzwischen neu gesucht – Ergebnis verwerfen
+      if (!r && d && d.abgebrochen) return;
+      if (!d.ok) { stand.innerHTML = '<span class="ps-warn">' + esc(d.meldung || 'Die Suche ist fehlgeschlagen.') + '</span>'; ergebnis.innerHTML = ''; letzte = null; return; }
+      if (ab && letzte) { d.treffer = letzte.treffer.concat(d.treffer); d.ab = 0; }
+      letzte = d;
+      const scroll = ergebnis.scrollTop; render(d); if (ab) ergebnis.scrollTop = scroll;
+    };
+    const kopf = d => {
+      let s = '<strong>' + (d.gesamt === 1 ? '1 Treffer' : d.gesamt + ' Treffer') + ' in ' + (d.dateien === 1 ? '1 Datei' : d.dateien + ' Dateien') + '</strong> <span class="ps-mess" title="Untersuchte Dateien, verarbeitete Datenmenge, gemessene Laufzeit">· ' + d.untersucht + ' Dateien, ' + groesse(d.bytes) + ', ' + d.dauer_ms + ' ms</span>';
+      if (d.limitiert) s += ' <span class="ps-warn">Unvollständig: Zeitgrenze erreicht</span>';
+      else if (d.unvollstaendig) s += ' <span class="ps-warn">' + (d.ab + d.treffer.length) + ' von ' + d.gesamt + ' Treffern gezeigt</span>';
+      if (d.uebersprungen && d.uebersprungen.length) s += ' <details class="ps-skip"><summary>' + d.uebersprungen.length + ' übersprungen</summary>' + d.uebersprungen.map(u => '<div>/' + esc(u.pfad) + ' – ' + esc(u.grund) + '</div>').join('') + '</details>';
+      return s;
+    };
+    const render = d => {
+      stand.innerHTML = kopf(d);
+      const gruppen = new Map(); d.treffer.forEach(t => { if (!gruppen.has(t.pfad)) gruppen.set(t.pfad, []); gruppen.get(t.pfad).push(t); });
+      let html = '';
+      gruppen.forEach((liste, pfad) => {
+        const t = Tabs.finden(pfad), dirty = t && Tabs.istDirty(t), n = (d.proDatei && d.proDatei[pfad]) || liste.length;
+        html += '<details class="ps-gruppe" open><summary title="/' + esc(pfad) + '">' + ikon(typVon(pfad, false), 14) + '<span class="ps-gname">' + esc(nameVon(pfad)) + '</span><span class="ps-gzahl">(' + n + (liste.length < n ? ', ' + liste.length + ' gezeigt' : '') + ')</span>' + (dirty ? '<span class="ps-dirty" title="Die Datei hat ungespeicherte Änderungen; die Suche bezieht sich auf den gespeicherten Stand – Zeilen können abweichen.">ungespeichert</span>' : '') + '</summary>' + liste.map(x => trefferZeile(x)).join('') + '</details>';
+      });
+      if (d.unvollstaendig && !d.limitiert) html += '<button type="button" class="ps-mehr" data-ps-mehr>Weitere Treffer laden (' + (d.gesamt - d.treffer.length) + ' weitere)</button>';
+      ergebnis.innerHTML = html || '<div class="ps-leer mut">Keine Treffer.</div>';
+    };
+    ergebnis.addEventListener('click', e => { if (e.target.closest('[data-ps-mehr]') && letzte) suchen(letzte.treffer.length); });
+    const geplant = () => { clearTimeout(timer); timer = setTimeout(() => suchen(), 300); };
+    feld.addEventListener('input', geplant); filter.addEventListener('input', geplant); system.addEventListener('change', () => { suchen(); if (palette) analysieren(); });
+    [feld, filter].forEach(el => el.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); clearTimeout(timer); suchen(); } else if (e.key === 'Escape' && el.value) { e.preventDefault(); el.value = ''; suchen(); } e.stopPropagation(); }));
+
+    // ---- Farben der Website ----
+    const pfStand = $('pf-stand'), pfListe = $('pf-liste'), pfWert = $('pf-wert'), pfPicker = $('pf-picker'), pfTreffer = $('pf-treffer'), pfKopieren = $('pf-kopieren');
+    let palette = null, laedtPalette = false, sort = Speicher.lese(KEY + '-pf-sort') || 'anzahl';
+    const sortFeld = $('pf-sort'); sortFeld.value = sort;
+    sortFeld.addEventListener('change', () => { sort = sortFeld.value; Speicher.schreibe(KEY + '-pf-sort', sort); if (palette) renderPalette(); });
+    $('pf-neu').addEventListener('click', () => analysieren());
+    const analysieren = async () => {
+      laedtPalette = true; pfStand.textContent = 'Analysiert die Farben …';
+      const {d} = await api.post('/suche/farben', {system: system.checked ? '1' : '0'});
+      laedtPalette = false;
+      if (!d.ok) { pfStand.innerHTML = '<span class="ps-warn">' + esc(d.meldung || 'Die Analyse ist fehlgeschlagen.') + '</span>'; return; }
+      palette = d; renderPalette(); if (pfWert.value.trim()) farbeSuchen();
+    };
+    const hsl = f => F.rgbZuHsl(f.r, f.g, f.b);
+    const sortiert = () => {
+      const l = palette.farben.slice();
+      if (sort === 'ton') l.sort((a, b) => { const x = hsl(a), y = hsl(b); return (x[1] < 0.08) - (y[1] < 0.08) || x[0] - y[0] || y[2] - x[2]; });
+      else if (sort === 'hell') l.sort((a, b) => F.hell(b) - F.hell(a));
+      else if (sort === 'hex') l.sort((a, b) => a.hex.localeCompare(b.hex) || (a.alpha || 1) - (b.alpha || 1));
+      else l.sort((a, b) => (b.anzahl + b.indirekt) - (a.anzahl + a.indirekt) || a.hex.localeCompare(b.hex));
+      return l;
+    };
+    const cssFarbe = f => f.alpha == null ? f.hex : 'rgba(' + f.r + ',' + f.g + ',' + f.b + ',' + f.alpha + ')';
+    const karte = (f, extra) => '<div class="pf-karte" data-key="' + esc(f.schluessel) + '"><button type="button" class="pf-probe' + (F.hell(f) > 0.85 ? ' hell' : '') + (f.alpha != null ? ' alpha' : '') + '" style="--c:' + cssFarbe(f) + '" data-pf-detail data-tipp="Fundstellen anzeigen" aria-label="Fundstellen von ' + esc(f.hex) + ' anzeigen"><i></i></button>'
+      + '<div class="pf-info"><div class="pf-wert"><code>' + esc(f.hex) + '</code>' + (f.alpha != null ? ' <span class="mut">· ' + Math.round(f.alpha * 100) + ' % Deckkraft</span>' : '') + (extra || '') + '</div>'
+      + '<div class="pf-zahlen mut">' + f.anzahl + (f.anzahl === 1 ? ' Fundstelle' : ' Fundstellen') + ' · ' + f.dateien + (f.dateien === 1 ? ' Datei' : ' Dateien') + (f.indirekt ? ' · ' + f.indirekt + ' indirekt über var()' : '') + (f.variablen.length ? ' · <code>' + f.variablen.map(esc).join('</code>, <code>') + '</code>' : '') + '</div></div>'
+      + '<div class="pf-aktionen"><button type="button" class="ikon" data-pf-kopieren="' + esc(f.hex) + '" data-tipp="HEX kopieren" aria-label="HEX kopieren">' + uiIkon.kopie + '</button><button type="button" class="ikon" data-pf-detail data-tipp="Alle Fundstellen" aria-label="Alle Fundstellen">' + uiIkon.liste + '</button></div>'
+      + '<div class="pf-fundstellen" hidden></div></div>';
+    const renderPalette = () => {
+      const p = palette;
+      let s = '<strong>' + (p.farben.length === 1 ? '1 Farbe' : p.farben.length + ' Farben') + '</strong> <span class="ps-mess">· ' + p.untersucht + ' Dateien, ' + groesse(p.bytes) + ', ' + p.dauer_ms + ' ms</span>';
+      if (p.nichtUnterstuetzt && p.nichtUnterstuetzt.length) s += ' <details class="ps-skip"><summary>' + p.nichtUnterstuetzt.length + ' nicht unterstützte Farbangaben</summary>' + p.nichtUnterstuetzt.map(u => '<div>/' + esc(u.pfad) + ':' + u.zeile + ' <code>' + esc(u.roh) + '</code></div>').join('') + '</details>';
+      if (p.unbekannteVariablen) s += ' <span class="mut">· ' + p.unbekannteVariablen + ' var()-Verweise ohne bekannte Farbdefinition</span>';
+      if (p.uebersprungen && p.uebersprungen.length) s += ' <details class="ps-skip"><summary>' + p.uebersprungen.length + ' übersprungen</summary>' + p.uebersprungen.map(u => '<div>/' + esc(u.pfad) + ' – ' + esc(u.grund) + '</div>').join('') + '</details>';
+      s += '<div class="mut klein">Statische Analyse der Quelltexte (CSS, style-Attribute, SVG-Attribute, eindeutige JS-Zeichenketten) – keine Aussage über im Browser berechnete Werte.</div>';
+      pfStand.innerHTML = s;
+      pfListe.innerHTML = p.farben.length ? sortiert().map(f => karte(f)).join('') : '<div class="ps-leer mut">Keine Farbangaben gefunden.</div>';
+    };
+    const finde = key => palette && palette.farben.find(f => f.schluessel === key);
+    const fundstellenHtml = f => (f.gekuerzt ? '<div class="mut klein ps-leer">Die ersten ' + f.fundstellen.length + ' von ' + (f.anzahl + f.indirekt) + ' Fundstellen.</div>' : '') + f.fundstellen.map(x => trefferZeile(x, '<span class="pf-datei" title="/' + esc(x.pfad) + '">' + esc(nameVon(x.pfad)) + ':' + x.zeile + '</span><span class="pf-art ' + esc(x.art) + '" title="' + ({direkt: 'Direkte Farbangabe', variable: 'Definition der CSS-Variable ' + esc(x.variable || ''), indirekt: 'Indirekte Verwendung über var(' + esc(x.variable || '') + ')' + (x.mehrdeutig ? ' – die Variable ist mehrfach mit unterschiedlichen Farben definiert; Zuordnung nicht eindeutig' : ''), js: 'Zeichenkette in JavaScript'}[x.art] || '') + '">' + ({direkt: 'direkt', variable: 'Variable', indirekt: x.mehrdeutig ? 'indirekt?' : 'indirekt', js: 'JS'}[x.art] || x.art) + '</span>')).join('');
+    block.addEventListener('click', async e => {
+      const kop = e.target.closest('[data-pf-kopieren]');
+      if (kop) { try { await navigator.clipboard.writeText(kop.dataset.pfKopieren); melden(kop.dataset.pfKopieren + ' kopiert.', 'ok'); } catch (err) { melden('Kopieren nicht möglich.', 'fehler'); } return; }
+      const det = e.target.closest('[data-pf-detail]');
+      if (det) { const k = det.closest('.pf-karte'); const box = k.querySelector('.pf-fundstellen'); const f = finde(k.dataset.key); if (!f) return; if (box.hidden && !box.innerHTML) box.innerHTML = fundstellenHtml(f); box.hidden = !box.hidden; k.classList.toggle('offen', !box.hidden); }
+    });
+    // Interaktive Farbsuche (§27): exakt (gleiche RGB-Werte, Alpha getrennt ausgewiesen) und ähnliche als Vorschlag
+    const geparst = () => F.parse(pfWert.value.trim());
+    const farbeSuchen = () => {
+      const c = geparst();
+      if (!c) { pfTreffer.hidden = !pfWert.value.trim(); pfTreffer.innerHTML = '<div class="ps-warn">Keine gültige Farbangabe. Beispiele: #0DBFAF, rgb(13 191 175), hsl(170 87% 40%), white</div>'; pfKopieren.hidden = true; return; }
+      pfKopieren.hidden = false; pfPicker.value = F.hex(c);
+      if (!palette) { pfTreffer.hidden = false; pfTreffer.innerHTML = '<div class="mut">Die Farbanalyse läuft noch …</div>'; return; }
+      const hex = F.hex(c).toUpperCase();
+      const exakt = palette.farben.filter(f => f.hex === hex);
+      const aehnlich = $('pf-aehnlich').checked ? palette.farben.filter(f => f.hex !== hex).map(f => ({f, d: F.abstand(c, f)})).filter(x => x.d <= 80).sort((a, b) => a.d - b.d).slice(0, 8) : [];
+      let html = '<div class="pf-suchkopf"><span class="pf-probe' + (F.hell(c) > 0.85 ? ' hell' : '') + '" style="--c:' + cssFarbe({hex: F.hex(c), r: c.r, g: c.g, b: c.b, alpha: c.a < 1 ? c.a : null}) + '"><i></i></span><strong>' + esc(hex) + '</strong> <span class="mut">rgb(' + Math.round(c.r) + ' ' + Math.round(c.g) + ' ' + Math.round(c.b) + ')' + (c.a < 1 ? ' · ' + Math.round(c.a * 100) + ' % Deckkraft' : '') + '</span></div>';
+      html += exakt.length ? '<div class="pf-abschnitt">Exakt: ' + exakt.length + (exakt.length === 1 ? ' Eintrag' : ' Einträge') + '</div>' + exakt.map(f => karte(f)).join('') : '<div class="pf-abschnitt mut">Diese Farbe kommt in der Website nicht vor.</div>';
+      if (aehnlich.length) html += '<div class="pf-abschnitt">Ähnliche Farben (Vorschläge, nichts wird zusammengefasst)</div>' + aehnlich.map(x => karte(x.f, ' <span class="pf-abstand" title="RGB-Abstand: 0 % gleich, 100 % größtmöglich (Schwarz zu Weiß)">Δ ' + Math.round(x.d / 4.4157) + ' %</span>')).join('');
+      pfTreffer.hidden = false; pfTreffer.innerHTML = html;
+    };
+    $('pf-suchen').addEventListener('click', farbeSuchen);
+    pfWert.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); farbeSuchen(); } e.stopPropagation(); });
+    pfWert.addEventListener('input', () => { const c = geparst(); pfKopieren.hidden = !c; if (c) pfPicker.value = F.hex(c); if (!pfWert.value.trim()) { pfTreffer.hidden = true; pfTreffer.innerHTML = ''; } });
+    pfPicker.addEventListener('input', () => { pfWert.value = pfPicker.value.toUpperCase(); pfKopieren.hidden = false; farbeSuchen(); });
+    $('pf-aehnlich').addEventListener('change', () => { if (!pfTreffer.hidden) farbeSuchen(); });
+    pfKopieren.querySelectorAll('[data-pf-kopie]').forEach(b => b.addEventListener('click', async () => { const c = geparst(); if (!c) return; const t = b.dataset.pfKopie === 'rgb' ? 'rgb(' + Math.round(c.r) + ', ' + Math.round(c.g) + ', ' + Math.round(c.b) + ')' : F.hex(c).toUpperCase(); try { await navigator.clipboard.writeText(t); melden(t + ' kopiert.', 'ok'); } catch (err) { melden('Kopieren nicht möglich.', 'fehler'); } }));
+    tabSetzen(tab);
+    return {
+      oeffnen: begriff => { tabSetzen('text'); if (begriff) { feld.value = begriff; clearTimeout(timer); suchen(); } feld.focus(); feld.select(); },
+      farben: wert => { tabSetzen('farben'); if (wert) { pfWert.value = wert; farbeSuchen(); } pfWert.focus(); },
+      tab: tabSetzen, palette: () => palette, analysieren, gezeigt: () => { if (tab === 'farben' && !palette && !laedtPalette) analysieren(); },
+    };
   })();
 
   // ---- Schnellauswahl (Strg + P): Datei nach Name oder Pfad öffnen ----

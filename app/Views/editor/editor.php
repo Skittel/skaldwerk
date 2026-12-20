@@ -172,7 +172,47 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
         <?php endif; ?>
       </section>
       <section class="seite-suche-block" id="seite-suche-block" aria-label="Suche" hidden>
-        <p class="mut" style="padding:1rem">Die projektweite Textsuche und die Farbanalyse folgen in Phase 3 des Umbaus.</p>
+        <div class="ps-kopf">
+          <nav class="umschalter klein" id="ps-tabs" aria-label="Suchbereich">
+            <button type="button" data-ps="text" class="aktiv" aria-pressed="true">Textsuche</button>
+            <button type="button" data-ps="farben" aria-pressed="false">Farben</button>
+          </nav>
+        </div>
+        <div class="ps-teil" id="ps-text">
+          <div class="ps-zeile">
+            <div class="ed-suche-feld ps-feld">
+              <input id="ps-begriff" placeholder="Projekt durchsuchen …" aria-label="Projekt durchsuchen" autocomplete="off" spellcheck="false">
+              <button type="button" class="ed-such-opt" data-ps-opt="gross" aria-pressed="false" data-tipp="Groß-/Kleinschreibung beachten">Aa</button>
+              <button type="button" class="ed-such-opt" data-ps-opt="wort" aria-pressed="false" data-tipp="Nur ganze Wörter">Wort</button>
+              <button type="button" class="ed-such-opt" data-ps-opt="regex" aria-pressed="false" data-tipp="Regulärer Ausdruck">.*</button>
+            </div>
+          </div>
+          <div class="ps-zeile ps-filterzeile">
+            <input id="ps-filter" class="ps-filter" placeholder="Dateifilter, z. B. *.html, *.css" aria-label="Dateifilter" autocomplete="off" spellcheck="false">
+            <label class="ps-system"><input type="checkbox" id="ps-system"> Systemdateien</label>
+          </div>
+          <div class="ps-stand mut" id="ps-stand" aria-live="polite"></div>
+          <div class="ps-ergebnis" id="ps-ergebnis"></div>
+        </div>
+        <div class="ps-teil" id="ps-farben" hidden>
+          <div class="ps-zeile ps-farbsuche">
+            <input id="pf-wert" placeholder="Farbe suchen, z. B. #0DBFAF oder rgb(13 191 175)" aria-label="Farbe suchen" autocomplete="off" spellcheck="false">
+            <input type="color" id="pf-picker" aria-label="Farbe wählen" value="#0dbfaf">
+            <button type="button" class="knopf klein" id="pf-suchen">Suchen</button>
+          </div>
+          <div class="ps-zeile ps-farboptionen">
+            <label><input type="checkbox" id="pf-aehnlich" checked> Ähnliche Farben vorschlagen</label>
+            <span class="ps-kopieren" id="pf-kopieren" hidden><button type="button" class="le-link" data-pf-kopie="hex">HEX kopieren</button> · <button type="button" class="le-link" data-pf-kopie="rgb">RGB kopieren</button></span>
+          </div>
+          <div class="ps-ergebnis ps-farbtreffer" id="pf-treffer" hidden></div>
+          <div class="ps-zeile ps-farbkopf">
+            <h3>Farben der Website</h3>
+            <label class="ps-sort">Sortierung <select id="pf-sort"><option value="anzahl">Häufigkeit</option><option value="ton">Farbton</option><option value="hell">Helligkeit</option><option value="hex">HEX-Wert</option></select></label>
+            <button type="button" class="ikon" id="pf-neu" data-tipp="Neu analysieren" aria-label="Neu analysieren"><?= $ikon('neu-laden') ?></button>
+          </div>
+          <div class="ps-stand mut" id="pf-stand" aria-live="polite"></div>
+          <div class="ps-ergebnis" id="pf-liste"></div>
+        </div>
       </section>
     </div>
   </aside>

@@ -111,14 +111,15 @@ final class TextLauf
             'schnappschuss_nachher' => $nachher, 'beendet_am' => Time::now()->toDateTimeString(), 'zaehler' => json_encode($this->zaehler, JSON_UNESCAPED_UNICODE),
         ]);
         Protokoll::schreiben((int) $this->webseite['id'], 'ki_lauf', ['id' => $this->lauf['akteur_id'], 'name' => $this->lauf['akteur_name'], 'zugang_id' => $this->lauf['zugang_id']], [
-            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'], 'internet' => $this->zaehler['internet'] ?? 0, 'suchen' => $this->zaehler['suchen'] ?? 0, 'quellen' => $this->werkzeuge->quellen, 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
+            'schritte' => $this->zaehler['schritte'], 'werkzeuge' => $this->zaehler['werkzeuge'], 'bilder' => $this->zaehler['bilder'] ?? 0, 'cache_geschrieben' => $this->zaehler['cache_geschrieben'],
+            // Betriebsart und Kontext gehören in die Details (JSON), nicht als Spalten – Fehler vom 20.12.2026 (Unknown column modus)
+            'modus' => $this->modus, 'kontext' => $this->kontext === [] ? null : array_diff_key($this->kontext, ['text' => 1]), 'internet' => $this->zaehler['internet'] ?? 0, 'suchen' => $this->zaehler['suchen'] ?? 0, 'quellen' => $this->werkzeuge->quellen, 'zusammenfassung' => mb_substr(trim($antwort), 0, 1000), 'hinweis' => $hinweis,
         ], [
             'lauf_id' => $this->laufId, 'modell_stufe' => $this->lauf['stufe'], 'modell' => $this->modell,
             'token_ein' => $this->zaehler['token_ein'], 'token_aus' => $this->zaehler['token_aus'], 'token_cache' => $this->zaehler['token_cache'],
             'kosten_ek_cent' => $this->zaehler['kosten_ek_cent'], 'kosten_vk_cent' => $this->zaehler['kosten_vk_cent'], 'faktor' => $this->webseite['faktor'],
             'dauer_s' => $dauer, 'dateien' => json_encode($dateien, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ergebnis' => $ergebnis,
             'prompt' => mb_substr($this->lauf['prompt'], 0, 10000), 'schnappschuss_vorher' => $vorher ?: null, 'schnappschuss_nachher' => $nachher,
-            'modus' => $this->modus, 'kontext' => $this->kontext === [] ? null : json_encode(array_diff_key($this->kontext, ['text' => 1]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
     }
 
