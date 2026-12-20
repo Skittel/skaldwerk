@@ -34,6 +34,7 @@ window.swKiAssistent = function (wurzel, opt) {
     wurzel.querySelectorAll('#ki-modus [data-modus]').forEach(b => { const an = b.dataset.modus === modus; b.classList.toggle('aktiv', an); b.setAttribute('aria-pressed', an ? 'true' : 'false'); });
     wurzel.classList.toggle('modus-fragen', modus === 'fragen');
     startText.textContent = modus === 'fragen' ? 'Frage stellen' : 'Auftrag starten';
+    const fh = $('ki-fragen-hinweis'); if (fh) fh.hidden = modus !== 'fragen';
     const erlaubt = darf(modus);
     ta.disabled = !erlaubt;
     const bk = $('ki-bilder-knopf'); if (bk) bk.disabled = !erlaubt;
@@ -177,10 +178,21 @@ window.swKiAssistent = function (wurzel, opt) {
       try { d = JSON.parse(sessionStorage.getItem(key) || 'null'); } catch (e) {}
       if (!d) { try { d = await fetch('/vergleich/lauf/' + encodeURIComponent(id), {cache: 'no-store', credentials: 'same-origin', headers: {'X-Requested-With': 'XMLHttpRequest'}}).then(r => r.json()); } catch (e) { d = null; } if (d && d.ok) { try { sessionStorage.setItem(key, JSON.stringify(d)); } catch (e) {} } }
       if (!d || !d.ok || !d.eindeutig || !d.dateien || !d.dateien.length) { if (d && d.ok && !d.eindeutig && d.grund) { box.hidden = false; box.innerHTML = '<span class="mut">Änderungsübersicht nicht verfügbar: ' + esc(d.grund) + '</span>'; } return; }
-      const art = x => x.art === 'neu' ? ' <span class="marke art">(Neu)</span>' : x.art === 'geloescht' ? ' <span class="marke art">(Gelöscht)</span>' : '';
-      const zeile = x => '<tr><td><a href="#" data-aend-datei="' + esc(x.pfad) + '" title="' + esc('/' + x.pfad) + '">' + esc(x.pfad) + '</a></td><td>' + (x.plus != null ? '<span class="plus">+' + x.plus + '</span></td><td><span class="minus">−' + x.minus + '</span>' + art(x) : '<span class="marke">' + esc(x.grund || (x.bild ? 'Bild' : 'Binär')) + '</span>' + art(x) + '</td><td>') + '</td></tr>';
+      // Tabelle Datei | + | − | Status (K2 §4.1): Zahlen rechtsbündig, kein +0/−0, Status als Badge, Pfad bricht um
+      const status = x => x.art === 'neu' ? '<span class="sw-status gruen klein">Neu</span>' : x.art === 'geloescht' ? '<span class="sw-status rot klein">Gelöscht</span>' : '';
+      const zahl = (v, k, z) => v != null && v > 0 ? '<span class="' + k + '">' + z + v + '</span>' : '';
+      const zeile = x => '<tr><td class="le-aend-datei"><a href="#" data-aend-datei="' + esc(x.pfad) + '" title="' + esc('/' + x.pfad) + '">' + esc(x.pfad) + '</a></td>' +
+        '<td class="le-aend-zahl">' + (x.plus != null ? zahl(x.plus, 'plus', '+') : '<span class="marke">' + esc(x.grund || (x.bild ? 'Bild' : 'Binär')) + '</span>') + '</td>' +
+        '<td class="le-aend-zahl">' + (x.plus != null ? zahl(x.minus, 'minus', '−') : '') + '</td><td class="le-aend-status">' + status(x) + '</td></tr>';
+      const arten = d.dateien.reduce((m, x) => { m[x.art] = (m[x.art] || 0) + 1; return m; }, {});
+      const nurGeaendert = Object.keys(arten).every(k => k === 'geaendert');
+      const kopf = d.anzahl + (nurGeaendert ? (d.anzahl === 1 ? ' Datei geändert' : ' Dateien geändert') : (d.anzahl === 1 ? ' Datei betroffen' : ' Dateien betroffen'));
+      const artenText = nurGeaendert ? '' : [['neu', 'erstellt'], ['geaendert', 'geändert'], ['geloescht', 'gelöscht']].filter(([k]) => arten[k]).map(([k, t]) => arten[k] + ' ' + t).join(' · ');
+      const zaehler = (d.plus || d.minus) ? ' <span class="le-aend-summe" data-tipp="' + esc(d.plus + ' Zeilen hinzugefügt und ' + d.minus + ' Zeilen entfernt.') + '"><span class="plus">+' + d.plus + '</span> <span class="minus">−' + d.minus + '</span></span>' : '';
+      const tabelle = '<table>' + d.dateien.slice(0, 40).map(zeile).join('') + '</table>' + (d.dateien.length > 40 ? '<span class="mut">… und ' + (d.dateien.length - 40) + ' weitere</span>' : '');
       box.hidden = false;
-      box.innerHTML = '<strong>' + d.anzahl + (d.anzahl === 1 ? ' Datei geändert' : ' Dateien geändert') + '</strong> <span class="mut" style="display:inline">· +' + d.plus + ' −' + d.minus + '</span><table>' + d.dateien.slice(0, 12).map(zeile).join('') + '</table>' + (d.dateien.length > 12 ? '<span class="mut">… und ' + (d.dateien.length - 12) + ' weitere</span>' : '') +
+      box.innerHTML = '<div class="le-aend-kopf"><strong>' + kopf + '</strong>' + zaehler + (artenText ? ' <span class="mut le-aend-arten">· ' + artenText + '</span>' : '') + '</div>' +
+        (d.dateien.length > 3 ? '<details class="le-aend-klapp"><summary>Dateien anzeigen</summary>' + tabelle + '</details>' : tabelle) +
         (opt.vergleich ? '<button type="button" class="le-link" data-aend-alle>Änderungen anzeigen</button>' : '<a class="le-link" href="/dateien?vergleich=lauf:' + encodeURIComponent(id) + '">Änderungen im Editor anzeigen</a>');
       box.querySelectorAll('[data-aend-datei]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); if (opt.vergleich) opt.vergleich(id, a.dataset.aendDatei); else location.href = '/dateien?vergleich=lauf:' + encodeURIComponent(id); }));
       const alle = box.querySelector('[data-aend-alle]'); if (alle) alle.addEventListener('click', () => opt.vergleich(id, null));

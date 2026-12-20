@@ -39,18 +39,19 @@ $felder = function (string $praefix, bool $neu) use ($waehlbar, $rechteText): st
   <?php if (! $darf): ?><p class="sw-leer">Zugänge erstellen, aktivieren und ändern kann nur, wer das Recht „api_zugang“ hat.</p><?php endif; ?>
 
   <section class="az-gruppe">
-    <h3>Aktive Zugänge <span class="mut">(<?= count($aktive) ?>)</span></h3>
-    <?php if ($aktive === []): ?><p class="sw-leer"><?= $liste === [] ? 'Für diese Website wurden noch keine API-Zugänge eingerichtet.' : 'Zurzeit ist kein Zugang aktiviert. Externe Systeme können die Website nicht bearbeiten.' ?></p>
-    <?php else: ?><div class="az-karten"><?php foreach ($aktive as $z) { echo $karte($z); } ?></div><?php endif; ?>
+    <h3>Eingerichtete API-Zugänge <span class="mut">(<?= count($liste) ?>)</span></h3>
+    <?php if ($liste === []): ?><p class="sw-leer">Für diese Website wurden noch keine API-Zugänge eingerichtet.</p>
+    <?php else: ?>
+      <h4 class="az-untertitel">Heute aktiv <span class="mut">(<?= count($aktive) ?>)</span></h4>
+      <?php if ($aktive === []): ?><p class="sw-leer">Zurzeit ist kein Zugang aktiviert. Externe Systeme können die Website nicht bearbeiten.</p>
+      <?php else: ?><div class="az-karten"><?php foreach ($aktive as $z) { echo $karte($z); } ?></div><?php endif; ?>
+      <?php if ($inaktive !== []): ?>
+        <h4 class="az-untertitel">Inaktiv <span class="mut">(<?= count($inaktive) ?>)</span></h4>
+        <div class="az-karten"><?php foreach ($inaktive as $z) { echo $karte($z); } ?></div>
+      <?php endif; ?>
+    <?php endif; ?>
   </section>
-  <?php if ($liste !== []): ?>
-  <section class="az-gruppe">
-    <h3>Inaktive Zugänge <span class="mut">(<?= count($inaktive) ?>)</span></h3>
-    <?php if ($inaktive === []): ?><p class="sw-leer"><?= $liste === [] ? 'Noch kein API-Zugang vorhanden.' : 'Alle Zugänge sind aktiviert.' ?></p>
-    <?php else: ?><div class="az-karten"><?php foreach ($inaktive as $z) { echo $karte($z); } ?></div><?php endif; ?>
-  </section>
-  <?php endif; ?>
-  <p class="mut klein">Unbenutzte Zugänge werden nach <?= \App\Libraries\ApiZugaenge::UNBENUTZT_TAGE ?> Tagen automatisch entfernt. Jede Aktivierung, Deaktivierung und Änderung steht im Protokoll.</p>
+  <p class="mut klein">API-Zugänge bleiben bestehen, bis Sie diese ausdrücklich löschen. Die Freigabe zur Bearbeitung endet automatisch um Mitternacht und muss bei Bedarf durch einen berechtigten Benutzer erneut aktiviert werden. Jede Aktivierung, Deaktivierung und Änderung wird protokolliert.</p>
 </main>
 
 <?php if ($darf): ?>

@@ -26,7 +26,6 @@ class Zugaenge extends Editor
     /** Daten für die Seite (auch für die Startseiten-Karte nutzbar) */
     public static function datenFuer(array $webseite, array $sitzung, bool $darf): array
     {
-        ApiZugaenge::aufraeumen();
         $zeilen = db_connect()->table('api_zugaenge')->where('webseite_id', $webseite['id'])->where('geloescht_am', null)->orderBy('id', 'DESC')->get()->getResultArray();
         $liste = [];
         foreach ($zeilen as $z) {

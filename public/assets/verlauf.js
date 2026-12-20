@@ -148,6 +148,7 @@
     if (a.hinweise && a.hinweise.length) html += '<div class="vl-dialog-hinweise"><strong>Bitte beachten</strong><ul>' + a.hinweise.map(h => '<li>' + esc(h) + '</li>').join('') + '</ul></div>';
     const betroffen = [].concat(a.geaendert, a.wiederhergestellt, a.entfernt);
     if (betroffen.length && betroffen.length <= 40) html += '<details class="vl-dialog-dateien"><summary>Betroffene Dateien anzeigen</summary><ul>' + betroffen.map(x => '<li><code>/' + esc(x) + '</code></li>').join('') + '</ul></details>';
+    if (pfade) html += '<p class="vl-dialog-hinweis">Sie stellen einzelne Dateien aus einem früheren Arbeitsstand wieder her. Abhängigkeiten zu anderen Dateien können sich zwischenzeitlich geändert haben. Bitte prüfen Sie anschließend die Website in der Vorschau.</p>';
     html += '<p class="mut">Der heutige Arbeitsstand bleibt als eigener Eintrag im Verlauf erhalten und kann jederzeit wieder hergestellt werden.</p>';
     dlgText.innerHTML = html;
     dlgOk.textContent = art === 'rueckgaengig' ? 'Rückgängig machen' : pfade ? 'Dateien wiederherstellen' : 'Stand wiederherstellen';

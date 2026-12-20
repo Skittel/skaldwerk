@@ -108,7 +108,7 @@ final class BildLauf
 
         $nachher = null;
         if ($dateien !== []) {
-            $nachher = $arbeit->schnappschuss(['typ' => $lauf['akteur_typ'], 'id' => (string) $lauf['akteur_id'], 'name' => (string) $lauf['akteur_name']], 'ki_bild', 'KI-Bild: ' . mb_substr($lauf['prompt'], 0, 120));
+            $nachher = $arbeit->schnappschuss(['typ' => $lauf['akteur_typ'], 'id' => (string) $lauf['akteur_id'], 'name' => (string) $lauf['akteur_name']], 'ki_bild', (($p['aktion'] ?? '') === 'bearbeiten' ? 'KI-Bild bearbeitet: ' : 'KI-Bild: ') . mb_substr($lauf['prompt'], 0, 120));
         }
         $zaehler['letzte_aktion'] = 'Fertig';
         $db->table('ki_laeufe')->where('id', $this->laufId)->update([

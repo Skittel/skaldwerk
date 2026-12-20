@@ -81,7 +81,7 @@ final class Zusammenfassung
             model: $modell,
             maxTokens: 2000, // Haiku 5.5 verbraucht einen Teil der Ausgabe fürs Nachdenken; bei 300 kam öfter kein Text an (20.12.2026)
             system: 'Du schreibst für den Änderungsverlauf einer kleinen Webseite. Beginne mit einer Zeile „Titel: …“ – höchstens sieben Wörter, benennt die Änderung konkret, kein Satzzeichen am Ende. Fasse danach in höchstens zwei deutschen Sätzen zusammen, was sich inhaltlich geändert hat – so, dass es eine Person ohne Technikkenntnis versteht. '
-                . 'Nenne Dateien mit Pfad ab Wurzel (/index.html). Kein Markdown, keine Aufzählung, keine Einleitung, keine Bewertung. Wenn nur Kleinigkeiten geändert wurden, sag das kurz.',
+                . 'Nenne Dateien mit Pfad ab Wurzel (/index.html) oder die Seite (Datenschutzseite). Kein Markdown, keine Aufzählung, keine Einleitung, keine Bewertung, keine Wiederholung des Titels. Beschreibe nur, was sich geändert hat – keine Vermutungen über Absicht oder Zweck der Änderung (also nicht „Testtext“, „vermutlich“, „um …“). Wenn nur Kleinigkeiten geändert wurden, sag das kurz.',
             messages: [['role' => 'user', 'content' => $material]],
             requestOptions: ['timeout' => 60.0, 'maxRetries' => 2],
         );

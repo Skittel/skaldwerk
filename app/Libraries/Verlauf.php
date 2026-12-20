@@ -21,12 +21,13 @@ final class Verlauf
     public const TYPEN = [
         'editor'          => ['Editor', 'editor-stift'],
         'ki'              => ['KI-Assistent', 'ki'],
-        'bild'            => ['Bildgenerierung', 'bild'],
+        'bild'            => ['Bild mit KI erstellt', 'bild'],
+        'kibild'          => ['Bild mit KI bearbeitet', 'bild-stift'],
         'bildbearbeitung' => ['Bildbearbeitung', 'bild-stift'],
-        'upload'          => ['Upload', 'hochladen'],
+        'upload'          => ['Datei hochgeladen', 'hochladen'],
         'zip'             => ['ZIP-Import', 'archiv'],
         'wieder'          => ['Wiederherstellung', 'history'],
-        'api'             => ['API-Auftrag', 'schnittstelle'],
+        'api'             => ['Änderung über API', 'schnittstelle'],
         'stand'           => ['Übergabestand', 'paket'],
         'angelegt'        => ['Projekt erstellt', 'plus'],
         'verwaltung'      => ['Verwaltung', 'paket'],
@@ -43,6 +44,7 @@ final class Verlauf
 
         return match (true) {
             $a === 'ki'                                          => 'ki',
+            $a === 'ki_bild' && (($s['ki_bild_bearbeitet'] ?? false) || str_starts_with($b, 'KI-Bild bearbeitet')) => 'kibild',
             $a === 'ki_bild'                                     => 'bild',
             str_starts_with($a, 'bild_')                         => 'bildbearbeitung',
             $a === 'hochgeladen' && stripos($b, 'zip') !== false => 'zip',
@@ -80,7 +82,7 @@ final class Verlauf
         $pfad = static fn (string $p): string => '/' . ltrim(trim($p), '/');
         $t = match (true) {
             $a === 'ki'                 => 'KI-Auftrag: ' . preg_replace('/^KI:\s*/u', '', $b),
-            $a === 'ki_bild'            => 'Bild mit KI erzeugt: ' . preg_replace('/^KI-Bild:\s*/u', '', $b),
+            $a === 'ki_bild'            => (str_starts_with($b, 'KI-Bild bearbeitet') || ($s['ki_bild_bearbeitet'] ?? false) ? 'Bild mit KI bearbeitet: ' : 'Bild mit KI erstellt: ') . preg_replace('/^KI-Bild( bearbeitet)?:\s*/u', '', $b),
             $a === 'datei_geaendert'    => preg_match('/^(.+?) im Editor gespeichert/u', $b, $m) ? $pfad($m[1]) . ' bearbeitet' : ($b ?: 'Datei bearbeitet'),
             $a === 'datei_angelegt'     => preg_match('/^(.+?) als Kopie von (.+)$/u', $b, $m) ? $pfad($m[1]) . ' als Kopie angelegt' : (preg_match('/^(.+?) angelegt/u', $b, $m) ? $pfad($m[1]) . ' angelegt' : ($b ?: 'Datei angelegt')),
             $a === 'datei_geloescht'    => preg_match('/^(.+?) gelöscht/u', $b, $m) ? $pfad($m[1]) . ' gelöscht' : ($b ?: 'Datei gelöscht'),
@@ -145,6 +147,14 @@ final class Verlauf
         $db = db_connect();
         $zeilen = $db->table('schnappschuesse')->where('webseite_id', $webseiteId)->orderBy('id', 'DESC')->limit(3001)->get()->getResultArray();
         $staende = array_column($db->table('staende')->select('schnappschuss_id, nummer')->where('webseite_id', $webseiteId)->get()->getResultArray(), 'nummer', 'schnappschuss_id');
+        // KI-Bildbearbeitung aus den Auftragsparametern erkennen (K2 §8.3) – auch für ältere Einträge
+        $bildArten = [];
+        foreach ($db->table('ki_laeufe')->select('schnappschuss_nachher, parameter')->where('webseite_id', $webseiteId)->where('art', 'bild')->where('schnappschuss_nachher IS NOT NULL')->get()->getResultArray() as $bl) {
+            $bp = (array) json_decode((string) $bl['parameter'], true);
+            if (($bp['aktion'] ?? '') === 'bearbeiten') {
+                $bildArten[(int) $bl['schnappschuss_nachher']] = true;
+            }
+        }
         $prompts = $mitPrompts ? array_column($db->table('ki_laeufe')->select('schnappschuss_nachher, prompt, id')->where('webseite_id', $webseiteId)->where('schnappschuss_nachher IS NOT NULL')->get()->getResultArray(), null, 'schnappschuss_nachher') : [];
         $n = count($zeilen);
         $nachher = null;
@@ -166,6 +176,7 @@ final class Verlauf
         }
         foreach ($zeilen as $i => &$z) {
             unset($z['manifest']);
+            $z['ki_bild_bearbeitet'] = isset($bildArten[(int) $z['id']]);
             $z['typ'] = self::typ($z);
             $z['titel_text'] = self::titel($z);
             $z['stand'] = isset($staende[$z['id']]) ? (int) $staende[$z['id']] : null;

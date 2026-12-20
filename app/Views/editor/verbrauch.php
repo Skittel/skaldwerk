@@ -21,22 +21,22 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
     <article class="sw-karte vb-kpi">
       <h3>Monatsverbrauch <span class="mut"><?= esc($akt['name']) ?></span></h3>
       <p class="vb-wert"><?= esc(Format::euro($l['verbraucht'])) ?></p>
-      <p class="mut klein"><?= Format::anzahl($akt['laeufe'], 'KI-Auftrag', 'KI-Aufträge') ?><?= $akt['bilder'] ? ', davon ' . Format::anzahl($akt['bilder'], 'Bildauftrag', 'Bildaufträge') : '' ?></p>
+      <p class="mut klein"><?= esc($akt['name']) ?></p>
     </article>
     <article class="sw-karte vb-kpi">
       <h3>Monatslimit</h3>
       <p class="vb-wert"><?= $unbegrenzt ? 'Unbegrenzt' : esc(Format::euro((float) $l['limit'])) ?></p>
-      <p class="mut klein"><?= $unbegrenzt ? 'Für diese Website ist kein Monatslimit hinterlegt.' : 'Zurückgesetzt am ' . esc(Format::datum($l['reset'], false, $sprache)) ?></p>
+      <p class="mut klein"><?= $unbegrenzt ? 'Für diese Website ist kein Monatslimit hinterlegt.' : 'Wird am ' . esc(Format::datum($l['reset'], false, $sprache)) . ' zurückgesetzt.' ?></p>
     </article>
     <article class="sw-karte vb-kpi">
       <h3>Noch verfügbar</h3>
       <?php if ($unbegrenzt): ?><p class="vb-wert mut">–</p><p class="mut klein">Kein Limit, kein Restbetrag.</p>
-      <?php else: ?><p class="vb-wert<?= $l['erschoepft'] ? ' rot' : '' ?>"><?= esc(Format::euro((float) $l['frei'])) ?></p><p class="mut klein"><?= esc(Format::prozent((float) $l['prozent'], 2)) ?> verbraucht<?= $l['erschoepft'] ? ' · Limit erreicht' : '' ?></p><?php endif; ?>
+      <?php else: ?><p class="vb-wert<?= $l['erschoepft'] ? ' rot' : '' ?>"><?= esc(Format::euro((float) $l['frei'])) ?></p><p class="mut klein"><?= $l['erschoepft'] ? 'Limit erreicht' : esc(Format::prozent(max(0.0, 100 - (float) $l['prozent']), 1)) . ' verfügbar' ?></p><?php endif; ?>
     </article>
     <article class="sw-karte vb-kpi">
       <h3>KI-Aufträge</h3>
       <p class="vb-wert"><?= (int) $akt['laeufe'] ?></p>
-      <p class="mut klein"><?= $akt['bilder'] ? Format::anzahl($akt['bilder'], 'Bildauftrag', 'Bildaufträge') . ' enthalten' : 'keine Bildaufträge' ?><?= $t['fehlgeschlagen'] ? ' · ' . Format::anzahl($t['fehlgeschlagen'], 'fehlgeschlagener Auftrag', 'fehlgeschlagene Aufträge') . ' (kostenfrei)' : '' ?></p>
+      <p class="mut klein"><?= $akt['bilder'] ? 'Davon ' . Format::anzahl($akt['bilder'], 'Bildauftrag', 'Bildaufträge') : 'Keine Bildaufträge' ?><?= $t['fehlgeschlagen'] ? ' · ' . Format::anzahl($t['fehlgeschlagen'], 'fehlgeschlagener Auftrag', 'fehlgeschlagene Aufträge') . ' (kostenfrei)' : '' ?></p>
     </article>
   </section>
   <?php if (! $unbegrenzt): ?>
@@ -48,15 +48,22 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
     <div class="vb-kopfzeile"><h3>Verbrauch nach Monaten</h3><a class="knopf klein" href="/verbrauch/csv?art=monate"><?= Ikonen::svg('herunter-csv', 14) ?> Monatsübersicht als CSV</a></div>
     <?php if (count($hist) === 1 && $hist[0]['laeufe'] === 0): ?>
       <p class="sw-leer">In diesem Monat wurden noch keine kostenpflichtigen KI-Aufträge ausgeführt.</p>
+    <?php elseif (count($hist) < 2): ?>
+      <p class="mut klein">Das Diagramm erscheint, sobald Verbrauchswerte aus mindestens zwei Monaten vorliegen.</p>
     <?php else:
       $n = count($hist); $bw = $n <= 2 ? 72 : ($n <= 4 ? 60 : 48); $gap = 28; $links = 56; $breite = $links + $n * ($bw + $gap) + 16; $hoehe = 200; $oben = 28; $unten = 36; $plot = $hoehe - $oben - $unten;
-      $schritte = 3; $top = $max; $y = static fn (float $v) => $oben + $plot - ($v / $top) * $plot;
+      // Achse (K2 §11.1): „schöne“ Schrittweite 1·2·2,5·5·10 × 10^n Cent, Beschriftung je nach Schritt mit oder ohne Nachkommastellen
+      $roh = max(1.0, $max) / 4; $mag = 10 ** floor(log10($roh)); $f = $roh / $mag;
+      $schritt = ($f <= 1 ? 1 : ($f <= 2 ? 2 : ($f <= 2.5 ? 2.5 : ($f <= 5 ? 5 : 10)))) * $mag;
+      $top = max($schritt, ceil($max / $schritt) * $schritt); $schritte = (int) round($top / $schritt);
+      $dez = $schritt >= 100 ? 0 : ($schritt >= 10 ? 1 : 2);
+      $y = static fn (float $v) => $oben + $plot - ($v / $top) * $plot;
     ?>
     <figure class="vb-diagramm" aria-label="Säulendiagramm des Monatsverbrauchs">
       <svg viewBox="0 0 <?= $breite ?> <?= $hoehe ?>" width="<?= $breite ?>" height="<?= $hoehe ?>" role="img" class="vb-svg">
         <?php for ($i = 0; $i <= $schritte; $i++): $v = $top / $schritte * $i; ?>
           <line x1="<?= $links ?>" x2="<?= $breite - 8 ?>" y1="<?= round($y($v), 1) ?>" y2="<?= round($y($v), 1) ?>" class="vb-raster"/>
-          <text x="<?= $links - 6 ?>" y="<?= round($y($v) + 4, 1) ?>" class="vb-achse" text-anchor="end"><?= esc(number_format($v / 100, $top < 100 ? 2 : 0, ',', '.')) ?> €</text>
+          <text x="<?= $links - 6 ?>" y="<?= round($y($v) + 4, 1) ?>" class="vb-achse" text-anchor="end"><?= esc(number_format($v / 100, $dez, ',', '.')) ?> €</text>
         <?php endfor; ?>
         <?php foreach ($hist as $i => $m): $x = $links + $gap / 2 + $i * ($bw + $gap); $h = max(0, $plot * ((float) $m['vk_cent'] / $top)); $yo = $oben + $plot - $h; ?>
           <g class="vb-saeule<?= $m['aktuell'] ? ' aktuell' : '' ?>" tabindex="0" data-tipp="<?= esc($m['name'] . ': ' . Format::euro($m['vk_cent']) . ' · ' . Format::anzahl($m['laeufe'], 'KI-Auftrag', 'KI-Aufträge') . ($m['bilder'] ? ', davon ' . $m['bilder'] . ' Bild' : ''), 'attr') ?>">

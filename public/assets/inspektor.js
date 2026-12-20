@@ -10,7 +10,7 @@
   const IK = window.swIkon || (() => '');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const el = (tag, klasse, inhalt) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (inhalt != null) e.innerHTML = inhalt; return e; };
-  const HINWEIS = 'KI-Auswahl aktiv. Wählen Sie ein Element der Website aus, das Sie ändern möchten. Mit Escape beenden.';
+  const HINWEIS = 'Klicken Sie auf das Element, das Sie ändern möchten. Mit Esc beenden Sie die Auswahl.';
   const UMFANG = [['element', 'Nur dieses Element'], ['seite', 'Gleichartige Elemente dieser Seite'], ['website', 'Gleichartige Elemente der Website']];
   const GERAETE = [['alle', 'Alle Geräte'], ['desktop', 'Nur Desktop'], ['tablet', 'Nur Tablet'], ['mobil', 'Nur Mobil']];
   // Schnellaktionen (§19): bereiten eine bearbeitbare Anweisung vor, führen nichts aus
@@ -33,11 +33,12 @@
     const senden = msg => { const f = vs.iframe(); if (!f || !f.contentWindow) return; msg.skaldwerk = 'inspektor'; try { f.contentWindow.postMessage(msg, origin); } catch (e) {} };
     const umschalten = zustand => {
       an = zustand === undefined ? !an : !!zustand;
-      if (knopf) { knopf.classList.toggle('aktiv', an); knopf.setAttribute('aria-pressed', an ? 'true' : 'false'); }
+      if (knopf) { knopf.classList.toggle('aktiv', an); knopf.setAttribute('aria-pressed', an ? 'true' : 'false'); const lbl = knopf.querySelector('span'); if (lbl) lbl.textContent = an ? 'KI-Bearbeitung beenden' : 'Mit KI bearbeiten'; knopf.dataset.tipp = an ? 'Elementauswahl beenden (Esc)' : 'Wählen Sie direkt auf Ihrer Website einen Text, ein Bild oder einen anderen Bereich aus und beschreiben Sie die gewünschte Änderung.'; }
       vs.hinweis(HINWEIS, an && !auswahl);
       if (an) senden({befehl: 'an', selector: auswahl ? auswahl.kette[auswahl.index].selector : ''}); else { senden({befehl: 'aus'}); schliessen(); }
     };
-    const schliessen = () => { dlg.hidden = true; auswahl = null; analyse = null; if (analyseAbbruch) { analyseAbbruch.abort(); analyseAbbruch = null; } if (poller) { clearTimeout(poller); poller = null; } lauf = null; gezogen = false; if (an) vs.hinweis(HINWEIS, true); };
+    let textMerker = '';
+    const schliessen = () => { const t = dlg.querySelector('textarea'); if (t && t.value.trim()) textMerker = t.value; dlg.hidden = true; auswahl = null; analyse = null; if (analyseAbbruch) { analyseAbbruch.abort(); analyseAbbruch = null; } if (poller) { clearTimeout(poller); poller = null; } lauf = null; gezogen = false; if (an) vs.hinweis(HINWEIS, true); };
 
     // ---- Nachrichten aus der Vorschau ----
     window.addEventListener('message', e => {
@@ -58,7 +59,7 @@
         vs.hinweis(HINWEIS, false);
       }
     });
-    document.addEventListener('keydown', e => { if (an && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); umschalten(false); } });
+    document.addEventListener('keydown', e => { if (an && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (!dlg.hidden && !lauf) schliessen(); else umschalten(false); } });
 
     // ---- Dialog ----
     const feld = () => dlg.querySelector('textarea');
@@ -74,7 +75,7 @@
       if (a.quelle) links.push('<a href="/dateien?datei=' + encodeURIComponent(a.quelle.datei) + '&zeile=' + (a.quelle.zeile | 0) + '" target="_blank" rel="noopener" data-tipp="' + esc('/' + a.quelle.datei + ', Zeile ' + a.quelle.zeile) + '">' + IK('editor') + (a.quelle.include ? 'Include-Datei öffnen' : 'Im Editor öffnen') + '</a>');
       (a.css || []).slice(0, 3).forEach(c => links.push('<a href="/dateien?datei=' + encodeURIComponent(c.datei) + '&zeile=' + (c.zeile | 0) + '" target="_blank" rel="noopener" data-tipp="' + esc('/' + c.datei + ', Zeile ' + c.zeile + ': ' + c.selektor) + '">' + IK('stift') + 'CSS: ' + esc(c.selektor.length > 28 ? c.selektor.slice(0, 27) + '…' : c.selektor) + '</a>'));
       const umfangWahl = dlg.querySelector('[name=umfang]'), geraetWahl = dlg.querySelector('[name=geraet]');
-      const umfangAlt = umfangWahl ? umfangWahl.value : 'element', geraetAlt = geraetWahl ? geraetWahl.value : 'alle', textAlt = feld() ? feld().value : '';
+      const umfangAlt = umfangWahl ? umfangWahl.value : 'element', geraetAlt = geraetWahl ? geraetWahl.value : 'alle', textAlt = feld() ? feld().value : textMerker; textMerker = '';
       const seitenAnz = a.klassen ? Math.max(0, ...Object.values(a.klassen)) : 0;
       const umfangOpt = UMFANG.map(u => '<option value="' + u[0] + '"' + (u[0] === umfangAlt ? ' selected' : '') + (u[0] !== 'element' && d.tag === 'body' ? ' disabled' : '') + '>' + u[1] + (u[0] === 'seite' && auswahl.gleichartige > 1 ? ' (' + auswahl.gleichartige + ')' : '') + (u[0] === 'website' && seitenAnz > 1 ? ' (' + seitenAnz + ' Seiten)' : '') + '</option>').join('');
       const geraetOpt = GERAETE.map(g => '<option value="' + g[0] + '"' + (g[0] === geraetAlt ? ' selected' : '') + '>' + g[1] + '</option>').join('');
@@ -89,9 +90,9 @@
           '<nav class="vs-ki-pfad" aria-label="Hierarchie">' + pfad + '</nav>' +
           '<div class="vs-ki-element"><div class="vs-ki-typ">' + esc(d.label) + '<span class="mut">‹' + esc(d.tag) + '›' + (d.classes.length ? ' · ' + esc(d.classes.slice(0, 3).join(' ')) : '') + '</span></div>' + (d.text ? '<div class="vs-ki-auszug">„' + esc(d.text.length > 140 ? d.text.slice(0, 139) + '…' : d.text) + '“</div>' : (d.src ? '<div class="vs-ki-auszug mut">' + esc(d.src) + '</div>' : '')) + '</div>' +
           (lauf ? '' :
-          '<label class="vs-ki-frage">Was möchten Sie ändern?<textarea rows="3" placeholder="Beschreiben Sie Ihren Änderungswunsch …" maxlength="20000">' + esc(textAlt) + '</textarea></label>' +
+          '<label class="vs-ki-frage"><span class="vs-ki-frage-kopf">Was möchten Sie ändern?<button type="button" class="ikon vs-ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern" aria-pressed="' + (dlg.classList.contains('gross') ? 'true' : 'false') + '">' + IK(dlg.classList.contains('gross') ? 'einpassen' : 'vollbild') + '</button></span><textarea rows="3" placeholder="Beschreiben Sie Ihren Änderungswunsch …" maxlength="20000">' + esc(textAlt) + '</textarea></label>' +
           '<div class="vs-ki-chips" aria-label="Schnellaktionen">' + aktionen + '</div>' +
-          '<div class="vs-ki-felder"><label>Änderung anwenden auf<select name="umfang">' + umfangOpt + '</select></label><label>Darstellung anpassen für<select name="geraet">' + geraetOpt + '</select></label>' + (stufen.length > 1 ? '<label>Modell<select name="stufe">' + stufen.map((s, j) => '<option value="' + esc(s.wert) + '"' + (j === 0 ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></label>' : '') + '</div>' +
+          '<div class="vs-ki-felder"><label>Anwenden auf<select name="umfang">' + umfangOpt + '</select></label><label>Geräte<select name="geraet">' + geraetOpt + '</select></label>' + (stufen.length > 1 ? '<label>Modell<select name="stufe">' + stufen.map((s, j) => '<option value="' + esc(s.wert) + '"' + (j === 0 ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></label>' : '') + '</div>' +
           (auswirkung ? '<p class="vs-ki-auswirkung">' + IK('info') + ' ' + auswirkung + '</p>' : '') +
           '<div class="vs-ki-links">' + (analyse ? (links.length ? links.join('') : '<span class="mut">Keine eindeutige Fundstelle im Quellcode – die KI sucht sie selbst.</span>') : '<span class="mut">Fundstellen werden gesucht …</span>') + '</div>') +
           (lauf ? '<div class="vs-ki-lauf"><div class="vs-ki-status"><span class="vs-ki-puls"></span><span class="vs-ki-status-text">Auftrag wird gestartet …</span></div><div class="vs-ki-ergebnis" hidden></div></div>' : '') +
@@ -108,6 +109,7 @@
       dlg.querySelectorAll('.vs-ki-krume').forEach(b => { b.addEventListener('click', () => senden({befehl: 'waehle', index: b.dataset.index | 0})); b.addEventListener('mouseenter', () => senden({befehl: 'hover', index: b.dataset.index | 0})); b.addEventListener('mouseleave', () => senden({befehl: 'hover', index: -1})); });
       dlg.querySelectorAll('.vs-ki-chip[data-prompt]').forEach(b => b.addEventListener('click', () => { const t = feld(); if (!t) return; t.value = b.dataset.prompt; t.focus(); const p = t.value.indexOf('…'); if (p >= 0) t.setSelectionRange(p, p + 1); }));
       const abbr = dlg.querySelector('.vs-ki-abbrechen'); if (abbr) abbr.addEventListener('click', schliessen);
+      const gross = dlg.querySelector('.vs-ki-gross'); if (gross) gross.addEventListener('click', () => { const an2 = dlg.classList.toggle('gross'); gross.setAttribute('aria-pressed', an2 ? 'true' : 'false'); gross.innerHTML = IK(an2 ? 'einpassen' : 'vollbild'); gross.dataset.tipp = an2 ? 'Eingabefeld verkleinern' : 'Eingabefeld vergrößern'; begrenzen(); const t = feld(); if (t) t.focus(); });
       const start = dlg.querySelector('.vs-ki-start'); if (start) start.addEventListener('click', starten);
       const abl = dlg.querySelector('.vs-ki-abbrechen-lauf'); if (abl) abl.addEventListener('click', laufAbbrechen);
       const weiter = dlg.querySelector('.vs-ki-weiter'); if (weiter) weiter.addEventListener('click', () => { lauf = null; opt.kiAktiv = false; analyse = null; zeichnen(); analysieren(); });
@@ -203,7 +205,15 @@
         dlg.classList.add('zieht'); window.addEventListener('pointermove', bewegen); window.addEventListener('pointerup', ende); e.preventDefault();
       });
     };
-    new ResizeObserver(() => { if (!gezogen) positionieren(); }).observe(wurzel);
+    const begrenzen = () => {
+      if (dlg.hidden) return;
+      const W = wurzel.getBoundingClientRect(), rand = 12, dw = dlg.offsetWidth, dh = dlg.offsetHeight;
+      dlg.style.maxHeight = Math.max(160, W.height - 2 * rand) + 'px';
+      const x = Math.max(rand, Math.min(W.width - dw - rand, dlg.offsetLeft)), y = Math.max(rand, Math.min(W.height - dh - rand, dlg.offsetTop));
+      dlg.style.left = Math.round(x) + 'px'; dlg.style.top = Math.round(y) + 'px';
+    };
+    new ResizeObserver(() => { if (!gezogen) positionieren(); begrenzen(); }).observe(wurzel);
+    new ResizeObserver(() => begrenzen()).observe(dlg);
 
     return {umschalten, aktiv: () => an, schliessen, zerstoeren: () => { umschalten(false); dlg.remove(); }};
   };

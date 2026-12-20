@@ -24,13 +24,16 @@ $support = Verlauf::supportText($webseite, $z, $akteur, $sprache);
 $dateien = array_merge(array_map(static fn ($p) => [$p, 'neu'], $d['neu']), array_map(static fn ($p) => [$p, 'geaendert'], $d['geaendert']), array_map(static fn ($p) => [$p, 'geloescht'], $d['geloescht']));
 usort($dateien, static fn ($a, $b) => strcmp($a[0], $b[0]));
 $aenderung = ['neu' => 'erstellt', 'geaendert' => 'geändert', 'geloescht' => 'entfernt'];
+$zaehl = array_count_values(array_map(static fn ($d) => $d[1], $dateien));
+$nurGeaendert = array_keys($zaehl) === ['geaendert'];
+$artenText = implode(' · ', array_filter([($zaehl['neu'] ?? 0) ? $zaehl['neu'] . ' erstellt' : '', ($zaehl['geaendert'] ?? 0) ? $zaehl['geaendert'] . ' geändert' : '', ($zaehl['geloescht'] ?? 0) ? $zaehl['geloescht'] . ' entfernt' : '']));
 ?>
 <article class="vl-detail" data-id="<?= (int) $z['id'] ?>" data-vorher="<?= (int) ($z['vorher_id'] ?? 0) ?>" data-aktuell="<?= $z['aktuell'] ? '1' : '0' ?>" data-aktuell-id="<?= (int) $aktuellId ?>" data-kennung="<?= esc($z['kennung'], 'attr') ?>" data-zeit="<?= esc(Format::datum($z['zeit'], true, $sprache), 'attr') ?>" data-schreiben="<?= $schreiben ? '1' : '0' ?>" data-rueckgaengig="<?= (int) ($rueckgaengig ?? 0) ?>" data-titel="<?= esc($z['titel_text'], 'attr') ?>">
   <header class="vl-kopf">
     <div class="vl-kopf-ikon typ-<?= esc($z['typ'], 'attr') ?>"><?= Ikonen::svg(Verlauf::ikon($z), 22) ?></div>
     <div class="vl-kopf-text">
       <h2><?= esc($z['titel_text']) ?><?php if ($z['aktuell']): ?> <span class="sw-status gruen">Aktueller Arbeitsstand</span><?php endif; ?><?php if ($z['stand'] !== null): ?> <span class="sw-status tuerkis">Übergabestand <?= (int) $z['stand'] ?></span><?php endif; ?></h2>
-      <p class="mut"><?= esc(Format::datum($z['zeit'], true, $sprache)) ?> · <?= esc($akteur) ?> · <?= esc(Verlauf::typName($z)) ?> · <?= $z['anzahl'] > 0 ? esc(Format::anzahl((int) $z['anzahl'], 'Datei geändert', 'Dateien geändert')) : 'keine Dateiänderung' ?></p>
+      <p class="mut"><?= esc(Format::datum($z['zeit'], true, $sprache)) ?> · <?= esc($akteur) ?> · <?= esc(Verlauf::typName($z)) ?> · <?= $z['anzahl'] > 0 ? esc($nurGeaendert ? Format::anzahl((int) $z['anzahl'], 'Datei geändert', 'Dateien geändert') : Format::anzahl((int) $z['anzahl'], 'Datei betroffen', 'Dateien betroffen')) : 'keine Dateiänderung' ?></p>
     </div>
     <div class="vl-aktionen">
       <?php if ($schreiben && ! $z['aktuell']): ?><button type="button" class="knopf klein primaer" data-wiederherstellen>Diesen Stand wiederherstellen</button><?php endif; ?>
@@ -59,7 +62,7 @@ $aenderung = ['neu' => 'erstellt', 'geaendert' => 'geändert', 'geloescht' => 'e
     </div>
     <?php endif; ?>
     <div class="vl-block">
-      <div class="vl-block-kopf"><h3>Betroffene Dateien <span class="mut">(<?= count($dateien) ?>)</span></h3>
+      <div class="vl-block-kopf"><h3>Betroffene Dateien <span class="mut">(<?= count($dateien) ?>)</span><?= $artenText !== '' && ! $nurGeaendert ? ' <span class="mut klein vl-arten">' . esc($artenText) . '</span>' : '' ?></h3>
         <?php if ($schreiben && ! $z['aktuell'] && $dateien !== []): ?><button type="button" class="knopf klein" data-dateien-wiederherstellen disabled data-tipp="Nur die angekreuzten Dateien auf diesen Stand bringen">Ausgewählte Dateien wiederherstellen</button><?php endif; ?></div>
       <?php if ($dateien === []): ?><p class="sw-leer">Dieser Eintrag hat keine Dateien verändert.</p>
       <?php else: ?>

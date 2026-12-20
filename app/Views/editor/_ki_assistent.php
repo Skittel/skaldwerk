@@ -109,10 +109,11 @@ $kIkon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24"
       </div>
       <div class="ki-feld">
         <textarea name="prompt" id="ki-prompt" rows="3" placeholder="Was möchten Sie ändern oder erstellen?"
-          data-platzhalter-bearbeiten="Was möchten Sie ändern oder erstellen?" data-platzhalter-fragen="Was möchten Sie über Ihre Website oder den Quellcode wissen?"
+          data-platzhalter-bearbeiten="Was möchten Sie ändern oder erstellen?" data-platzhalter-fragen="Was möchten Sie über Ihre Website wissen?"
           data-platzhalter-bilder="Wie möchten Sie dieses Bild auf Ihrer Website verwenden?" data-platzhalter-mehrere="Wie möchten Sie diese Bilder auf Ihrer Website verwenden?" maxlength="20000"<?= $darfBearbeiten ? '' : ' disabled' ?>><?= esc($vorgabe) ?></textarea>
         <button type="button" class="ikon ki-gross" id="ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern"><?= $kIkon('gross') ?></button>
       </div>
+      <p class="mut klein ki-fragen-hinweis" id="ki-fragen-hinweis" hidden>Ihre Website wird dabei nicht verändert.</p>
       <div class="ki-fuss">
         <button type="button" class="tipps-knopf" id="ki-bilder-knopf" data-tipp="Bilder aus der Website auswählen" aria-label="Bilder aus der Website auswählen"<?= $darfBearbeiten ? '' : ' disabled' ?>><?= $kIkon('bild', 18) ?></button>
         <a class="tipps-knopf" href="/tipps" data-tipp="Tipps zur Verwendung des KI-Assistenten" aria-label="Tipps zur Verwendung des KI-Assistenten"><?= $kIkon('tipps', 18) ?></a>

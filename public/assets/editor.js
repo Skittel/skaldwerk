@@ -1185,13 +1185,18 @@
       let tiefe = 0;
       const baum = $('baum');
       const vonAussen = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      // Korrektur K1 §6.1: Fläche nur bei Dateien vom Rechner, und sie verschwindet bei Drop, Abbruch, Fensterwechsel, Escape
+      const verstecken = () => { tiefe = 0; ablage.hidden = true; };
       baum.addEventListener('dragenter', e => { if (!vonAussen(e)) return; tiefe++; ablage.hidden = false; const n = e.dataTransfer.items ? Array.from(e.dataTransfer.items).filter(i => i.kind === 'file').length : 0; const z = ablage.querySelector('.bl-ablage-zaehler'); if (z) { z.hidden = !n; z.textContent = n ? n + (n === 1 ? ' Datei' : ' Dateien') + ' zum Hochladen ablegen' : ''; } });
-      baum.addEventListener('dragleave', () => { tiefe = Math.max(0, tiefe - 1); if (!tiefe) ablage.hidden = true; });
-      baum.addEventListener('drop', () => { tiefe = 0; ablage.hidden = true; });
-      ablage.addEventListener('dragover', e => { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
-      ablage.addEventListener('drop', e => { e.preventDefault(); tiefe = 0; ablage.hidden = true; if (e.dataTransfer.files.length) dateien(Array.from(e.dataTransfer.files), Baum.zielOrdner()); });
+      baum.addEventListener('dragleave', e => { if (!vonAussen(e)) return; tiefe = Math.max(0, tiefe - 1); if (!tiefe) ablage.hidden = true; });
+      baum.addEventListener('dragover', e => { if (!vonAussen(e)) return; e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; });
+      baum.addEventListener('drop', e => { if (!vonAussen(e)) { verstecken(); return; } e.preventDefault(); verstecken(); if (e.dataTransfer.files.length) dateien(Array.from(e.dataTransfer.files), Baum.zielOrdner()); });
       document.addEventListener('dragover', e => { if (vonAussen(e)) e.preventDefault(); });
-      document.addEventListener('drop', e => { if (vonAussen(e)) e.preventDefault(); });
+      document.addEventListener('drop', e => { if (vonAussen(e)) e.preventDefault(); verstecken(); });
+      document.addEventListener('dragleave', e => { if (!e.relatedTarget && (e.clientX <= 0 || e.clientY <= 0 || e.clientX >= window.innerWidth || e.clientY >= window.innerHeight)) verstecken(); });
+      document.addEventListener('dragend', verstecken);
+      document.addEventListener('keydown', e => { if (e.key === 'Escape' && !ablage.hidden) verstecken(); });
+      window.addEventListener('blur', verstecken);
     }
     return {dateien};
   })();

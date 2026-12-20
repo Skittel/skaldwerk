@@ -34,15 +34,15 @@ $st = $v['status'];
   </dl>
   <?php if ($darf && $st !== 'widerrufen'): ?>
   <div class="kv-aktionen">
-    <?php if ($v['gueltig']): ?>
+    <span class="kv-gruppe">
       <button type="button" class="knopf klein" data-kv="umbenennen">Bezeichnung ändern</button>
-      <button type="button" class="knopf klein" data-kv="verlaengern">Gültigkeit anpassen</button>
-      <button type="button" class="knopf klein" data-kv="deaktivieren">Deaktivieren</button>
-    <?php else: ?>
-      <button type="button" class="knopf klein primaer" data-kv="aktivieren">Erneut aktivieren</button>
-      <button type="button" class="knopf klein" data-kv="umbenennen">Bezeichnung ändern</button>
-    <?php endif; ?>
-    <button type="button" class="knopf klein gefahr still" data-kv="widerrufen">Dauerhaft widerrufen</button>
+      <?php if ($v['gueltig']): ?><button type="button" class="knopf klein" data-kv="verlaengern">Gültigkeit anpassen</button><?php endif; ?>
+    </span>
+    <span class="kv-gruppe">
+      <?php if ($v['gueltig']): ?><button type="button" class="knopf klein" data-kv="deaktivieren">Deaktivieren</button>
+      <?php else: ?><button type="button" class="knopf klein primaer" data-kv="aktivieren">Erneut aktivieren</button><?php endif; ?>
+      <button type="button" class="knopf klein gefahr still" data-kv="widerrufen" data-tipp="Der Link wird endgültig ungültig und kann nicht wieder aktiviert werden">Dauerhaft widerrufen</button>
+    </span>
   </div>
   <?php endif; ?>
 </article>

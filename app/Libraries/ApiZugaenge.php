@@ -19,8 +19,6 @@ final class ApiZugaenge
         'ki'         => ['KI verwenden', 'Kostenpflichtige KI-Funktionen nutzen; die Kosten zählen auf das Monatslimit der Website'],
     ];
 
-    /** Unbenutzte Zugänge verschwinden nach so vielen Tagen */
-    public const UNBENUTZT_TAGE = 90;
 
     /** @return array{0: string, 1: string} Token im Klartext (einmalig) und sein Hash */
     public static function tokenErzeugen(): array
@@ -170,24 +168,6 @@ final class ApiZugaenge
         ];
 
         return implode("\n", $z);
-    }
-
-    /** 90 Tage unbenutzt → weg (Vertrag 11.1); läuft im Worker und beim Öffnen der Zugangsseite. */
-    public static function aufraeumen(): int
-    {
-        $db = db_connect();
-        $grenze = Time::now()->subDays(self::UNBENUTZT_TAGE)->toDateTimeString();
-        $alte = $db->table('api_zugaenge')->where('geloescht_am', null)
-            ->groupStart()->where('zuletzt_benutzt <', $grenze)->orGroupStart()->where('zuletzt_benutzt', null)->where('created_at <', $grenze)->groupEnd()->groupEnd()
-            ->get()->getResultArray();
-        foreach ($alte as $z) {
-            $w = $db->table('webseiten')->where('id', $z['webseite_id'])->get()->getRowArray();
-            if ($w !== null) {
-                self::loeschen($z, $w, ['id' => null, 'name' => 'Skaldwerk'], 'unbenutzt_' . self::UNBENUTZT_TAGE . '_tage');
-            }
-        }
-
-        return count($alte);
     }
 
     /** Für Listen in Editor und Verwaltungs-API */

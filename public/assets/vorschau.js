@@ -99,13 +99,19 @@ window.swVorschau = function (wurzel, opt) {
   const bNeu = knopf('neu-laden', 'Vorschau aktualisieren – sie lädt bei Änderungen am Arbeitsstand auch von selbst neu', aktualisieren);
   const bTab = knopf('tab', opt.grossUrl ? 'Vorschau in neuem Tab öffnen' : 'In neuem Tab öffnen', neuerTab, 'vs-sek');
   const bVoll = knopf('vollbild', 'Vollbild', vollbild, 'vs-sek');
-  const bKi = opt.ki ? knopf('cursor-ki', 'Mit KI bearbeiten', () => opt.ki(api), 'vs-ki') : null;
+  // Beschrifteter Hauptknopf (K1 §7.1): hinter der Seitenauswahl, primäre Farbe, Beschriftung dauerhaft sichtbar
+  let bKi = null;
+  if (opt.ki) {
+    bKi = el('button', 'knopf primaer vs-ki', IK('cursor-ki') + '<span>Mit KI bearbeiten</span>'); bKi.type = 'button';
+    bKi.dataset.tipp = 'Wählen Sie direkt auf Ihrer Website einen Text, ein Bild oder einen anderen Bereich aus und beschreiben Sie die gewünschte Änderung.';
+    bKi.setAttribute('aria-pressed', 'false'); bKi.addEventListener('click', () => opt.ki(api));
+    gNav.append(bKi);
+  }
   const mehr = el('details', 'vs-mehr sw-klapp'); const mehrZusammen = el('summary', 'ikon', IK('mehr')); mehrZusammen.dataset.tipp = 'Weitere Funktionen'; mehrZusammen.setAttribute('aria-label', 'Weitere Funktionen');
   const mehrMenue = el('div', 'vs-menue vs-mehr-menue'); mehr.append(mehrZusammen, mehrMenue);
   const stand = el('span', 'vs-stand mut'); stand.dataset.tipp = 'Die Vorschau lädt bei jeder Änderung am Arbeitsstand von selbst neu';
   gRechts.append(bMinus, zoomWahl, bPlus, bPassen, bDrehen, bNeu, bTab, bVoll);
   (opt.knoepfe || []).forEach(k => { k.el = knopf(k.ikon, k.tipp, () => k.fn(api), k.klasse || ''); gRechts.append(k.el); });
-  if (bKi) gRechts.append(bKi);
   gRechts.append(mehr, stand);
   leiste.append(gNav, gModi, gRechts);
   // Dreipunkt-Menü: dieselben Funktionen mit Beschriftung (werden per CSS nur bei Platzmangel gezeigt)

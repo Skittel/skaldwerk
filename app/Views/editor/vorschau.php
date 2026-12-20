@@ -35,6 +35,12 @@
     onSeite: function (pfad) { try { var u = new URL(location.href); if (pfad) u.searchParams.set('pfad', pfad); else u.searchParams.delete('pfad'); history.replaceState(null, '', u); } catch (e) {} }
   });
   if (darfKi) insp = window.swInspektor(window.swVorschauSeite, {darf: true, haelt: w.dataset.haelt === '1', kiAktiv: w.dataset.kiAktiv === '1', csrf: {name: w.dataset.csrfName, hash: w.dataset.csrfHash}, stufen: JSON.parse(w.dataset.stufen || '[]')});
+  // Direkter Einstieg von der Startseite (K1 §3.6, §7.2): ?ki=1 startet nur die Elementauswahl, nie einen Auftrag
+  if (/[?&]ki=1(&|$)/.test(location.search)) {
+    try { var u = new URL(location.href); u.searchParams.delete('ki'); history.replaceState(null, '', u); } catch (e) {}
+    if (insp && w.dataset.haelt === '1') insp.umschalten(true);
+    else if (window.swMelden) window.swMelden(insp ? 'Zum Bearbeiten mit der KI müssen Sie zuerst die Bearbeitung übernehmen.' : 'Für die KI-Bearbeitung fehlt das Recht „ki“.', 'fehler');
+  }
 })();
 </script>
 </body>

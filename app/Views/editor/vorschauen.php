@@ -31,8 +31,8 @@ $karte = fn (array $v) => view('editor/_vorschau_karte', ['v' => $v, 'darf' => $
     <h3>Neuen Vorschaulink erstellen</h3>
     <form method="post" action="/vorschauen/anlegen" class="kv-form">
       <?= csrf_field() ?>
-      <label class="sw-feld">Bezeichnung <span class="mut">(optional)</span><input name="bezeichnung" placeholder="z. B. Abstimmung mit Max Mustermann" maxlength="191" autocomplete="off"></label>
-      <label class="sw-feld">Gültigkeitsdauer<select name="tage"><?php foreach ($dauern as $t => $txt): ?><option value="<?= $t ?>"<?= $t === 7 ? ' selected' : '' ?>><?= esc($txt) ?></option><?php endforeach; ?></select></label>
+      <label class="sw-feld"><span class="sw-feld-text">Bezeichnung <span class="mut">(optional)</span></span><input name="bezeichnung" placeholder="z. B. Abstimmung mit Max Mustermann" maxlength="191" autocomplete="off"></label>
+      <label class="sw-feld"><span class="sw-feld-text">Gültigkeitsdauer</span><select name="tage"><?php foreach ($dauern as $t => $txt): ?><option value="<?= $t ?>"<?= $t === 7 ? ' selected' : '' ?>><?= esc($txt) ?></option><?php endforeach; ?></select></label>
       <button class="knopf primaer" type="submit">Vorschaulink erstellen</button>
     </form>
     <p class="mut klein">Jeder mit diesem Link kann während der Freigabe den aktuellen Arbeitsstand einschließlich zukünftiger Änderungen ansehen.</p>
