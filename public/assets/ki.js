@@ -350,8 +350,14 @@ window.swKiAssistent = function (wurzel, opt) {
   const $ = id => document.getElementById(id);
   const ki = window.swKiAssistent($('ki-assistent'), {});
   window.swSpalten(seite, $('ki-griff'), 'sw-ki-b', function () { ki.kuerzen(); });
-  const breit = $('ki-breit');
-  if (breit) breit.addEventListener('click', () => { const an = seite.classList.toggle('nur-vorschau'); breit.querySelector('.an').hidden = an; breit.querySelector('.aus').hidden = !an; breit.dataset.tipp = an ? 'Assistent wieder einblenden' : 'Vorschau vergrößern (Assistent ausblenden)'; if (window.swRahmenPassen) setTimeout(window.swRahmenPassen, 30); });
-  const neuLaden = $('ki-neu-laden'), iframe = $('ki-iframe');
-  if (neuLaden && iframe) neuLaden.addEventListener('click', () => { try { iframe.contentWindow.location.reload(); } catch (e) { iframe.src = iframe.src; } });
+  // Vorschau rechts: gemeinsame Komponente (UI-Auftrag Phase 2), Kontext „ki“, Standard Desktop; Zusatzknopf blendet den Assistenten aus
+  const vw = $('ki-vorschau');
+  if (vw && window.swVorschau) {
+    const breit = {ikon: 'vollbild', tipp: 'Vorschau vergrößern (Assistent ausblenden)', fn: () => {
+      const an = seite.classList.toggle('nur-vorschau');
+      breit.el.innerHTML = window.swIkon ? window.swIkon(an ? 'einpassen' : 'vollbild') : ''; breit.el.dataset.tipp = an ? 'Assistent wieder einblenden' : 'Vorschau vergrößern (Assistent ausblenden)';
+    }};
+    window.swVorschau(vw, {url: vw.dataset.url, kontext: 'ki', kennung: vw.dataset.kennung, geraete: JSON.parse(vw.dataset.geraete || '{}'), standard: JSON.parse(vw.dataset.standard || '{}'),
+      modi: ['flexibel', 'desktop', 'tablet', 'mobil'], startModus: 'desktop', kompakt: true, grossUrl: '/vorschau', knoepfe: [breit]});
+  }
 })();

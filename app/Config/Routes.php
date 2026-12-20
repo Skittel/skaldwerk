@@ -17,11 +17,13 @@ switch ($weiche->art) {
     case 'editor':
         $routes->get('anmelden/(:segment)', 'Editor\Anmeldung::anmelden/$1');
         $routes->get('beendet', 'Editor\Anmeldung::beendet');
+        $routes->get('ikonen.js', 'Editor\Ikonenskript::index'); // Icon-Bibliothek für Skripte (UI-Auftrag Phase 2)
         $routes->group('', ['filter' => ['sitzung', 'csrf']], static function (RouteCollection $r): void {
             $r->get('/', 'Editor\Start::index'); // Startseite ist Standard (Stefan, 20.12.2026)
             $r->get('start', 'Editor\Start::index');
             $r->get('dateien', 'Editor\Editor::index');
-            $r->get('vorschau', 'Editor\Vorschauseite::index'); // Arbeitsstand im Rahmen, Desktop/Tablet/Mobil
+            $r->get('vorschau', 'Editor\Vorschauseite::index'); // Vorschau-Komponente: flexibel, Geräte, Vergleich (UI-Auftrag Phase 2)
+            $r->get('vorschau/seiten', 'Editor\Vorschauseite::seiten'); // aufrufbare Seiten für die Seitenauswahl (§12)
             $r->get('verlauf', 'Editor\Editor::verlauf');
             $r->get('ki', 'Editor\Ki::index');
             $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');

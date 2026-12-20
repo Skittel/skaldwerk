@@ -1268,3 +1268,97 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .sw-tabelle td.zahl,.sw-tabelle th.zahl{text-align:right;font-variant-numeric:tabular-nums}
 .sw-tabelle tfoot td{font-weight:600;border-top:2px solid var(--sw-linie)}
 @media (max-width:900px){.sw-seite{padding:16px 12px 32px;gap:16px}.sw-karte{padding:16px}.sw-seite h2{font-size:22px}}
+
+/* ===== Website-Vorschau als Komponente (UI-Auftrag Phase 2, §5–§14) – vorschau.js ===== */
+.vorschau-neu{flex:1;display:flex;flex-direction:column;min-height:0;background:var(--sw-bg)}
+.vs{display:flex;flex-direction:column;min-height:0;flex:1;background:var(--sw-bg);color:var(--sw-text);font-size:14px}
+.vs:fullscreen{background:var(--sw-bg);padding:0}
+.vs-leiste{display:flex;align-items:center;gap:12px;padding:6px 12px;background:var(--sw-flaeche);border-bottom:1px solid var(--sw-linie);flex:none;min-height:44px;container-type:inline-size}
+.vs-gruppe{display:flex;align-items:center;gap:4px;min-width:0}
+.vs-nav{flex:1 1 0;justify-content:flex-start}
+.vs-mitte{flex:0 0 auto;justify-content:center}
+.vs-rechts{flex:1 1 0;justify-content:flex-end}
+.vs .ikon{display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border:0;background:transparent;border-radius:var(--sw-radius-klein);color:var(--nav-ink);cursor:pointer;transition:background var(--sw-wechsel),color var(--sw-wechsel)}
+.vs .ikon:hover:not(:disabled){background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.vs .ikon:disabled{opacity:.35;cursor:default}
+.vs .ikon:focus-visible,.vs summary:focus-visible,.vs .umschalter button:focus-visible{outline:2px solid var(--sw-aktiv-ink);outline-offset:1px}
+.vs .ikon.vs-ki.aktiv{background:var(--sw-primaer);color:#061c46}
+.vs .umschalter.klein{background:var(--sw-bg);border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:2px;gap:2px}
+.vs .umschalter.klein button{display:inline-flex;align-items:center;gap:5px;padding:4px 10px;color:var(--nav-ink);border-radius:6px;font-size:13.5px;transition:background var(--sw-wechsel),color var(--sw-wechsel)}
+.vs .umschalter.klein button:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.vs .umschalter.klein button.aktiv{background:var(--sw-flaeche);color:var(--sw-aktiv-ink);font-weight:600;box-shadow:0 1px 2px rgba(16,35,63,.1)}
+.vs details.sw-klapp{position:relative}
+.vs details.sw-klapp>summary{list-style:none;cursor:pointer;display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:var(--sw-radius-klein);color:var(--sw-text);white-space:nowrap;max-width:28rem;transition:background var(--sw-wechsel)}
+.vs details.sw-klapp>summary::-webkit-details-marker{display:none}
+.vs details.sw-klapp>summary:hover,.vs details.sw-klapp[open]>summary{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.vs details.sw-klapp>summary.ikon{padding:0}
+.vs-seite-name{overflow:hidden;text-overflow:ellipsis;max-width:22rem}
+.vs-seite-ikon{display:inline-flex;color:var(--sw-sek)}
+.vs-menue{position:absolute;top:calc(100% + 6px);left:0;z-index:30;min-width:16rem;max-width:min(32rem,92vw);padding:6px;background:var(--sw-flaeche);border:1px solid var(--sw-linie);border-radius:10px;box-shadow:var(--sw-schatten-stark);display:flex;flex-direction:column;gap:2px}
+.vs-rechts .vs-menue,.vs-mehr .vs-menue,.vs-zoom .vs-menue{left:auto;right:0}
+.vs-mitte .vs-menue{left:50%;transform:translateX(-50%)}
+.vs-menue-eintrag{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;padding:7px 10px;border:0;background:transparent;border-radius:6px;font:inherit;font-size:14px;color:var(--sw-text);text-align:left;cursor:pointer;transition:background var(--sw-wechsel)}
+.vs-menue-eintrag:hover:not(:disabled){background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.vs-menue-eintrag.aktiv{background:var(--sw-aktiv-bg);color:var(--sw-aktiv-ink);font-weight:600}
+.vs-menue-eintrag:disabled{opacity:.4;cursor:default}
+.vs-menue-eintrag svg{flex:none;color:var(--sw-sek)}
+.vs-menue-eintrag.aktiv svg{color:inherit}
+.vs-mehr-menue .vs-menue-eintrag{justify-content:flex-start}
+.vs-menue-schalter{display:flex;align-items:center;gap:8px;padding:8px 10px;font-size:13.5px;color:var(--sw-text);border-top:1px solid var(--sw-linie);margin-top:4px;cursor:pointer}
+.vs-seiten-menue{min-width:22rem}
+.vs-suche{font:inherit;font-size:14px;padding:7px 10px;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);margin:2px 2px 6px;color:var(--sw-text)}
+.vs-suche:focus{outline:none;border-color:var(--sw-primaer);box-shadow:0 0 0 3px var(--sw-aktiv-bg)}
+.vs-seiten-liste{max-height:min(50vh,26rem);overflow:auto;display:flex;flex-direction:column;gap:2px}
+.vs-seite{flex-direction:column;align-items:flex-start;gap:1px}
+.vs-seite-titel{font-weight:500}
+.vs-seite-pfad{font-size:12.5px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.vs-leer{padding:12px;color:var(--sw-sek);text-align:center;font-size:13.5px}
+.vs-eigen{display:flex;align-items:center;gap:6px;padding:8px 10px;border-top:1px solid var(--sw-linie);margin-top:4px;font-size:13.5px;white-space:nowrap}
+.vs-eigen input{width:5.2rem;font:inherit;font-size:13.5px;padding:4px 6px;border:1px solid var(--sw-linie);border-radius:6px;color:var(--sw-text)}
+.vs-eigen .knopf.klein{margin-left:auto}
+.vs-masse,.vs-stand{font-variant-numeric:tabular-nums;font-size:12.5px;color:var(--sw-sek);white-space:nowrap}
+.vs-stand{margin-left:6px}
+.vs-zoom-wert{min-width:3.2rem;text-align:center;font-variant-numeric:tabular-nums;font-size:13.5px}
+.vs-mehr{display:none}
+.vs-hinweis{padding:8px 14px;background:var(--sw-aktiv-bg);color:var(--sw-aktiv-ink);border-bottom:1px solid #BFECE6;font-size:14px;flex:none}
+/* Arbeitsfläche und Geräterahmen (§7, §11) */
+.vs-buehne{flex:1;min-height:0;position:relative;overflow:auto;display:flex;align-items:center;justify-content:center;gap:24px;padding:12px;background:var(--sw-bg)}
+.vs-buehne.vs-vergleich{align-items:flex-end;overflow:hidden}
+.vs-buehne.zieht{user-select:none;cursor:col-resize}
+.vs-buehne.zieht iframe{pointer-events:none}
+.vs-geraet{position:relative;flex:none;overflow:hidden;background:#fff;box-sizing:content-box;width:calc(var(--b) * var(--s));height:calc(var(--h) * var(--s));box-shadow:0 10px 30px rgba(16,35,63,.12),0 2px 6px rgba(16,35,63,.06)}
+.vs-geraet iframe{position:absolute;left:0;top:0;border:0;width:var(--b);height:var(--h);transform:scale(var(--s));transform-origin:0 0;background:#fff}
+.vs-geraet.vs-desktop,.vs-geraet.vs-flexibel{border:1px solid var(--sw-rahmen-desktop);border-radius:6px}
+.vs-geraet.vs-tablet{border:5px solid var(--sw-rahmen-geraet);border-radius:22px}
+.vs-geraet.vs-mobil{border:6px solid var(--sw-rahmen-geraet);border-radius:28px}
+.vs-geraet.vs-flexibel{width:auto;height:auto}
+.vs-buehne.vs-vergleich .vs-geraet{margin-bottom:28px}
+.vs-label{position:absolute;left:0;right:0;top:100%;margin-top:6px;text-align:center;font-size:12.5px;color:var(--sw-sek);white-space:nowrap;font-variant-numeric:tabular-nums;pointer-events:none}
+.vs-buehne.vs-vergleich .vs-geraet{overflow:visible}
+.vs-buehne.vs-vergleich .vs-geraet>iframe{clip-path:inset(0 round 0)}
+.vs-buehne.vs-vergleich .vs-geraet.vs-tablet>iframe{border-radius:17px}
+.vs-buehne.vs-vergleich .vs-geraet.vs-mobil>iframe{border-radius:22px}
+.vs-griff{position:absolute;top:12px;bottom:12px;width:8px;border-radius:4px;background:transparent;cursor:col-resize;z-index:2;touch-action:none}
+.vs-griff::after{content:"";position:absolute;left:3px;top:50%;height:44px;width:2px;margin-top:-22px;border-radius:1px;background:#A7B0BE;transition:background var(--sw-wechsel)}
+.vs-griff:hover::after,.vs-buehne.zieht .vs-griff::after{background:var(--sw-primaer)}
+.vs-abmessung{position:absolute;left:50%;top:20px;transform:translateX(-50%);z-index:3;padding:4px 10px;border-radius:6px;background:var(--sw-kopf);color:#fff;font-size:12.5px;font-variant-numeric:tabular-nums;pointer-events:none}
+/* Kompakte Leiste in Werkzeugbereichen (KI-Assistent, Editor) */
+.vs.kompakt .vs-leiste{padding:4px 8px;min-height:36px;gap:6px}
+.vs.kompakt .ikon{width:28px;height:28px}
+.vs.kompakt .vs-masse,.vs.kompakt .vs-stand,.vs.kompakt .vs-nav>.ikon{display:none}
+.vs.kompakt .umschalter.klein button span{display:none}
+.vs.kompakt .umschalter.klein button{padding:4px 7px}
+.vs.kompakt .vs-buehne{padding:8px;align-items:flex-start}
+.vs.kompakt .vs-geraet{box-shadow:0 6px 24px rgba(16,35,63,.12)}
+/* Platzmangel: selten genutzte Knöpfe wandern ins Dreipunkt-Menü (§6) */
+@container (max-width:1180px){.vs-leiste .vs-rechts .vs-sek{display:none}.vs-leiste .vs-mehr{display:block}.vs-leiste .vs-stand{display:none}}
+@container (max-width:900px){.vs-leiste .vs-masse{display:none}.vs-leiste .umschalter.klein button span{display:none}.vs-leiste .umschalter.klein button{padding:4px 7px}}
+@container (max-width:640px){.vs-leiste .vs-nav>.ikon{display:none}.vs-leiste{gap:6px;padding:4px 8px}.vs-seite-name{max-width:8rem}}
+@supports not (container-type:inline-size){@media (max-width:1180px){.vs-leiste .vs-rechts .vs-sek{display:none}.vs-leiste .vs-mehr{display:block}}}
+.vs.kompakt .vs-rechts .vs-sek{display:none}.vs.kompakt .vs-mehr{display:block}
+/* Toasts (ui.js) */
+.sw-toasts{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:1100;display:flex;flex-direction:column;gap:8px;align-items:center;pointer-events:none}
+.sw-toast{padding:9px 16px;border-radius:8px;background:var(--sw-kopf);color:#fff;font-size:14px;box-shadow:var(--sw-schatten-stark);opacity:0;transform:translateY(8px);transition:opacity .2s,transform .2s;max-width:min(40rem,90vw);pointer-events:auto}
+.sw-toast.da{opacity:1;transform:none}
+.sw-toast.ok{background:var(--sw-ok)}
+.sw-toast.fehler{background:var(--sw-fehler)}

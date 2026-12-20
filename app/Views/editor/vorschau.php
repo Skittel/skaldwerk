@@ -1,43 +1,34 @@
 <?= view('editor/kopf', ['seite' => 'vorschau']) ?>
-<?php [$breite, $hoehe] = $ansichten[$ansicht]; $ziel = $vorschauUrl ? $vorschauUrl . ($pfad !== '' ? ltrim($pfad, '/') : '') : null; ?>
-<main class="vorschau-seite">
-  <div class="vorschau-leiste">
-    <nav class="umschalter" aria-label="Ansicht">
-      <?php foreach ($ansichten as $k => [$b, $h, $name]): ?>
-        <a href="/vorschau?ansicht=<?= $k ?><?= $pfad !== '' ? '&amp;pfad=' . rawurlencode($pfad) : '' ?>" class="<?= $k === $ansicht ? 'aktiv' : '' ?>" title="<?= $b ?> × <?= $h ?> Pixel"><?= esc($name) ?></a>
-      <?php endforeach; ?>
-    </nav>
-    <span class="mut klein"><?= $breite ?> × <?= $hoehe ?> · lädt bei jeder Änderung von selbst neu</span>
-    <?php if ($ziel): ?>
-      <span class="mut klein rahmen-zeit" id="zeit-vorschau"></span>
-      <button type="button" class="knopf klein" id="vorschau-neu" title="Rahmen neu laden">↻ Neu laden</button>
-      <a class="knopf klein" href="<?= esc($ziel, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">In neuem Tab ↗</a>
-    <?php endif; ?>
-  </div>
-  <?php if ($ziel): ?>
-    <div class="rahmen rahmen-<?= $ansicht ?>" style="--b:<?= $breite ?>px;--h:<?= $hoehe ?>px">
-      <div class="geraet"><iframe id="vorschau-rahmen" src="<?= esc($ziel, 'attr') ?>" title="Vorschau des Arbeitsstands" width="<?= $breite ?>" height="<?= $hoehe ?>" loading="eager" data-zeit="zeit-vorschau"></iframe></div>
-    </div>
+<?php
+/**
+ * Vorschauseite (UI-Auftrag Phase 2, 20.12.2026, §5–§14): die gemeinsame Komponente vorschau.js in voller Größe –
+ * ohne Seitenleiste, ohne KI-Eingabe; Startmodus „Flexibel“, eigener Speicher (Kontext „vorschau“).
+ * ?ansicht=flexibel|desktop|tablet|mobil|vergleich und ?geraet=<key> überschreiben den gemerkten Zustand, ?pfad= die Startseite.
+ */
+?>
+<main class="vorschau-neu" aria-label="Vorschau">
+  <?php if ($vorschauUrl): ?>
+    <div id="vorschau" class="vs"
+      data-url="<?= esc($vorschauUrl, 'attr') ?>" data-pfad="<?= esc($pfad, 'attr') ?>" data-kennung="<?= esc($webseite['kennung'], 'attr') ?>"
+      data-ansicht="<?= esc((string) $ansicht, 'attr') ?>" data-geraet="<?= esc((string) $geraet, 'attr') ?>"
+      data-geraete="<?= esc(json_encode($geraete, JSON_UNESCAPED_UNICODE), 'attr') ?>" data-standard="<?= esc(json_encode($standard), 'attr') ?>"></div>
   <?php else: ?>
-    <p class="mut">Für diese Sitzung gibt es keine Vorschau-Adresse. Bitte neu anmelden.</p>
+    <div class="sw-seite"><div class="sw-leer">Für diese Sitzung gibt es keine Vorschau-Adresse. Bitte melden Sie sich erneut an.</div></div>
   <?php endif; ?>
 </main>
+<style>body{overflow:hidden}</style>
+<script src="/assets/vorschau.js?v=<?= filemtime(FCPATH . 'assets/vorschau.js') ?>"></script>
 <script>
 (function () {
-  var f = document.getElementById('vorschau-rahmen'), b = document.getElementById('vorschau-neu');
-  if (b && f) b.addEventListener('click', function () { f.src = f.src; });
-  // Gerät so verkleinern, dass es ganz in die Fläche passt – nichts scrollen (Stefan, 20.12.2026)
-  var r = document.querySelector('.rahmen');
-  function passen() {
-    if (!r) return;
-    var cs = getComputedStyle(r), b = parseInt(cs.getPropertyValue('--b')), h = parseInt(cs.getPropertyValue('--h'));
-    var rand = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight), randO = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
-    var s = Math.min(1, (r.clientWidth - rand - 12) / b, (r.clientHeight - randO - 12) / h);
-    r.style.setProperty('--s', Math.max(0.1, s));
-  }
-  passen(); addEventListener('resize', passen);
+  var w = document.getElementById('vorschau'); if (!w || !window.swVorschau) return;
+  window.swVorschauSeite = window.swVorschau(w, {
+    url: w.dataset.url, pfad: w.dataset.pfad, kontext: 'vorschau', kennung: w.dataset.kennung,
+    geraete: JSON.parse(w.dataset.geraete), standard: JSON.parse(w.dataset.standard),
+    modi: ['flexibel', 'desktop', 'tablet', 'mobil', 'vergleich'], startModus: 'flexibel',
+    ansicht: w.dataset.ansicht || null, geraetKey: w.dataset.geraet || null,
+    onSeite: function (pfad) { try { var u = new URL(location.href); if (pfad) u.searchParams.set('pfad', pfad); else u.searchParams.delete('pfad'); history.replaceState(null, '', u); } catch (e) {} }
+  });
 })();
 </script>
-<script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
 </body>
 </html>

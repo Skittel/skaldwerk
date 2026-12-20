@@ -146,24 +146,12 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
     </div>
     <div class="seite-koerper" id="seite-koerper">
       <section class="seite-vorschau-block" id="seite-vorschau-block" aria-label="Vorschau">
-        <div class="vorschau-leiste">
-          <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#seite-geraet">
-            <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>" data-tipp="<?= esc($name) ?> · <?= $b ?> × <?= $h ?>"><?= esc($name) ?></button><?php endforeach; ?>
-          </nav>
-          <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
-          <div class="ki-werkzeuge-rechts">
-            <button type="button" class="ikon" id="seite-diese" data-tipp="Bearbeitete Seite in der Vorschau anzeigen" aria-label="Bearbeitete Seite in der Vorschau anzeigen" disabled><?= $ikon('seite') ?></button>
-            <button type="button" class="ikon" id="seite-neu-laden" data-tipp="Vorschau aktualisieren" aria-label="Vorschau aktualisieren"><?= $ikon('neu-laden') ?></button>
-            <a class="ikon" id="seite-gross" data-gross="/vorschau?ansicht={a}" href="/vorschau?ansicht=desktop" target="skaldwerk-vorschau" data-tipp="Vorschau in neuem Tab öffnen" aria-label="Vorschau in neuem Tab öffnen"><?= $ikon('tab') ?></a>
-          </div>
-        </div>
-        <div class="seite-vorschau rahmen-platz">
-          <?php if ($vorschauUrl): ?>
-            <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
-          <?php else: ?>
-            <p class="mut" style="padding:1rem">Keine Vorschau verfügbar.</p>
-          <?php endif; ?>
-        </div>
+        <?php // Gemeinsame Vorschau-Komponente (UI-Auftrag Phase 2), Kontext „editor“; Zusatzknopf „Bearbeitete Seite anzeigen“ setzt editor.js ?>
+        <?php if ($vorschauUrl): ?>
+          <div id="seite-vorschau" class="vs kompakt" data-url="<?= esc((string) ($vorschauUrl ?? ''), 'attr') ?>" data-kennung="<?= esc($webseite['kennung'], 'attr') ?>" data-geraete="<?= esc(json_encode(\App\Controllers\Editor\Vorschauseite::GERAETE, JSON_UNESCAPED_UNICODE), 'attr') ?>" data-standard="<?= esc(json_encode(\App\Controllers\Editor\Vorschauseite::STANDARD), 'attr') ?>"></div>
+        <?php else: ?>
+          <p class="mut" style="padding:1rem">Keine Vorschau verfügbar.</p>
+        <?php endif; ?>
       </section>
       <div class="griff-h" id="seite-griff" role="separator" aria-orientation="horizontal" title="Höhe ziehen · Doppelklick: Vorgabe"></div>
       <section class="seite-ki-block" id="seite-ki-block" aria-label="KI-Assistent">
@@ -259,7 +247,7 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 <script src="/assets/js-beautify/beautify.min.js"></script><script src="/assets/js-beautify/beautify-css.min.js"></script><script src="/assets/js-beautify/beautify-html.min.js"></script>
 <script src="/assets/farben.js?v=<?= filemtime(FCPATH . 'assets/farben.js') ?>"></script>
 <script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
-<script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
+<script src="/assets/vorschau.js?v=<?= filemtime(FCPATH . 'assets/vorschau.js') ?>"></script>
 <script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
 <script src="/assets/jsdiff/diff.min.js"></script><script src="/assets/vergleich.js?v=<?= filemtime(FCPATH . 'assets/vergleich.js') ?>"></script>
 <script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>

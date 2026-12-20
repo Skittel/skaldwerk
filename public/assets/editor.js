@@ -1182,7 +1182,12 @@
 
   // ---- Werkzeugbereich rechts (§15–§17): Vorschau | KI-Assistent | Beides | Suche; Teilung ziehbar; KI-Komponente aus ki.js ----
   const Seite = (() => {
-    const seite = $('seite'), rahmen = $('seite-rahmen'), neuLaden = $('seite-neu-laden'), gross = $('seite-gross'), diese = $('seite-diese'), griffH = $('seite-griff'), koerper = $('seite-koerper');
+    const seite = $('seite'), griffH = $('seite-griff'), koerper = $('seite-koerper'), vorschauWurzel = $('seite-vorschau');
+    // Vorschau: gemeinsame Komponente (UI-Auftrag Phase 2), Kontext „editor“, Standard Desktop; Zusatzknopf „Bearbeitete Seite anzeigen“
+    const dieseKnopf = {ikon: 'seiten', tipp: 'Bearbeitete Seite in der Vorschau anzeigen (nur bei HTML-Seiten)', fn: () => { if (!istSeite(aktuellerTab)) return; zeigeSeite(aktuellerTab.pfad); if (ansicht === 'ki' || ansicht === 'suche') ansichtSetzen('beides'); }};
+    const vs = vorschauWurzel && window.swVorschau ? window.swVorschau(vorschauWurzel, {url: vorschauWurzel.dataset.url, kontext: 'editor', kennung: vorschauWurzel.dataset.kennung, geraete: JSON.parse(vorschauWurzel.dataset.geraete || '{}'), standard: JSON.parse(vorschauWurzel.dataset.standard || '{}'),
+      modi: ['flexibel', 'desktop', 'tablet', 'mobil'], startModus: 'desktop', kompakt: true, grossUrl: '/vorschau', knoepfe: [dieseKnopf]}) : null;
+    const diese = dieseKnopf.el || null;
     let vorschauPfad = '', aktuellerTab = null, ki = null, kiTimer = null;
     const ANSICHTEN = ['vorschau', 'ki', 'beides', 'suche'];
     let ansicht = Speicher.lese(KEY + '-werkzeug') || 'beides'; if (!ANSICHTEN.includes(ansicht)) ansicht = 'beides';
@@ -1208,19 +1213,14 @@
       griffH.addEventListener('dblclick', () => { hoehe = 55; Speicher.weg(KEY + '-h1'); hoeheAnwenden(); });
     }
     // Vorschau (§16): bleibt auf der zuletzt gezeigten Seite; „Diese Seite“ schaltet auf die bearbeitete HTML-Seite um
-    const vorschauUrl = () => (D.vorschau || '') + vorschauPfad;
     const istSeite = t => !!(t && t.art === 'text' && /^html?$/.test(endung(t.pfad)) && !t.pfad.startsWith('teile/'));
-    const grossLink = () => { if (!gross) return; const a = gross.dataset.gross + (vorschauPfad ? '&pfad=' + encodeURIComponent(vorschauPfad) : ''); const aktiv = document.querySelector('[data-umschalter="#seite-geraet"] button.aktiv'); gross.href = a.replace('{a}', aktiv ? aktiv.dataset.ansicht : 'desktop'); };
-    const zeigeSeite = pfad => { if (!rahmen) return; vorschauPfad = pfad; rahmen.src = vorschauUrl(); grossLink(); };
+    const zeigeSeite = pfad => { if (!vs) return; vorschauPfad = pfad === 'index.html' ? '' : pfad; vs.setzeSeite(vorschauPfad); };
     const datei = t => {
       aktuellerTab = t || null;
       if (diese) { diese.disabled = !istSeite(t); diese.dataset.tipp = istSeite(t) ? 'Vorschau auf /' + t.pfad + ' umschalten' : 'Bearbeitete Seite in der Vorschau anzeigen (nur bei HTML-Seiten)'; }
       kiAktualisieren();
     };
-    if (diese) diese.addEventListener('click', () => { if (!istSeite(aktuellerTab)) return; zeigeSeite(aktuellerTab.pfad); if (ansicht === 'ki' || ansicht === 'suche') ansichtSetzen('beides'); });
-    const aktualisieren = () => { if (!rahmen) return; try { rahmen.contentWindow.location.reload(); } catch (e) { rahmen.src = rahmen.src; } };
-    if (neuLaden) neuLaden.addEventListener('click', aktualisieren);
-    if (gross) gross.addEventListener('click', grossLink);
+    const aktualisieren = () => { if (vs) vs.aktualisieren(); };
     // KI-Assistent (§18–§20): die gemeinsame Komponente bekommt den Editorzustand als Kontextquelle
     const kontextQuelle = () => {
       const t = Tabs.aktiv(), cm = Code.cm();

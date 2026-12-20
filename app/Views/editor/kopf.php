@@ -8,6 +8,8 @@
 <meta name="robots" content="noindex">
 <title><?= esc($webseite['name']) ?> · Skaldwerk</title>
 <link rel="stylesheet" href="/assets/editor.css?v=<?= filemtime(FCPATH . 'assets/editor.css') ?>">
+<script src="/ikonen.js?v=<?= filemtime(APPPATH . 'Libraries/Ikonen.php') ?>"></script>
+<script src="/assets/ui.js?v=<?= filemtime(FCPATH . 'assets/ui.js') ?>"></script>
 </head>
 <body>
 <header class="kopf">
@@ -109,8 +111,7 @@
   </div>
   </div>
 </header>
-<script>// Kopieren mit Häkchen (Projektinformationen)
-document.querySelectorAll('.menue-info [data-kopieren]').forEach(function (b) { var alt = b.innerHTML; b.addEventListener('click', function (e) { e.preventDefault(); e.stopPropagation(); navigator.clipboard.writeText(b.dataset.kopieren).then(function () { b.classList.add('ok'); b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>'; setTimeout(function () { b.classList.remove('ok'); b.innerHTML = alt; }, 1500); }); }); });
+<script>// Kopieren mit Häkchen: ui.js (data-kopieren)
 // Escape schließt Popover und Menüs
 document.addEventListener('keydown', function (e) { if (e.key === 'Escape') document.querySelectorAll('details.menue-info[open], details.menue-wer[open], details.menue-verwaltung[open], details.menue-mehr[open]').forEach(function (d) { d.open = false; }); });
 // „Mehr“-Menü: bei Platzmangel wandern die hinteren Bereiche hinein (Auftrag Stefan, 20.12.2026)

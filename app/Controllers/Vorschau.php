@@ -48,9 +48,13 @@ class Vorschau extends Controller
 
                 return $real !== false && str_starts_with($real, $wurzelReal . '/') ? (string) file_get_contents($real) : null;
             });
-            // Automatisches Neuladen, sobald sich der Arbeitsstand ändert (Stefan, 20.12.2026)
-            $skript = '<script data-skaldwerk-vorschau>(function(){var s=' . json_encode(self::standKennzeichen($wurzel)) . ';function t(){fetch("/__skaldwerk/stand",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.stand!==s){location.reload()}else{setTimeout(t,2500)}}).catch(function(){setTimeout(t,5000)})}setTimeout(t,2500)})();</script>';
-            $inhalt = preg_match('#</body>#i', $inhalt) ? preg_replace('#</body>#i', $skript . '</body>', $inhalt, 1) : $inhalt . $skript;
+            // Automatisches Neuladen, sobald sich der Arbeitsstand ändert (Stefan, 20.12.2026) – nur in der Arbeitsvorschau der
+            // angemeldeten Person. Kundenvorschauen (art kunde) und API-Vorschauen bleiben ohne Skripte (UI-Auftrag §43, §23).
+            // Zusätzlich meldet die Seite der einbettenden Anwendung (nur dem Editor-Host) ihren Pfad und Titel, damit
+            // Seitenauswahl, Zurück/Vorwärts und Aktualisieren die aktuelle Unterseite kennen (§12, §13).
+            if (($v['art'] ?? '') === 'arbeit') {
+                $inhalt = preg_match('#</body>#i', $inhalt) ? preg_replace('#</body>#i', self::vorschauSkript($wurzel, $w) . '</body>', $inhalt, 1) : $inhalt . self::vorschauSkript($wurzel, $w);
+            }
         }
 
         return $this->response
@@ -58,6 +62,22 @@ class Vorschau extends Controller
             ->setHeader('Cache-Control', 'no-store')
             ->setHeader('X-Robots-Tag', 'noindex, nofollow')
             ->setBody($inhalt);
+    }
+
+    /** Editor-Host dieser Webseite – einziger erlaubter Empfänger der postMessage-Nachrichten */
+    private static function editorHerkunft(array $w): string
+    {
+        return 'https://' . $w['kennung'] . '.' . config('Skaldwerk')->domain;
+    }
+
+    private static function vorschauSkript(string $wurzel, array $w): string
+    {
+        $stand   = json_encode(self::standKennzeichen($wurzel));
+        $ziel    = json_encode(self::editorHerkunft($w));
+
+        return '<script data-skaldwerk-vorschau>(function(){var s=' . $stand . ',z=' . $ziel . ';'
+            . 'try{if(window.parent&&window.parent!==window){window.parent.postMessage({skaldwerk:"seite",pfad:location.pathname+location.search,titel:document.title},z)}}catch(e){}'
+            . 'function t(){fetch("/__skaldwerk/stand",{cache:"no-store"}).then(function(r){return r.json()}).then(function(d){if(d.stand!==s){location.reload()}else{setTimeout(t,2500)}}).catch(function(){setTimeout(t,5000)})}setTimeout(t,2500)})();</script>';
     }
 
     /** Kennzeichen des Arbeitsstands für den Poller: neueste Änderungszeit, Anzahl und Bytes aller Dateien */
@@ -94,6 +114,16 @@ class Vorschau extends Controller
 
     public function unbekannt(): ResponseInterface
     {
-        return $this->response->setStatusCode(404)->setHeader('X-Robots-Tag', 'noindex')->setBody(view('editor/hinweis', ['text' => 'Diese Vorschau gibt es nicht oder nicht mehr.', 'rueckkehr' => null, 'kennung' => null]));
+        $body = view('editor/hinweis', ['text' => 'Diese Vorschau gibt es nicht oder nicht mehr.', 'rueckkehr' => null, 'kennung' => Kontext::$host?->kennung]);
+        // Fehlende Unterseite in der eingebetteten Arbeitsvorschau: der Anwendung Bescheid geben, sie wechselt zur Startseite (§13)
+        $host = Kontext::$host;
+        $w    = $host?->kennung ? (new WebseiteModel())->where('kennung', $host->kennung)->first() : null;
+        $v    = $w === null ? null : db_connect()->table('vorschauen')->select('art')->where('webseite_id', $w['id'])->where('zufall', $host->zufall)->where('widerrufen_am', null)->where('gueltig_bis >', Time::now()->toDateTimeString())->get()->getRowArray();
+        if ($v !== null && $v['art'] === 'arbeit') {
+            $skript = '<script>try{if(window.parent&&window.parent!==window){window.parent.postMessage({skaldwerk:"fehlt",pfad:location.pathname},' . json_encode(self::editorHerkunft($w)) . ')}}catch(e){}</script>';
+            $body   = str_replace('</body>', $skript . '</body>', $body);
+        }
+
+        return $this->response->setStatusCode(404)->setHeader('X-Robots-Tag', 'noindex')->setBody($body);
     }
 }

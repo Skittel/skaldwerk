@@ -18,7 +18,7 @@
   // „Stand: vor 30 Sekunden“ an jedem Rahmen – der Rahmen lädt sich bei Änderungen selbst neu, jedes Laden setzt die Zeit;
   // die Anzeige wird alle 60 Sekunden aufgefrischt (Stefan, 20.12.2026)
   const zeiten = new Map();
-  const text = s => s < 5 ? 'gerade eben' : s < 60 ? 'vor ' + s + ' Sekunden' : s < 3600 ? 'vor ' + Math.round(s / 60) + (Math.round(s / 60) === 1 ? ' Minute' : ' Minuten') : 'vor ' + Math.round(s / 3600) + (Math.round(s / 3600) === 1 ? ' Stunde' : ' Stunden');
+  const text = s => window.swZeitText ? window.swZeitText(s) : 'vor ' + s + ' s'; // ui.js (UI-Auftrag Phase 2)
   const schreiben = () => zeiten.forEach((t, id) => { const el = document.getElementById(id); if (el) el.textContent = 'Stand: ' + text(Math.round((Date.now() - t) / 1000)); });
   document.querySelectorAll('iframe[data-zeit]').forEach(f => {
     const setzen = () => { zeiten.set(f.dataset.zeit, Date.now()); schreiben(); };
