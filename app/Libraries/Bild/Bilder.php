@@ -20,6 +20,26 @@ final class Bilder
         'banner'  => [1536, 512],
     ];
     public const MAX_BYTES = 20971520;
+
+    /** Vorgefertigte Bildstile (Stefan, 20.12.2026): Schlüssel → [Name, interne Stilvorgabe|null, Tooltip] */
+    public const STILE = [
+        'auto'        => ['Automatisch', null, 'Keine zusätzliche Stilvorgabe'],
+        'foto'        => ['Fotorealistisch', 'Realistische Fotografie, natürliche Lichtverhältnisse und glaubwürdige Details', 'Wie ein echtes Foto'],
+        'illustration' => ['Illustration', 'Professionelle digitale Illustration mit harmonischen Farben', 'Gezeichnet und farbig'],
+        '3d'          => ['3D-Grafik', 'Hochwertige dreidimensionale Darstellung mit räumlicher Tiefe', 'Räumlich gerenderte Darstellung'],
+        'minimal'     => ['Minimalistisch', 'Reduzierte Gestaltung, klare Formen und wenige Farben', 'Reduziert und klar'],
+        'zeichnung'   => ['Zeichnung', 'Handgezeichnete Darstellung mit erkennbaren Linien', 'Mit sichtbaren Linien'],
+        'aquarell'    => ['Aquarell', 'Sanfte Farbverläufe und klassische Aquarelloptik', 'Weich verlaufende Farben'],
+        'isometrisch' => ['Isometrisch', 'Isometrische Darstellung mit geometrischen Formen und klarer Perspektive', 'Schräge Draufsicht ohne Fluchtpunkt'],
+    ];
+
+    /** Formatbeschreibungen für die Oberfläche: Schlüssel → [Name, Seitenverhältnis, Hilfetext] */
+    public const FORMAT_TEXTE = [
+        'quer'    => ['Querformat', '16:9', 'Ideal für Inhaltsbilder und große Website-Bereiche'],
+        'hoch'    => ['Hochformat', '3:4', 'Geeignet für Porträts und Personen'],
+        'quadrat' => ['Quadrat', '1:1', 'Geeignet für Profilbilder und quadratische Bildbereiche'],
+        'banner'  => ['Banner', '3:1', 'Ideal für breite Kopf- und Hintergrundbilder'],
+    ];
     public const WEBP_QUALITAET = 82;
 
     private Dateien $dateien;
@@ -36,12 +56,45 @@ final class Bilder
         return new Ionos((string) ($stufe === 'gruendlich' && ! empty($cfg->ionos['bildGruendlich']) ? $cfg->ionos['bildGruendlich'] : $cfg->ionos['bildStandard']));
     }
 
-    /** Stilprofil der Webseite dem Prompt voranstellen */
-    public function promptMitStil(string $prompt): string
+    /**
+     * Prompt für den Bildanbieter zusammensetzen: gewählter Bildstil, individuelle Stilvorgabe, dann der
+     * unveränderte Text der Person. Ohne eigene Vorgabe gilt – wie bisher – das Stilprofil der Webseite
+     * (ältere Aufträge und API-Zugänge). Die Eingabe der Person bleibt in ki_laeufe unverändert.
+     */
+    public function promptMitStil(string $prompt, string $stil = 'auto', string $vorgabe = ''): string
     {
-        $stil = trim((string) ($this->webseite['stilprofil'] ?? ''));
+        $teile = [];
+        if (! empty(self::STILE[$stil][1])) {
+            $teile[] = self::STILE[$stil][1];
+        }
+        $vorgabe = trim($vorgabe);
+        if ($vorgabe === '') {
+            $vorgabe = trim((string) ($this->webseite['stilprofil'] ?? ''));
+        }
+        if ($vorgabe !== '') {
+            $teile[] = $vorgabe;
+        }
+        $teile[] = $prompt;
 
-        return $stil === '' ? $prompt : $stil . "\n\n" . $prompt;
+        return implode("\n\n", $teile);
+    }
+
+    /** Freien Pfad finden: existiert bilder/x.webp, wird bilder/x-2.webp, -3 … vorgeschlagen */
+    public function freierPfad(string $relPfad): string
+    {
+        if (! file_exists($this->dateien->voll($relPfad))) {
+            return $relPfad;
+        }
+        $endung = Dateien::endung($relPfad);
+        $basis  = preg_replace('/\.[a-z0-9]+$/i', '', $relPfad) ?? $relPfad;
+        for ($i = 2; $i < 1000; $i++) {
+            $k = $basis . '-' . $i . '.' . $endung;
+            if (! file_exists($this->dateien->voll($k))) {
+                return $k;
+            }
+        }
+
+        throw new RuntimeException('Kein freier Dateiname gefunden.');
     }
 
     /** Dateiname ohne Endung bereinigen (bilder/<name>.webp) */

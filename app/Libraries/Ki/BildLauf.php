@@ -66,14 +66,18 @@ final class BildLauf
                 $format = Bilder::FORMATE[$p['format'] ?? 'quer'] ?? Bilder::FORMATE['quer'];
                 $anzahl = max(1, min(4, (int) ($p['anzahl'] ?? 1)));
                 $name   = Bilder::name((string) ($p['dateiname'] ?? ''));
-                $prompt = $bilder->promptMitStil((string) $lauf['prompt']);
+                $stil   = isset(Bilder::STILE[$p['stil'] ?? '']) ? (string) $p['stil'] : 'auto';
+                $prompt = $bilder->promptMitStil((string) $lauf['prompt'], $stil, (string) ($p['stilvorgabe'] ?? ''));
                 for ($i = 1; $i <= $anzahl; $i++) {
                     $zaehler['schritte'] = $i;
                     $fort('Erzeugt Bild ' . $i . ' von ' . $anzahl . ' (' . $format[0] . '×' . $format[1] . ') …');
                     [$bytes] = $anbieter->erzeugen($prompt, $format[0], $format[1], 1);
                     $buchen($format[0], $format[1]);
                     $ziel = $anzahl === 1 ? 'bilder/' . $name . '.webp' : 'bilder/entwuerfe/' . $name . '-' . $i . '.webp';
-                    $bilder->speichern($bytes, $ziel, ['prompt' => $lauf['prompt'], 'stilprofil' => trim((string) ($webseite['stilprofil'] ?? '')) ?: null, 'modell' => $modell, 'format' => $p['format'] ?? 'quer', 'lauf' => $this->laufId]);
+                    if (empty($p['ueberschreiben'])) { // nie ungefragt überschreiben (Stefan, 20.12.2026)
+                        $ziel = $bilder->freierPfad($ziel);
+                    }
+                    $bilder->speichern($bytes, $ziel, ['prompt' => $lauf['prompt'], 'stil' => $stil, 'stilvorgabe' => trim((string) ($p['stilvorgabe'] ?? '')) ?: null, 'stilprofil' => trim((string) ($p['stilvorgabe'] ?? '')) === '' ? (trim((string) ($webseite['stilprofil'] ?? '')) ?: null) : null, 'modell' => $modell, 'format' => $p['format'] ?? 'quer', 'lauf' => $this->laufId]);
                     $dateien[] = $ziel;
                     $zaehler['dateien'] = $dateien;
                     $fort('Bild ' . $i . ' gespeichert: ' . $ziel);
@@ -87,7 +91,7 @@ final class BildLauf
                 $maske = ! empty($p['maske']) ? base64_decode((string) $p['maske'], true) ?: null : null;
                 $neu   = $anbieter->bearbeiten($quelle['bytes'], $bilder->promptMitStil((string) $lauf['prompt']), $maske);
                 $buchen($quelle['breite'], $quelle['hoehe']);
-                $ziel = ! empty($p['ersetzen']) ? (preg_replace('/\.[a-z0-9]+$/i', '', $pfad) . '.webp') : preg_replace('/\.[a-z0-9]+$/i', '', $pfad) . '-bearbeitet.webp';
+                $ziel = ! empty($p['ersetzen']) ? (preg_replace('/\.[a-z0-9]+$/i', '', $pfad) . '.webp') : $bilder->freierPfad(preg_replace('/\.[a-z0-9]+$/i', '', $pfad) . '-bearbeitet.webp');
                 $bilder->speichern($neu, $ziel, ['anweisung' => $lauf['prompt'], 'quelle' => $pfad, 'modell' => $modell, 'lauf' => $this->laufId]);
                 $dateien[] = $ziel;
                 $zaehler['dateien'] = $dateien;

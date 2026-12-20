@@ -35,6 +35,10 @@ switch ($weiche->art) {
             $r->post('bilder/bearbeiten', 'Editor\BilderSeite::bearbeiten');
             $r->post('bilder/ableiten', 'Editor\BilderSeite::ableiten');
             $r->post('bilder/stilprofil', 'Editor\BilderSeite::stilprofil');
+            $r->get('bilder/liste', 'Editor\BilderSeite::liste'); // Bilderverwaltung (20.12.2026)
+            $r->get('bilder/info', 'Editor\BilderSeite::info');
+            $r->post('bilder/hochladen', 'Editor\BilderSeite::hochladen');
+            $r->post('bilder/aktion', 'Editor\BilderSeite::aktion');
             $r->get('datei/laden', 'Editor\DateiAktionen::laden');
             $r->post('abmelden', 'Editor\Anmeldung::abmelden');
             $r->post('uebernehmen', 'Editor\Editor::uebernehmen');
