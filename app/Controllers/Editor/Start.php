@@ -18,7 +18,7 @@ class Start extends Editor
         $db      = db_connect();
         $jetzt   = Time::now();
         $erster  = Time::create((int) $jetzt->getYear(), (int) $jetzt->getMonth(), 1);
-        $verlauf = $db->table('schnappschuesse')->select('kennung, zeit, akteur_name, akteur_typ, aktion, bemerkung, dateien')
+        $verlauf = $db->table('schnappschuesse')->select('kennung, zeit, akteur_name, akteur_typ, aktion, bemerkung, zusammenfassung, dateien')
             ->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(6)->get()->getResultArray();
         $staende = $db->table('staende')->where('webseite_id', $this->webseite['id'])->countAllResults();
         $kiHeute = $db->table('log')->where('webseite_id', $this->webseite['id'])->whereIn('aktion', ['ki_lauf', 'ki_bild'])->where('zeit >=', $erster->toDateTimeString())->countAllResults();

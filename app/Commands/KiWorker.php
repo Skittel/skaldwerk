@@ -37,6 +37,10 @@ class KiWorker extends BaseCommand
             }
             $z = $db->table('ki_laeufe')->where('status', 'wartet')->orderBy('created_at', 'ASC')->limit(1)->get()->getRowArray();
             if ($z === null) {
+                // Leerlauf: Verlaufs-Zusammenfassungen nachziehen (Stefan, 20.12.2026)
+                if (\App\Libraries\Zusammenfassung::eineAbarbeiten()) {
+                    continue;
+                }
                 if ($einmal) {
                     break;
                 }

@@ -11,7 +11,8 @@
         <td class="nowrap"><code class="kennung" title="Kennung dieses Eintrags – für Rückfragen"><?= esc((string) $z['kennung']) ?></code></td>
         <td class="nowrap"><?= esc(substr((string) $z['zeit'], 0, 16)) ?></td>
         <td><?= esc($z['akteur_name']) ?><?= $z['akteur_typ'] !== 'sitzung' ? ' <span class="mut">(' . esc($z['akteur_typ']) . ')</span>' : '' ?></td>
-        <td><?= esc($z['bemerkung'] ?: $z['aktion']) ?><?php if (isset($staende[$z['id']])): ?> <span class="marke-stand">Stand <?= (int) $staende[$z['id']] ?></span><?php endif; ?></td>
+        <td><?= esc($z['bemerkung'] ?: $z['aktion']) ?><?php if (isset($staende[$z['id']])): ?> <span class="marke-stand">Stand <?= (int) $staende[$z['id']] ?></span><?php endif; ?>
+          <?php if ($z['zusammenfassung'] !== null && $z['zusammenfassung'] !== ''): ?><div class="zsf"><?= esc($z['zusammenfassung']) ?></div><?php elseif ($z['zusammenfassung_status'] === 'wartet'): ?><div class="zsf mut">Zusammenfassung folgt …</div><?php endif; ?></td>
         <td class="diff">
           <?php foreach (['neu' => '+', 'geaendert' => '~', 'geloescht' => '−'] as $k => $sym): foreach (array_slice($d[$k], 0, 6) as $p): ?><span class="d-<?= $k ?>"><?= $sym ?> <?= esc($p) ?></span><?php endforeach; if (count($d[$k]) > 6): ?><span class="mut">… +<?= count($d[$k]) - 6 ?></span><?php endif; endforeach; ?>
         </td>

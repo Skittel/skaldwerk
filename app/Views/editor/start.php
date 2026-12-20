@@ -63,7 +63,7 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
           <td class="nowrap"><code class="kennung"><?= esc((string) $z['kennung']) ?></code></td>
           <td class="nowrap"><?= esc(substr((string) $z['zeit'], 0, 16)) ?></td>
           <td><?= esc($z['akteur_name']) ?></td>
-          <td><?= esc($z['bemerkung'] ?: $z['aktion']) ?></td>
+          <td><?= esc($z['bemerkung'] ?: $z['aktion']) ?><?php if (! empty($z['zusammenfassung'])): ?><div class="zsf"><?= esc($z['zusammenfassung']) ?></div><?php endif; ?></td>
           <td class="zahl"><?= (int) $z['dateien'] ?></td>
         </tr>
       <?php endforeach; ?>

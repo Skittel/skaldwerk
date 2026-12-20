@@ -16,6 +16,7 @@ class Ki extends BaseConfig
         'key'              => '',
         'modellStandard'   => 'claude-sonnet-5-5',
         'modellGruendlich' => 'claude-opus-5-5',
+        'modellZusammenfassung' => 'claude-haiku-5-5', // Verlaufs-Zusammenfassungen, Betreiberkosten (20.12.2026)
     ];
 
     public array $ionos = [

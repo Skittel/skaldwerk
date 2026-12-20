@@ -293,3 +293,20 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 
 .schritte .einrueck{display:inline-block;padding-left:1.2rem;color:var(--mut)}
 .rahmen-zeit{font-variant-numeric:tabular-nums}
+
+.zsf{margin-top:.2rem;font-size:.85rem;color:var(--ink);line-height:1.4;max-width:46rem}
+.zsf.mut{color:var(--mut);font-style:italic}
+
+/* Tipps: Liste links, Text rechts (20.12.2026) */
+.tipps-seite{flex:1;min-height:0;display:grid;grid-template-columns:280px minmax(0,1fr)}
+.tipps-liste{border-right:1px solid var(--line);background:var(--flaeche);padding:1rem .6rem;overflow:auto;display:flex;flex-direction:column;gap:.15rem}
+.tipps-liste h2{margin:0 .4rem .2rem;font-size:1.2rem}
+.tipps-liste p{margin:0 .4rem .6rem}
+.tipps-liste a{display:block;padding:.45rem .6rem;border-radius:.4rem;color:var(--ink);text-decoration:none;font-size:.92rem;line-height:1.3}
+.tipps-liste a:hover{background:var(--bg)}
+.tipps-liste a.aktiv{background:var(--akzent2);color:#fff;font-weight:600}
+.tipps-inhalt{overflow:auto;padding:1.2rem 1.6rem}
+.tipps-inhalt .tipp{max-width:48rem}
+.tipps-inhalt .tipp h3{margin:0 0 .5rem;font-size:1.2rem}
+.tipps-inhalt .tipp p{margin:0 0 .6rem;line-height:1.55}
+@media (max-width:800px){.tipps-seite{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.tipps-liste{border-right:0;border-bottom:1px solid var(--line);max-height:40vh}}
