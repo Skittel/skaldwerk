@@ -45,12 +45,12 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <?php foreach ($stufen as $s): ?>
             <label class="zeile"><input type="radio" name="stufe" value="<?= esc($s, 'attr') ?>"<?= $s === $stufen[0] ? ' checked' : '' ?><?= $darfKi ? '' : ' disabled' ?>> <?= $s === 'gruendlich' ? 'Gründlich (langsamer, teurer, sorgfältiger)' : 'Standard' ?></label>
           <?php endforeach; ?>
-          <span class="mut limit">Heute: <?= esc(\App\Libraries\Ki\Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(\App\Libraries\Ki\Kosten::euro((float) $limit['limit'])) : ' (kein Limit)' ?></span>
+          <span class="mut limit">Diesen Monat: <?= esc(\App\Libraries\Ki\Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(\App\Libraries\Ki\Kosten::euro((float) $limit['limit'])) : ' (kein Limit)' ?></span>
           <button class="knopf primaer" type="submit"<?= $darfKi ? '' : ' disabled' ?>>Lauf starten</button>
         </div>
         <?php if (! in_array('ki', $rechte, true)): ?><p class="mut">Für KI-Läufe fehlt dieser Sitzung das Recht.</p>
         <?php elseif (! $haelt): ?><p class="mut">Du musst die Bearbeitung halten, um einen Lauf zu starten.</p>
-        <?php elseif ($limit['erschoepft']): ?><p class="mut">Tageslimit erschöpft; Rücksetzung um Mitternacht.</p><?php endif; ?>
+        <?php elseif ($limit['erschoepft']): ?><p class="mut">Monatslimit erschöpft; Rücksetzung am Monatsersten.</p><?php endif; ?>
       </form>
     <?php endif; ?>
   </section>

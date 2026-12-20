@@ -45,10 +45,10 @@ POST-Aufrufe dürfen `X-Skaldwerk-Idempotenz` (bis 64 Zeichen) mitsenden. Diesel
 
 | Aufruf | Zweck |
 |----|----|
-| `POST /webseiten` | Webseite anlegen. Body: `kennung`, `name` (Anzeige), `sprache` (BCP 47, z. B. `de`, für die KI), `startstand` = `coming-soon` (Standard) \| `leer` \| `paket` (danach 3.1), `limit_tag_cent` (Tageslimit in VK-Cent je Kalendertag für die ganze Webseite, Text und Bilder, alle Personen und API-Zugänge zusammen; null = unbegrenzt), `faktor` (VK = EK × Faktor; 1 = EK gleich VK, 2 = 100 % Aufschlag; Dezimalzahl \> 0, Standard 1), `verlauf_tage` (Schnappschüsse aufbewahren; null = unbegrenzt). Antwort 201 mit dem Webseiten-Objekt. Steht unter der Kennung eine eigene Webseite in der Löschfrist, wird sie wiederhergestellt (Arbeitsstand, Schnappschüsse, Log bleiben): Antwort 200 mit `wiederhergestellt: true`; Name, Sprache und Optionen werden übernommen, der Startstand nicht. Fremde oder aktive Kennung: 409 `kennung_vergeben`. |
+| `POST /webseiten` | Webseite anlegen. Body: `kennung`, `name` (Anzeige), `sprache` (BCP 47, z. B. `de`, für die KI), `startstand` = `coming-soon` (Standard) \| `leer` \| `paket` (danach 3.1), `limit_monat_cent` (Monatslimit in VK-Cent je Kalendermonat für die ganze Webseite, Text und Bilder, alle Personen und API-Zugänge zusammen; null = unbegrenzt), `faktor` (VK = EK × Faktor; 1 = EK gleich VK, 2 = 100 % Aufschlag; Dezimalzahl \> 0, Standard 1), `verlauf_tage` (Schnappschüsse aufbewahren; null = unbegrenzt). Antwort 201 mit dem Webseiten-Objekt. Steht unter der Kennung eine eigene Webseite in der Löschfrist, wird sie wiederhergestellt (Arbeitsstand, Schnappschüsse, Log bleiben): Antwort 200 mit `wiederhergestellt: true`; Name, Sprache und Optionen werden übernommen, der Startstand nicht. Fremde oder aktive Kennung: 409 `kennung_vergeben`. |
 | `GET /webseiten` | Liste der eigenen Webseiten (Kennung, Name, angelegt, Arbeitsstand geändert am, letzter Stand). |
 | `GET /webseiten/{kennung}` | Eine Webseite samt Arbeitsstand-Kennzahlen (Dateien, Bytes, geändert am, `geaendert_seit_stand` wahr/falsch, laufender KI-Lauf ja/nein, `bearbeitung` = wer gerade die Bearbeitungssperre hält, siehe 10). |
-| `PATCH /webseiten/{kennung}` | Name, Sprache, Tageslimit, Faktor, Verlaufstage ändern. Ein neuer Faktor gilt ab dem nächsten Logeintrag; alte Einträge behalten ihren VK. |
+| `PATCH /webseiten/{kennung}` | Name, Sprache, Monatslimit, Faktor, Verlaufstage ändern. Ein neuer Faktor gilt ab dem nächsten Logeintrag; alte Einträge behalten ihren VK. |
 | `DELETE /webseiten/{kennung}` | Webseite löschen: Sitzungen enden sofort, Hosts liefern 410. Arbeitsstand, Schnappschüsse und Log bleiben 30 Tage abrufbar (3.2 und 6), dann endgültig weg. `?sofort=1` löscht ohne Frist. |
 
 ### 3.1 Arbeitsstand setzen
@@ -71,7 +71,7 @@ Eine Sitzung ist die einzige Art, wie eine Person in den Editor kommt. Die Verwa
 {
   "benutzer":   { "id": "benutzer-4711", "name": "Erika Muster" },
   "rechte":     ["bearbeiten", "hochladen", "ki", "stand_einfrieren", "vorschau_kunde"],
-  "limit_tag_cent": 500,
+  "limit_monat_cent": 500,
   "ki":         { "modelle": ["standard", "gruendlich"] },
   "dauer_min":  480,
   "knoepfe":    [ … siehe 4.2 … ],
@@ -81,7 +81,7 @@ Eine Sitzung ist die einzige Art, wie eine Person in den Editor kommt. Die Verwa
 
 - `benutzer.id` und `benutzer.name` landen in jedem Logeintrag dieser Sitzung (der Betreiber: „id und name des users erhalten wir mit der anmeldung“). Die ID ist für Skaldwerk eine undurchsichtige Zeichenkette (bis 64 Zeichen).
 - `rechte`: `bearbeiten` (Editor, umbenennen, löschen), `hochladen`, `ki` (Prompts auslösen), `stand_einfrieren` (darf in Skaldwerk einen Stand markieren, siehe 5.1), `vorschau_kunde` (Kundenvorschau-Links ausgeben), `api_zugang` (API-Zugänge anlegen und aktivieren, siehe 11). Ohne `bearbeiten` ist die Sitzung nur lesend. Weitere Rechte werden ergänzt, unbekannte lehnt Skaldwerk mit 422 ab.
-- `limit_tag_cent` (optional): aktuelles Tageslimit der *Webseite* in VK-Cent je Kalendertag Europe/Berlin, für Text- und Bildläufe aller Personen und API-Zugänge zusammen. Wird es mitgesendet, überschreibt es den in 3 gesetzten Wert. Es gibt bewusst kein Limit je Person (Entscheidung 19.12.2026: der Kunde zahlt als Vertragsinhaber; eine Agentur mit vier Kunden und je vier Webseiten könnte ein Personenlimit nicht sinnvoll aufteilen). Ist das Limit erschöpft, nimmt der Editor keinen Prompt an und nennt Stand und Rücksetzzeit. Der Editor zeigt der Person nur VK-Beträge.
+- `limit_monat_cent` (optional): aktuelles Monatslimit der *Webseite* in VK-Cent je Kalendermonat Europe/Berlin, für Text- und Bildläufe aller Personen und API-Zugänge zusammen. Wird es mitgesendet, überschreibt es den in 3 gesetzten Wert. Es gibt bewusst kein Limit je Person (Entscheidung 19.12.2026: der Kunde zahlt als Vertragsinhaber; eine Agentur mit vier Kunden und je vier Webseiten könnte ein Personenlimit nicht sinnvoll aufteilen). Ist das Limit erschöpft, nimmt der Editor keinen Prompt an und nennt Stand und Rücksetzzeit. Der Editor zeigt der Person nur VK-Beträge.
 - `ki.modelle`: welche Stufen die Person wählen darf; `standard` (Sonnet-Klasse) und `gruendlich` (Opus-Klasse). Skaldwerk bildet die Stufen auf konkrete Modelle ab, die Verwaltung kennt keine Modellnamen.
 - `dauer_min`: Sitzungsdauer ab Anmeldung, Standard 480, höchstens 1440.
 - `rueckkehr_url`: wohin „Abmelden“ und ein Ablauf der Sitzung führen. Nur https.
@@ -162,7 +162,7 @@ Damit Kuratoron auf seiner Webseitenseite „Arbeitsstand seit Stand 12 geänder
 |  |  |
 |----|----|
 | `GET /webseiten/{kennung}/log?seit=…&bis=…&seite=…` | Logeinträge, neueste zuerst, 200 je Seite: `zeit`, `benutzer` {id, name}, `aktion` (datei_geaendert, datei_hochgeladen, datei_geloescht, umbenannt, ki_lauf, rueckgaengig, stand_eingefroren, vorschau_ausgegeben, anmeldung, abmeldung), `details`, bei KI-Läufen zusätzlich `modell_stufe`, `modell`, `token_ein`, `token_aus`, `token_cache`, `kosten_ek_cent`, `kosten_vk_cent`, `faktor`, `dauer_s`, `dateien_geaendert`, `ergebnis` (ok \| abgelehnt \| abgebrochen \| fehler), `schnappschuss_vorher`, `schnappschuss_nachher`. Der Prompttext selbst ist dabei (bis 10.000 Zeichen). |
-| `GET /webseiten/{kennung}/verbrauch?von=2026-12-01&bis=2026-12-31` | Summen je Tag und je Benutzer: Läufe, `token_ein`, `token_aus`, Bilder (Anzahl, Megapixel), `kosten_ek_cent`, `kosten_vk_cent`; dazu heutiger VK-Verbrauch gegen das Tageslimit. |
+| `GET /webseiten/{kennung}/verbrauch?von=2026-12-01&bis=2026-12-31` | Summen je Tag und je Benutzer: Läufe, `token_ein`, `token_aus`, Bilder (Anzahl, Megapixel), `kosten_ek_cent`, `kosten_vk_cent`; dazu heutiger VK-Verbrauch gegen das Monatslimit. |
 | `GET /verbrauch?von&bis` | Dasselbe über alle Webseiten der Verwaltung, je Webseite eine Zeile – für Abrechnung und Kontrolle. |
 
 EK rechnet Skaldwerk aus einer hinterlegten Preistabelle je Modell (Token-Preise, Bildpreise je Megapixel oder Bild, Wechselkurs für Dollar-Preise als Konstante mit Datum); VK = EK × Faktor der Webseite zum Zeitpunkt des Laufs. Die Verwaltung rechnet mit VK ab und sieht am EK ihre Marge.
@@ -189,7 +189,7 @@ Fehler kommen als `{ "fehler": { "code": "…", "meldung": "…" } }`:
 ## 8. Ablauf aus Sicht von Kuratoron
 
 1.  **Webseite auf Betriebsart Skaldwerk stellen:** `POST /webseiten` mit der Kuratoron-Kennung; wahlweise `PUT …/arbeitsstand` mit der letzten Besucherversion als Startstand.
-2.  **Knopf „In Skaldwerk bearbeiten“:** Kuratoron prüft die Zugangsliste, ruft `POST …/sitzungen` mit Benutzer, Rechten, Tageslimit und Knöpfen auf und leitet den Browser auf die Anmelde-URL (neuer Tab).
+2.  **Knopf „In Skaldwerk bearbeiten“:** Kuratoron prüft die Zugangsliste, ruft `POST …/sitzungen` mit Benutzer, Rechten, Monatslimit und Knöpfen auf und leitet den Browser auf die Anmelde-URL (neuer Tab).
 3.  **Arbeiten in Skaldwerk** ohne jeden Kontakt zu Kuratoron. Der mitgegebene Knopf „Neue Besucherversion erstellen“ führt zurück auf die Kuratoron-Seite.
 4.  **Besucherversion:** Kuratoron ruft `POST …/staende` auf, lädt das Paket über `GET …/paket`, prüft die SHA-256 und legt daraus wie bei der Zwischenseite aus Vorlage eine Version an (Anstoßer = Benutzer, Bemerkung „Skaldwerk Stand 12“). Freigabe und Verteilung wie bisher.
 5.  **Rechte entzogen:** `DELETE /sitzungen/{id}`. **Webseite gelöscht:** `DELETE /webseiten/{kennung}`.
@@ -216,7 +216,7 @@ Fehler kommen als `{ "fehler": { "code": "…", "meldung": "…" } }`:
 - **Aktivieren** geht nur im Editor („Heute aktivieren“), nie über die API, und gilt bis 23:59:59 Europe/Berlin; es erwirbt die Bearbeitungssperre (10). Am nächsten Tag wird derselbe Zugang wieder aktiviert, ohne neues Token. „Jetzt deaktivieren“ beendet den Tag vorzeitig.
 - Liste im Editor: Bemerkung, angelegt von, zuletzt benutzt, aktiv bis, Knöpfe Aktivieren/Deaktivieren/Löschen. 90 Tage unbenutzt → automatisch gelöscht, mit Logeintrag.
 - **Verwaltungs-API:** `GET /webseiten/{kennung}/api-zugaenge` (Liste wie oben, ohne Token) und `DELETE /api-zugaenge/{id}`. Wer aus der Zugangsliste fliegt, darf keinen aktiven Zugang hinterlassen; Kuratoron löscht beim Entfernen einer Person deren Zugänge.
-- **Log:** Jede Aktion erscheint mit Akteur „API-Zugang ‚Bemerkung‘“ und der anlegenden Person (`benutzer` = Anlegerin, zusätzlich `zugang` = Bemerkung) – auch im Log der Verwaltungs-API (6). Kosten zählen in VK-Cent auf das Tageslimit der Webseite; ein eigenes Limit hat der Zugang nicht.
+- **Log:** Jede Aktion erscheint mit Akteur „API-Zugang ‚Bemerkung‘“ und der anlegenden Person (`benutzer` = Anlegerin, zusätzlich `zugang` = Bemerkung) – auch im Log der Verwaltungs-API (6). Kosten zählen in VK-Cent auf das Monatslimit der Webseite; ein eigenes Limit hat der Zugang nicht.
 
 ### 11.2 Aufrufe
 
@@ -225,7 +225,7 @@ Basis `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`, Kopfzeile `Authori
 | Aufruf | Zweck |
 |----|----|
 | `GET /anleitung` | **Ohne Token abrufbar.** Klartext (Markdown) mit dieser Tabelle, Feldern und Beispielen, geschrieben für eine KI, die die API noch nie gesehen hat. Dem Agenten auf dem Projektserver genügen diese URL und das Token. |
-| `GET /webseite` | Kennung, Name, Sprache, Bearbeitungssperre, Zugang (Bemerkung, aktiv bis), Tageslimit der Webseite in VK-Cent und heute verbraucht, `vorschau_url`. |
+| `GET /webseite` | Kennung, Name, Sprache, Bearbeitungssperre, Zugang (Bemerkung, aktiv bis), Monatslimit der Webseite in VK-Cent und im laufenden Monat verbraucht, `vorschau_url`. |
 | `GET /dateien` | Alle Dateien: Pfad, Bytes, geändert am, SHA-256, Texttyp ja/nein. |
 | `GET /dateien/{pfad}` | Dateiinhalt roh mit passendem Content-Type. |
 | `PUT /dateien/{pfad}` | Datei anlegen oder ganz ersetzen (Body = Inhalt, auch binär; bis 50 MB). Fehlende Ordner entstehen. |
@@ -236,7 +236,7 @@ Basis `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`, Kopfzeile `Authori
 | `GET /schnappschuesse` | Verlauf: ID, Zeit, Akteur, Aktion, geänderte Dateien. |
 | `POST /schnappschuesse` | Body { `bemerkung` }: Schnappschuss von Hand anlegen (z. B. vor einer größeren Änderung). |
 | `POST /schnappschuesse/{id}/zurueck` | Arbeitsstand auf diesen Schnappschuss setzen (legt vorher selbst einen an). |
-| `POST /ki-laeufe` | Body { `prompt`, `stufe`: standard \| gruendlich } → **202** { `lauf_id` }. Läuft im Hintergrund; 409 `ki_lauf_aktiv`, wenn schon einer läuft; 429 `limit_tag`, wenn das Tageslimit der Webseite (VK-Cent) erschöpft ist. |
+| `POST /ki-laeufe` | Body { `prompt`, `stufe`: standard \| gruendlich } → **202** { `lauf_id` }. Läuft im Hintergrund; 409 `ki_lauf_aktiv`, wenn schon einer läuft; 429 `limit_monat`, wenn das Monatslimit der Webseite (VK-Cent) erschöpft ist. |
 | `GET /ki-laeufe/{id}` | `status` (wartet \| laeuft \| fertig \| abgelehnt \| abgebrochen \| fehler), `zaehler` { werkzeugaufrufe, dateien_geaendert, sekunden }, am Ende `ergebnis` (Erklärtext des Modells), `dateien`, `token_ein`, `token_aus`, `kosten_vk_cent`, `schnappschuss_vorher`/`nachher`. Abfragen im Abstand von 2–5 s. |
 | `DELETE /ki-laeufe/{id}` | Lauf abbrechen; der Arbeitsstand bleibt auf dem Stand des letzten vollständigen Werkzeugaufrufs, Rückgängig über den Schnappschuss davor. |
 | `GET /vorschau` | { `url` }: eigener Zufallshost des Zugangs, ohne Cookie abrufbar, gültig solange der Zugang aktiv ist, nur für ihn. Damit prüft die KI ihr Ergebnis selbst. Kundenvorschau-Links gibt es ausschließlich im Editor (Entscheidung 19.12.2026). |
@@ -252,7 +252,7 @@ Basis `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`, Kopfzeile `Authori
 | 401 | `zugang_inaktiv` | Heute nicht aktiviert. `meldung`: „Bitte den API-Zugang ‚…‘ in Skaldwerk unter Zugänge für heute aktivieren.“ – so kann der Agent dem Menschen sagen, was fehlt. |
 | 403 | `ip`, `recht_fehlt` | Absender nicht in der IP-Liste; Recht nicht im Zugang |
 | 409 | `gesperrt`, `ki_lauf_aktiv`, `mehrdeutig` | Sperre hält jemand anderes (kann nach einem Notfall-Löschen durch die Verwaltung vorkommen); Lauf läuft; Ersetzen nicht eindeutig |
-| 413 / 422 / 429 | `zu_gross`, `ungueltig`, `limit_tag`, `zu_viele_aufrufe` | Datei \> 50 MB; Feld- oder Pfadfehler; Limits; mehr als 300 Aufrufe je Minute je Zugang |
+| 413 / 422 / 429 | `zu_gross`, `ungueltig`, `limit_monat`, `zu_viele_aufrufe` | Datei \> 50 MB; Feld- oder Pfadfehler; Limits; mehr als 300 Aufrufe je Minute je Zugang |
 
 ### 11.4 Umgesetzt (19.12.2026)
 
@@ -264,7 +264,7 @@ Zusätzlich zum Vertragstext: `GET /webseiten/{kennung}/vorschauen?gueltig=1` li
 
 - **Kundenvorschau per API:** nein. Die Bearbeitungs-API bekommt genau eine Vorschau-URL für sich selbst; Kundenvorschau-Links entstehen nur im Editor.
 - **Export des Schnappschuss-Verlaufs:** nein. Schnappschüsse gibt es nur in Skaldwerk, ein Umzug ist nicht geplant.
-- **Limit je Person:** nein. Aktuell nur ein Tageslimit je Webseite, denn der Kunde zahlt die Token als Vertragsinhaber; ein Personenlimit ließe sich für eine Agentur mit vielen Kunden und Webseiten nicht aufteilen.
+- **Limit je Person:** nein. Aktuell nur ein Monatslimit je Webseite, denn der Kunde zahlt die Token als Vertragsinhaber; ein Personenlimit ließe sich für eine Agentur mit vielen Kunden und Webseiten nicht aufteilen.
 - **Einheit des Limits:** Cent (VK), nicht Token. Je Webseite ein Faktor EK→VK (1 = kein Aufschlag, 2 = 100 % Gewinn); Text und Bilder laufen auf dieselbe Skala.
 
 ## 13. Bilder und Grafiken mit KI
@@ -299,7 +299,7 @@ Das Textmodell bekommt drei weitere Werkzeuge: `bild_erzeugen(prompt, format, da
 
 ### 13.5 Kosten und Limit
 
-Bilder werden je Bild bzw. Megapixel eingekauft, Text je Token. Beides landet als EK in Cent im Logeintrag und wird mit dem Faktor der Webseite zum VK; das Tageslimit (3, 4.1) ist ein VK-Betrag in Cent und deckt Text und Bilder gemeinsam ab. Keine Token-Äquivalente (Entscheidung 19.12.2026).
+Bilder werden je Bild bzw. Megapixel eingekauft, Text je Token. Beides landet als EK in Cent im Logeintrag und wird mit dem Faktor der Webseite zum VK; das Monatslimit (3, 4.1) ist ein VK-Betrag in Cent und deckt Text und Bilder gemeinsam ab. Keine Token-Äquivalente (Entscheidung 19.12.2026).
 
 ### 13.6 Ablage
 

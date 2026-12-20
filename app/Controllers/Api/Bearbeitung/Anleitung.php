@@ -22,7 +22,7 @@ Basis-URL: `{$basis}/` · Kopfzeile bei jedem Aufruf außer dieser Anleitung: `A
 Antworten sind JSON (außer Dateiinhalte). Fehler: `{"fehler":{"code":"…","meldung":"…"}}`. Pfade sind relativ zur Wurzel der Webseite, ohne führenden Schrägstrich, kein `..`.
 
 ## Erst lesen, dann ändern
-1. `GET /webseite` – Name, Sprache, Stilprofil, ob du die Bearbeitung hältst (`bearbeitung.eigene`), Tageslimit und Verbrauch, `vorschau_url`.
+1. `GET /webseite` – Name, Sprache, Stilprofil, ob du die Bearbeitung hältst (`bearbeitung.eigene`), Monatslimit und Verbrauch, `vorschau_url`.
 2. `GET /dateien` – alle Dateien mit Pfad, Bytes, SHA-256, `text` (ja/nein).
 3. `GET /dateien/{pfad}` – Inhalt roh (Content-Type passend).
 
@@ -43,7 +43,7 @@ Nicht erlaubt sind Serverskripte (php, cgi, sh …): 422. Jede Änderung legt au
 - `POST /schnappschuesse/{id}/zurueck` – Arbeitsstand auf diesen Schnappschuss zurücksetzen (legt vorher selbst einen an).
 
 ## KI-Läufe im Hintergrund (Recht `ki`)
-- `POST /ki-laeufe` `{"prompt":"…","stufe":"standard|gruendlich"}` → 202 `{"lauf_id":"k_…"}`. Ein Sprachmodell in Skaldwerk arbeitet dann selbst in den Dateien. 409 `ki_lauf_aktiv`, wenn einer läuft; 429 `limit_tag`, wenn das Tageslimit erschöpft ist.
+- `POST /ki-laeufe` `{"prompt":"…","stufe":"standard|gruendlich"}` → 202 `{"lauf_id":"k_…"}`. Ein Sprachmodell in Skaldwerk arbeitet dann selbst in den Dateien. 409 `ki_lauf_aktiv`, wenn einer läuft; 429 `limit_monat`, wenn das Monatslimit erschöpft ist.
 - `GET /ki-laeufe/{id}` – `status` wartet | laeuft | fertig | fehler | abgebrochen, `zaehler`, am Ende `ergebnis` (Erklärtext), `dateien`, `kosten_vk_cent`; `quellen` (Pfad → URL externer Medien) und dann `hinweis` (Nutzungsrechte und gesetzliche Bestimmungen eigenverantwortlich prüfen). Alle 2–5 s abfragen.
 - `DELETE /ki-laeufe/{id}` – abbrechen.
 - Bilder: `POST /bilder/erzeugen` `{"prompt":"…","format":"quer|hoch|quadrat|banner","anzahl":1,"dateiname":"titelbild"}` → 202; Ergebnis `bilder/<name>.webp` (mehrere: `bilder/entwuerfe/<name>-n.webp`). `POST /bilder/{pfad}/bearbeiten` `{"anweisung":"…","ersetzen":false,"maske":"<PNG base64, optional>"}` → 202. `POST /bilder/{pfad}/ableiten` `{"breite":480,"format":"jpg"}` → sofort, ohne KI.

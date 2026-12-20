@@ -59,7 +59,7 @@ final class BildLauf
             };
             $stand = Kosten::limitStand($webseite);
             if ($stand['erschoepft']) {
-                throw new \RuntimeException('Tageslimit erschöpft (' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ').');
+                throw new \RuntimeException('Monatslimit erschöpft (' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ').');
             }
 
             if (($p['aktion'] ?? '') === 'erzeugen') {

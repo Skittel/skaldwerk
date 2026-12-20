@@ -26,7 +26,7 @@
         <?php foreach ($waehlbar as $r): ?><label class="zeile"><input type="checkbox" name="rechte[]" value="<?= esc($r, 'attr') ?>"<?= in_array($r, ['bearbeiten', 'ki'], true) ? ' checked' : '' ?>> <?= esc($r) ?></label><?php endforeach; ?>
         <button class="knopf primaer" type="submit" style="margin-left:auto">Anlegen</button>
       </div>
-      <p class="mut klein">Höchstens deine eigenen Rechte; Stände einfrieren, Kundenvorschau und Zugänge verwalten bleiben bei Menschen. Kosten der KI-Läufe zählen auf das Tageslimit der Webseite.</p>
+      <p class="mut klein">Höchstens deine eigenen Rechte; Stände einfrieren, Kundenvorschau und Zugänge verwalten bleiben bei Menschen. Kosten der KI-Läufe zählen auf das Monatslimit der Webseite.</p>
     </form>
   </section>
   <?php else: ?>

@@ -57,7 +57,7 @@ class Ki extends Editor
         }
         $stand = Kosten::limitStand($this->webseite);
         if ($stand['erschoepft']) {
-            return $this->weiter('Tageslimit erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ' verbraucht. Es wird um Mitternacht zurückgesetzt.', 'fehler');
+            return $this->weiter('Monatslimit erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ' verbraucht. Es wird am Monatsersten zurückgesetzt.', 'fehler');
         }
         $id = 'k_' . bin2hex(random_bytes(10));
         db_connect()->table('ki_laeufe')->insert([

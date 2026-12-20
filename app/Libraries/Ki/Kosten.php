@@ -25,11 +25,12 @@ final class Kosten
         return round($ekCent * $faktor, 4);
     }
 
-    /** Heutiger VK-Verbrauch der Webseite in Cent (Kalendertag Europe/Berlin), fertige Läufe aus dem Log plus laufende */
-    public static function heuteVkCent(int $webseiteId): float
+    /** VK-Verbrauch der Webseite im laufenden Kalendermonat (Europe/Berlin) in Cent, fertige Läufe aus dem Log plus laufende (Monatslimit seit 20.12.2026) */
+    public static function monatVkCent(int $webseiteId): float
     {
         $db    = db_connect();
-        $start = Time::today()->toDateTimeString();
+        $jetzt = Time::now();
+        $start = Time::create((int) $jetzt->getYear(), (int) $jetzt->getMonth(), 1, 0, 0, 0)->toDateTimeString();
         $log   = (float) ($db->table('log')->selectSum('kosten_vk_cent')->where('webseite_id', $webseiteId)->where('zeit >=', $start)->get()->getRow()->kosten_vk_cent ?? 0);
         $lauf  = (float) ($db->table('ki_laeufe')->selectSum('kosten_vk_cent')->where('webseite_id', $webseiteId)->whereIn('status', ['wartet', 'laeuft'])->get()->getRow()->kosten_vk_cent ?? 0);
 
@@ -39,15 +40,15 @@ final class Kosten
     /** @return array{limit: ?int, verbraucht: float, frei: ?float, erschoepft: bool, reset: string} */
     public static function limitStand(array $webseite): array
     {
-        $limit = $webseite['limit_tag_cent'] === null ? null : (int) $webseite['limit_tag_cent'];
-        $verbraucht = self::heuteVkCent((int) $webseite['id']);
+        $limit = $webseite['limit_monat_cent'] === null ? null : (int) $webseite['limit_monat_cent'];
+        $verbraucht = self::monatVkCent((int) $webseite['id']);
 
         return [
             'limit'      => $limit,
             'verbraucht' => $verbraucht,
             'frei'       => $limit === null ? null : max(0, $limit - $verbraucht),
             'erschoepft' => $limit !== null && $verbraucht >= $limit,
-            'reset'      => Time::tomorrow()->format(DATE_ATOM),
+            'reset'      => Time::create((int) Time::now()->getYear(), (int) Time::now()->getMonth(), 1, 0, 0, 0)->addMonths(1)->format(DATE_ATOM),
         ];
     }
 

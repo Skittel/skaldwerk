@@ -129,7 +129,7 @@ final class TextLauf
             }
             $stand = Kosten::limitStand($this->webseite);
             if ($stand['erschoepft']) {
-                return ['abgebrochen', $antwort, 'Abgebrochen: Tageslimit erschöpft (' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ').'];
+                return ['abgebrochen', $antwort, 'Abgebrochen: Monatslimit erschöpft (' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . ').'];
             }
 
             // Cache-Markierung nur auf dem letzten Block der letzten Nutzernachricht

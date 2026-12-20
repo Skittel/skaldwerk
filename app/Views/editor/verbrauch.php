@@ -3,7 +3,7 @@
 <main class="verlauf">
   <h2>Verbrauch</h2>
   <p class="mut">KI-Kosten dieser Webseite zum Verkaufspreis, alle Personen und API-Zugänge zusammen.
-    Heute <?= esc(Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(Kosten::euro((float) $limit['limit'])) . ' Tageslimit' : ', kein Tageslimit' ?>.</p>
+    Diesen Monat <?= esc(Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(Kosten::euro((float) $limit['limit'])) . ' Monatslimit' : ', kein Monatslimit' ?>.</p>
   <div class="monate">
   <?php foreach ($monate as $m): ?>
     <section class="monat">

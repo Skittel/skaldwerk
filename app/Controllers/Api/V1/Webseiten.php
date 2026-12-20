@@ -152,15 +152,15 @@ class Webseiten extends ApiController
         return $this->response->setJSON(['kennung' => $kennung, 'geloescht_am' => self::iso($w['geloescht_am'] ?? Time::now()->toDateTimeString()), 'endgueltig_am' => Time::parse($w['geloescht_am'] ?? 'now')->addDays(config('Skaldwerk')->loeschfristTage)->format(DATE_ATOM)]);
     }
 
-    /** limit_tag_cent, faktor, verlauf_tage prüfen; liefert die zu speichernden Felder */
+    /** limit_monat_cent, faktor, verlauf_tage prüfen; liefert die zu speichernden Felder */
     private function pruefeOptionen(array $b, array &$felder): array
     {
         $daten = [];
-        if (array_key_exists('limit_tag_cent', $b)) {
-            if ($b['limit_tag_cent'] !== null && (! is_int($b['limit_tag_cent']) || $b['limit_tag_cent'] < 0)) {
-                $felder['limit_tag_cent'] = 'ganze Zahl ≥ 0 oder null';
+        if (array_key_exists('limit_monat_cent', $b)) {
+            if ($b['limit_monat_cent'] !== null && (! is_int($b['limit_monat_cent']) || $b['limit_monat_cent'] < 0)) {
+                $felder['limit_monat_cent'] = 'ganze Zahl ≥ 0 oder null';
             }
-            $daten['limit_tag_cent'] = $b['limit_tag_cent'];
+            $daten['limit_monat_cent'] = $b['limit_monat_cent'];
         }
         if (array_key_exists('faktor', $b)) {
             if (! is_numeric($b['faktor']) || (float) $b['faktor'] <= 0 || (float) $b['faktor'] > 99999) {
@@ -227,7 +227,7 @@ class Webseiten extends ApiController
             'name'           => $w['name'],
             'sprache'        => $w['sprache'],
             'startstand'     => $w['startstand'],
-            'limit_tag_cent' => $w['limit_tag_cent'] === null ? null : (int) $w['limit_tag_cent'],
+            'limit_monat_cent' => $w['limit_monat_cent'] === null ? null : (int) $w['limit_monat_cent'],
             'faktor'         => (float) $w['faktor'],
             'verlauf_tage'   => $w['verlauf_tage'] === null ? null : (int) $w['verlauf_tage'],
             'stilprofil'     => $w['stilprofil'],

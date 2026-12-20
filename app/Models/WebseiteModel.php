@@ -11,7 +11,7 @@ class WebseiteModel extends Model
     protected $table         = 'webseiten';
     protected $primaryKey    = 'id';
     protected $returnType    = 'array';
-    protected $allowedFields = ['verwaltung_id', 'kennung', 'name', 'sprache', 'startstand', 'limit_tag_cent', 'faktor', 'verlauf_tage', 'stilprofil', 'oeffentlich', 'oeffentlich_stand', 'zugriffslog_stunden', 'nicht_oeffentlich_url', 'geloescht_am'];
+    protected $allowedFields = ['verwaltung_id', 'kennung', 'name', 'sprache', 'startstand', 'limit_monat_cent', 'faktor', 'verlauf_tage', 'stilprofil', 'oeffentlich', 'oeffentlich_stand', 'zugriffslog_stunden', 'nicht_oeffentlich_url', 'geloescht_am'];
     protected $useTimestamps = true;
 
     /** Kennung laut Vertrag 3: [a-z][a-z0-9]{2,11} */

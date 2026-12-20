@@ -149,7 +149,7 @@ class BilderSeite extends Editor
         }
         $stand = Kosten::limitStand($this->webseite);
         if ($stand['erschoepft']) {
-            return $this->zu('/bilder', 'Tageslimit erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . '. Rücksetzung um Mitternacht.', 'fehler');
+            return $this->zu('/bilder', 'Monatslimit erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . '. Rücksetzung am Monatsersten.', 'fehler');
         }
 
         return null;

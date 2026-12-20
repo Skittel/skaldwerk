@@ -25,7 +25,7 @@ class WebseiteApi extends BearbeitungController
             'stilprofil' => $this->webseite['stilprofil'] ?? null,
             'bearbeitung' => ['art' => $sperre['art'], 'inhaber' => $sperre['inhaber'], 'eigene' => $sperre['art'] === 'api_zugang' && $sperre['inhaber_id'] === (string) $this->zugang['id'], 'bis' => $sperre['bis']],
             'zugang' => ['id' => (int) $this->zugang['id'], 'bemerkung' => $this->zugang['bemerkung'], 'rechte' => ApiZugaenge::rechte($this->zugang), 'aktiv_bis' => self::iso($this->zugang['aktiv_bis'])],
-            'limit' => ['limit_tag_cent' => $stand['limit'], 'heute_verbraucht_cent' => $stand['verbraucht'], 'frei_cent' => $stand['frei'], 'erschoepft' => $stand['erschoepft'], 'reset' => $stand['reset']],
+            'limit' => ['limit_monat_cent' => $stand['limit'], 'monat_verbraucht_cent' => $stand['verbraucht'], 'frei_cent' => $stand['frei'], 'erschoepft' => $stand['erschoepft'], 'reset' => $stand['reset']],
             'ki_lauf_aktiv' => $this->arbeit->kiLaufAktiv(),
             'vorschau_url' => $this->vorschauUrl(),
             'kennzahlen' => $this->arbeit->kennzahlen(),

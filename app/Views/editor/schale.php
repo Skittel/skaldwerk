@@ -58,7 +58,7 @@
     <dt>Sitzung</dt><dd><?= esc($sitzung['id']) ?>, läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 0, 16)) ?></dd>
     <dt>Rechte</dt><dd><?= esc(implode(', ', $rechte) ?: '– (nur lesen)') ?></dd>
     <dt>Bearbeitung</dt><dd><?= $haelt ? 'Du' : esc($sperre['art'] === 'frei' ? 'frei' : $sperre['inhaber']) ?></dd>
-    <dt>Tageslimit</dt><dd><?= $webseite['limit_tag_cent'] === null ? 'unbegrenzt' : number_format((int) $webseite['limit_tag_cent'] / 100, 2, ',', '.') . ' €' ?></dd>
+    <dt>Monatslimit</dt><dd><?= $webseite['limit_monat_cent'] === null ? 'unbegrenzt' : number_format((int) $webseite['limit_monat_cent'] / 100, 2, ',', '.') . ' €' ?></dd>
   </dl>
 </main>
 </body>

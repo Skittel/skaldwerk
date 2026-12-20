@@ -15,7 +15,7 @@ $kosten = \App\Libraries\Ki\Kosten::euro(\App\Libraries\Ki\Kosten::vkCent($anbie
         <label>Varianten <select name="anzahl"><option>1</option><option>2</option><option>3</option><option>4</option></select></label>
         <label>Dateiname <input name="dateiname" placeholder="z. B. titelbild" size="16"></label>
         <?php if (count($stufen) > 1): ?><label>Stufe <select name="stufe"><?php foreach ($stufen as $s): ?><option value="<?= $s ?>"><?= $s ?></option><?php endforeach; ?></select></label><?php endif; ?>
-        <span class="mut limit">≈ <?= esc($kosten) ?> je Bild · Heute: <?= esc(\App\Libraries\Ki\Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(\App\Libraries\Ki\Kosten::euro((float) $limit['limit'])) : '' ?></span>
+        <span class="mut limit">≈ <?= esc($kosten) ?> je Bild · Diesen Monat: <?= esc(\App\Libraries\Ki\Kosten::euro($limit['verbraucht'])) ?><?= $limit['limit'] !== null ? ' von ' . esc(\App\Libraries\Ki\Kosten::euro((float) $limit['limit'])) : '' ?></span>
         <button class="knopf primaer" type="submit"<?= $darfKi ? '' : ' disabled' ?>>Erzeugen</button>
       </div>
       <p class="mut">Ergebnis landet unter <code>bilder/&lt;name&gt;.webp</code>, bei mehreren Varianten unter <code>bilder/entwuerfe/</code>. Das Stilprofil unten wird jedem Prompt vorangestellt.</p>

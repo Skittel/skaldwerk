@@ -59,7 +59,7 @@ class Log extends ApiController
             'je_tag' => array_map([self::class, 'summe'], $jeTag),
             'je_benutzer' => array_map(static fn (array $z) => ['benutzer' => $z['benutzer_id'] === null && $z['zugang_id'] === null ? null : ['id' => $z['benutzer_id'], 'name' => $z['benutzer_name']], 'zugang' => $z['zugang_id'] === null ? null : ['id' => (int) $z['zugang_id'], 'bemerkung' => $z['zugang_bemerkung']]] + self::summe($z), $jeBenutzer),
             'bilder' => ['anzahl' => (int) ($bilder['bilder'] ?? 0), 'megapixel' => round((float) ($bilder['megapixel'] ?? 0), 3)],
-            'heute' => ['kosten_vk_cent' => $stand['verbraucht'], 'limit_tag_cent' => $stand['limit'], 'frei_cent' => $stand['frei'], 'erschoepft' => $stand['erschoepft'], 'reset' => $stand['reset']],
+            'monat' => ['kosten_vk_cent' => $stand['verbraucht'], 'limit_monat_cent' => $stand['limit'], 'frei_cent' => $stand['frei'], 'erschoepft' => $stand['erschoepft'], 'reset' => $stand['reset']],
             'faktor' => (float) $w['faktor'],
         ]);
     }
@@ -69,7 +69,7 @@ class Log extends ApiController
     {
         [$von, $bis] = $this->zeitraum();
         $db = db_connect();
-        $zeilen = $db->table('log l')->select("w.kennung, w.name, w.faktor, w.limit_tag_cent, COUNT(l.id) AS laeufe, SUM(l.aktion = 'ki_bild') AS bildlaeufe, COALESCE(SUM(l.token_ein),0) AS token_ein, COALESCE(SUM(l.token_aus),0) AS token_aus, COALESCE(SUM(l.token_cache),0) AS token_cache, COALESCE(SUM(l.kosten_ek_cent),0) AS kosten_ek_cent, COALESCE(SUM(l.kosten_vk_cent),0) AS kosten_vk_cent")
+        $zeilen = $db->table('log l')->select("w.kennung, w.name, w.faktor, w.limit_monat_cent, COUNT(l.id) AS laeufe, SUM(l.aktion = 'ki_bild') AS bildlaeufe, COALESCE(SUM(l.token_ein),0) AS token_ein, COALESCE(SUM(l.token_aus),0) AS token_aus, COALESCE(SUM(l.token_cache),0) AS token_cache, COALESCE(SUM(l.kosten_ek_cent),0) AS kosten_ek_cent, COALESCE(SUM(l.kosten_vk_cent),0) AS kosten_vk_cent")
             ->join('webseiten w', 'w.id = l.webseite_id')->where('w.verwaltung_id', $this->verwaltung()['id'])->whereIn('l.aktion', ['ki_lauf', 'ki_bild'])
             ->where('l.zeit >=', $von->toDateTimeString())->where('l.zeit <', $bis->toDateTimeString())->groupBy('w.id')->orderBy('kosten_vk_cent', 'DESC')->get()->getResultArray();
         $summe = ['laeufe' => 0, 'token_ein' => 0, 'token_aus' => 0, 'token_cache' => 0, 'kosten_ek_cent' => 0.0, 'kosten_vk_cent' => 0.0];
@@ -83,7 +83,7 @@ class Log extends ApiController
 
         return $this->response->setJSON([
             'von' => $von->format('Y-m-d'), 'bis' => $bis->subDays(1)->format('Y-m-d'),
-            'webseiten' => array_map(static fn (array $z) => ['kennung' => $z['kennung'], 'name' => $z['name'], 'faktor' => (float) $z['faktor'], 'limit_tag_cent' => $z['limit_tag_cent'] === null ? null : (int) $z['limit_tag_cent']] + self::summe($z), $zeilen),
+            'webseiten' => array_map(static fn (array $z) => ['kennung' => $z['kennung'], 'name' => $z['name'], 'faktor' => (float) $z['faktor'], 'limit_monat_cent' => $z['limit_monat_cent'] === null ? null : (int) $z['limit_monat_cent']] + self::summe($z), $zeilen),
             'summe' => $summe,
         ]);
     }

@@ -61,14 +61,14 @@ class Sitzungen extends ApiController
         if ($rueckkehr !== null && (! str_starts_with($rueckkehr, 'https://') || strlen($rueckkehr) > 1000)) {
             $felder['rueckkehr_url'] = 'nur https, höchstens 1000 Zeichen';
         }
-        if (array_key_exists('limit_tag_cent', $b) && $b['limit_tag_cent'] !== null && (! is_int($b['limit_tag_cent']) || $b['limit_tag_cent'] < 0)) {
-            $felder['limit_tag_cent'] = 'ganze Zahl ≥ 0 oder null';
+        if (array_key_exists('limit_monat_cent', $b) && $b['limit_monat_cent'] !== null && (! is_int($b['limit_monat_cent']) || $b['limit_monat_cent'] < 0)) {
+            $felder['limit_monat_cent'] = 'ganze Zahl ≥ 0 oder null';
         }
         if ($felder !== []) {
             return $this->fehler(422, 'ungueltig', 'Feldfehler.', $felder);
         }
-        if (array_key_exists('limit_tag_cent', $b)) {
-            (new WebseiteModel())->update($w['id'], ['limit_tag_cent' => $b['limit_tag_cent']]);
+        if (array_key_exists('limit_monat_cent', $b)) {
+            (new WebseiteModel())->update($w['id'], ['limit_monat_cent' => $b['limit_monat_cent']]);
         }
 
         $schluessel = rtrim(strtr(base64_encode(random_bytes(32)), '+/', '-_'), '=');

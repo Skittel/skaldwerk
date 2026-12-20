@@ -168,7 +168,7 @@ class KiLaeufeApi extends BearbeitungController
         }
         $stand = Kosten::limitStand($this->webseite);
         if ($stand['erschoepft']) {
-            return $this->fehler(429, 'limit_tag', 'Tageslimit der Webseite erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . '. Rücksetzung ' . $stand['reset'] . '.');
+            return $this->fehler(429, 'limit_monat', 'Monatslimit der Webseite erschöpft: ' . Kosten::euro($stand['verbraucht']) . ' von ' . Kosten::euro((float) $stand['limit']) . '. Rücksetzung ' . $stand['reset'] . '.');
         }
 
         return null;
