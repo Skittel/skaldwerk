@@ -312,6 +312,10 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .kopf-rechts{display:flex;align-items:center;gap:.5rem;flex-shrink:0}
 .tipps-knopf{display:inline-flex;align-items:center;justify-content:center;padding:.42rem .6rem;border-radius:var(--nav-radius);color:var(--nav-ink);background:transparent;line-height:0;transition:background var(--nav-wechsel),color var(--nav-wechsel)}
 .tipps-knopf svg{width:18px;height:18px}
+/* K5 §4: als <button> ohne native Rahmen/Hintergrund – gleiche Fläche wie das Tipps-Symbol; Fokus nur per Tastatur (focus-visible, s. o.) */
+button.tipps-knopf{appearance:none;border:0;background:transparent;font:inherit;cursor:pointer;margin:0}
+button.tipps-knopf:focus:not(:focus-visible){outline:0}
+button.tipps-knopf:disabled{opacity:.4;cursor:default;background:transparent}
 .menue .menue-eintrag svg{vertical-align:-3px;margin-right:.2rem;color:var(--mut)}
 .menue .menue-eintrag.aktiv{font-weight:600}
 .sw-tipp{position:fixed;z-index:1000;background:#10233F;color:#fff;font-size:12.5px;line-height:1.35;padding:.35rem .6rem;border-radius:6px;box-shadow:0 4px 14px rgba(16,35,63,.25);max-width:22rem;pointer-events:none;opacity:0;transition:opacity .12s}

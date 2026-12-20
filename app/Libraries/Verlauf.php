@@ -142,19 +142,46 @@ final class Verlauf
      * verworfen. Höchstens 3000 Einträge.
      * @return list<array> mit Feldern diff{neu,geaendert,geloescht}, anzahl, vorher_id, typ, titel_text, stand (Nummer|null), ki (prompt|null)
      */
+    /**
+     * Schnappschuss-IDs, die aus einer KI-Bildbearbeitung stammen (K5 §1, zentral für Verlauf, Startseite und Verbrauch):
+     * erkannt an ki_laeufe.art = bild mit parameter.aktion = bearbeiten – auch für ältere Einträge, ohne Daten zu ändern.
+     *
+     * @return array<int, true>
+     */
+    public static function bildArten(int $webseiteId): array
+    {
+        $arten = [];
+        foreach (db_connect()->table('ki_laeufe')->select('schnappschuss_nachher, parameter')->where('webseite_id', $webseiteId)->where('art', 'bild')->where('schnappschuss_nachher IS NOT NULL')->get()->getResultArray() as $bl) {
+            $bp = (array) json_decode((string) $bl['parameter'], true);
+            if (($bp['aktion'] ?? '') === 'bearbeiten') {
+                $arten[(int) $bl['schnappschuss_nachher']] = true;
+            }
+        }
+
+        return $arten;
+    }
+
+    /** Schnappschuss-Zeilen um ki_bild_bearbeitet ergänzen, damit typ()/titel()/ikon() überall gleich entscheiden */
+    public static function anreichern(array $zeilen, int $webseiteId): array
+    {
+        if ($zeilen === []) {
+            return $zeilen;
+        }
+        $arten = self::bildArten($webseiteId);
+        foreach ($zeilen as &$z) {
+            $z['ki_bild_bearbeitet'] = isset($arten[(int) ($z['id'] ?? 0)]);
+        }
+        unset($z);
+
+        return $zeilen;
+    }
+
     public static function laden(int $webseiteId, bool $mitPrompts): array
     {
         $db = db_connect();
         $zeilen = $db->table('schnappschuesse')->where('webseite_id', $webseiteId)->orderBy('id', 'DESC')->limit(3001)->get()->getResultArray();
         $staende = array_column($db->table('staende')->select('schnappschuss_id, nummer')->where('webseite_id', $webseiteId)->get()->getResultArray(), 'nummer', 'schnappschuss_id');
-        // KI-Bildbearbeitung aus den Auftragsparametern erkennen (K2 §8.3) – auch für ältere Einträge
-        $bildArten = [];
-        foreach ($db->table('ki_laeufe')->select('schnappschuss_nachher, parameter')->where('webseite_id', $webseiteId)->where('art', 'bild')->where('schnappschuss_nachher IS NOT NULL')->get()->getResultArray() as $bl) {
-            $bp = (array) json_decode((string) $bl['parameter'], true);
-            if (($bp['aktion'] ?? '') === 'bearbeiten') {
-                $bildArten[(int) $bl['schnappschuss_nachher']] = true;
-            }
-        }
+        $bildArten = self::bildArten($webseiteId);
         $prompts = $mitPrompts ? array_column($db->table('ki_laeufe')->select('schnappschuss_nachher, prompt, id')->where('webseite_id', $webseiteId)->where('schnappschuss_nachher IS NOT NULL')->get()->getResultArray(), null, 'schnappschuss_nachher') : [];
         $n = count($zeilen);
         $nachher = null;

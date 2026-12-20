@@ -8,6 +8,7 @@ use App\Libraries\ApiZugaenge;
 use App\Libraries\Dateien;
 use App\Libraries\Kundenvorschau;
 use App\Libraries\Verbrauchsdaten;
+use App\Libraries\Verlauf;
 use App\Models\SitzungModel;
 
 /**
@@ -23,6 +24,7 @@ class Start extends Editor
         $rechte = SitzungModel::rechte($this->sitzung);
         $letzte = $db->table('schnappschuesse')->select('id, zeit, akteur_typ, akteur_id, akteur_name, aktion, bemerkung, titel')
             ->where('webseite_id', $id)->orderBy('id', 'DESC')->limit(5)->get()->getResultArray();
+        $letzte = Verlauf::anreichern($letzte, $id); // K5 §1: gleiche Aktionsart wie im Verlauf (KI-Bild erstellt/bearbeitet)
         // Platzhalterseite (§62): noch keine Version außer Anlage und Platzhalter – unabhängig von der Dateianzahl
         $bearbeitet = $db->table('schnappschuesse')->where('webseite_id', $id)->whereNotIn('aktion', ['angelegt', 'coming-soon'])->countAllResults() > 0;
         $zugaenge = [];

@@ -246,6 +246,7 @@ window.swKiAssistent = function (wurzel, opt) {
     const zeichnen = () => {
       ul.querySelectorAll('.ki-ref').forEach((r, i) => { r.querySelector('b').textContent = i + 1; r.querySelector('.ki-ref-weg').setAttribute('aria-label', 'Bild ' + (i + 1) + ' entfernen'); });
       const n = liste().length; box.hidden = n === 0;
+      const bk = $('ki-bilder-knopf'); if (bk) { bk.classList.toggle('aktiv', n > 0); bk.dataset.tipp = n > 0 ? (n === 1 ? '1 Bild ausgewählt' : n + ' Bilder ausgewählt') + ' – weitere auswählen' : 'Bild auswählen'; }
       text.textContent = n === 0 ? '' : (n === 1 ? '1 Bild wird dem Auftrag beigegeben.' : n + ' Bilder werden dem Auftrag beigegeben – „Bild 1“, „Bild 2“ … im Text bezieht sich darauf.') + (n >= max ? ' Höchstzahl erreicht.' : '');
       platzhalter();
     };

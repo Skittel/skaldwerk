@@ -19,7 +19,7 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
 
   <section class="vb-kennzahlen" aria-label="Kennzahlen <?= esc($akt['name'], 'attr') ?>">
     <article class="sw-karte vb-kpi">
-      <h3>Monatsverbrauch <span class="mut"><?= esc($akt['name']) ?></span></h3>
+      <h3>Monatsverbrauch</h3>
       <p class="vb-wert"><?= esc(Format::euro($l['verbraucht'])) ?></p>
       <p class="mut klein"><?= esc($akt['name']) ?></p>
     </article>
@@ -48,8 +48,9 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
     <div class="vb-kopfzeile"><h3>Verbrauch nach Monaten</h3><a class="knopf klein" href="/verbrauch/csv?art=monate"><?= Ikonen::svg('herunter-csv', 14) ?> Monatsübersicht als CSV</a></div>
     <?php if (count($hist) === 1 && $hist[0]['laeufe'] === 0): ?>
       <p class="sw-leer">In diesem Monat wurden noch keine kostenpflichtigen KI-Aufträge ausgeführt.</p>
-    <?php elseif (count($hist) < 2): ?>
-      <p class="mut klein">Das Diagramm erscheint, sobald Verbrauchswerte aus mindestens zwei Monaten vorliegen.</p>
+    <?php endif; ?>
+    <?php if (count($hist) < 2): ?>
+      <?php if (! (count($hist) === 1 && $hist[0]['laeufe'] === 0)): ?><p class="mut klein">Das Diagramm erscheint, sobald Verbrauchswerte aus mindestens zwei Monaten vorliegen.</p><?php endif; ?>
     <?php else:
       $n = count($hist); $bw = $n <= 2 ? 72 : ($n <= 4 ? 60 : 48); $gap = 28; $links = 56; $breite = $links + $n * ($bw + $gap) + 16; $hoehe = 200; $oben = 28; $unten = 36; $plot = $hoehe - $oben - $unten;
       // Achse (K2 §11.1): „schöne“ Schrittweite 1·2·2,5·5·10 × 10^n Cent, Beschriftung je nach Schritt mit oder ohne Nachkommastellen
@@ -76,11 +77,16 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
       </svg>
       <figcaption class="mut klein"><span class="vb-legende aktuell"></span> laufender Monat <span class="vb-legende"></span> abgeschlossene Monate – festgeschriebene Monate sind in der Tabelle gekennzeichnet, alle anderen Werte werden aus den Einzelaufträgen berechnet.</figcaption>
     </figure>
+    <?php endif; ?>
+    <?php if (! (count($hist) === 1 && $hist[0]['laeufe'] === 0)): ?>
     <table class="sw-tabelle vb-monate">
-      <thead><tr><th>Monat</th><th class="zahl">KI-Aufträge</th><th class="zahl">Bildaufträge</th><th class="zahl">Verbrauch</th></tr></thead>
+      <thead><tr><th>Monat</th><th class="zahl">KI-Aufträge</th><th class="zahl">Bildaufträge</th><th class="zahl">Verbrauch</th><th>Status</th></tr></thead>
       <tbody>
       <?php foreach (array_reverse($hist) as $m): ?>
-        <tr<?= $m['aktuell'] ? ' class="aktuell"' : '' ?>><td><?= esc($m['name']) ?><?= $m['aktuell'] ? ' <span class="mut klein">laufend</span>' : (! empty($m['festgeschrieben']) ? ' <span class="mut klein" data-tipp="Am ' . esc(Format::datum($m['festgeschrieben'], false, $sprache), 'attr') . ' festgeschrieben – ändert sich nicht mehr">festgeschrieben</span>' : ' <span class="mut klein" data-tipp="Aus den Einzelaufträgen berechnet">berechnet</span>') ?></td><td class="zahl"><?= (int) $m['laeufe'] ?></td><td class="zahl"><?= (int) $m['bilder'] ?></td><td class="zahl"><?= esc(Format::euro($m['vk_cent'])) ?></td></tr>
+        <tr<?= $m['aktuell'] ? ' class="aktuell"' : '' ?>><td><?= esc($m['name']) ?></td><td class="zahl"><?= (int) $m['laeufe'] ?></td><td class="zahl"><?= (int) $m['bilder'] ?></td><td class="zahl"><?= esc(Format::euro($m['vk_cent'])) ?></td>
+          <td><?php if ($m['aktuell']): ?><span class="sw-status tuerkis klein" data-tipp="Aktueller Kalendermonat – die Werte ändern sich noch">Laufend</span>
+            <?php elseif (! empty($m['festgeschrieben'])): ?><span class="sw-status gruen klein" data-tipp="Am <?= esc(Format::datum($m['festgeschrieben'], true, $sprache), 'attr') ?> dauerhaft festgeschrieben">Festgeschrieben</span>
+            <?php else: ?><span class="sw-status klein" data-tipp="Abgeschlossener Monat, aus den Einzelaufträgen berechnet – wird nach der Karenzzeit festgeschrieben">Berechnet</span><?php endif; ?></td></tr>
       <?php endforeach; ?>
       </tbody>
     </table>

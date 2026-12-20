@@ -241,7 +241,7 @@ final class Verbrauchsdaten
             $vk  = round((float) ($z['kosten_vk_cent'] ?? 0), 4);
             $kostenfrei = $z['aktion'] === 'zusammenfassung';
             $titel = $z['s_titel'] !== null || $z['s_bemerkung'] !== null
-                ? Verlauf::titel(['titel' => $z['s_titel'], 'aktion' => $z['s_aktion'] ?? $z['aktion'], 'bemerkung' => $z['s_bemerkung'] ?? ''])
+                ? Verlauf::titel(['titel' => $z['s_titel'], 'aktion' => $z['s_aktion'] ?? $z['aktion'], 'bemerkung' => $z['s_bemerkung'] ?? '', 'ki_bild_bearbeitet' => in_array($d['aktion'] ?? '', ['bearbeiten', 'ableiten'], true)])
                 : ($z['aktion'] === 'zusammenfassung' ? 'Zusammenfassung für Version ' . (string) ($d['kennung'] ?? '') : Format::kuerzen(trim((string) ($z['prompt'] ?? '')) ?: 'KI-Auftrag', 60));
             $liste[] = [
                 'id'          => (int) $z['id'],

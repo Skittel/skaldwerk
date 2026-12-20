@@ -115,7 +115,7 @@ $kIkon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24"
       </div>
       <p class="mut klein ki-fragen-hinweis" id="ki-fragen-hinweis" hidden>Ihre Website wird dabei nicht verändert.</p>
       <div class="ki-fuss">
-        <button type="button" class="tipps-knopf" id="ki-bilder-knopf" data-tipp="Bilder aus der Website auswählen" aria-label="Bilder aus der Website auswählen"<?= $darfBearbeiten ? '' : ' disabled' ?>><?= $kIkon('bild', 18) ?></button>
+        <button type="button" class="tipps-knopf" id="ki-bilder-knopf" data-tipp="Bild auswählen" aria-label="Bild auswählen"<?= $darfBearbeiten ? '' : ' disabled' ?>><?= $kIkon('bild', 18) ?></button>
         <a class="tipps-knopf" href="/tipps" data-tipp="Tipps zur Verwendung des KI-Assistenten" aria-label="Tipps zur Verwendung des KI-Assistenten"><?= $kIkon('tipps', 18) ?></a>
         <?php if (count($stufen) > 1): ?>
           <label class="ki-stufe">Modell <select name="stufe"<?= $darfBearbeiten ? '' : ' disabled' ?>><?php foreach ($stufen as $s): ?><option value="<?= esc($s, 'attr') ?>"><?= $s === 'gruendlich' ? 'Gründlich' : 'Standard' ?></option><?php endforeach; ?></select></label>
