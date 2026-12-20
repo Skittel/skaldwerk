@@ -3,11 +3,13 @@
 html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
 a{color:inherit}
-.kopf{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.5rem .9rem;background:var(--flaeche);border-bottom:1px solid var(--line)}
+.kopf{display:flex;flex-direction:column;gap:.45rem;padding:.5rem .9rem .55rem;background:var(--flaeche);border-bottom:1px solid var(--line)}
+.kopf-oben{display:flex;align-items:center;gap:.7rem}
+.seitenname{font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .kopf h1{display:none}
 .marke{width:1.9rem;height:1.9rem;border-radius:.45rem;background:var(--ink);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;letter-spacing:.02em}
 .mut{color:var(--mut);font-weight:400}
-.haupt{display:flex;gap:.1rem;margin-left:.5rem;padding:.18rem;background:var(--bg);border:1px solid var(--line);border-radius:.55rem}
+.haupt{display:flex;gap:.1rem;align-self:flex-start;max-width:100%;padding:.18rem;background:var(--bg);border:1px solid var(--line);border-radius:.55rem}
 .haupt a{padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem}
 .haupt a:hover{color:var(--ink)}
 .haupt a.aktiv{background:var(--flaeche);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
@@ -152,9 +154,8 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .baum-fuss{margin-top:auto;padding:.5rem .8rem;border-top:1px solid var(--line);font-size:.78rem;color:var(--mut)}
 
 /* Logo oben links, an der Stelle des früheren „S“ (Stefan, 20.12.2026) */
-.kopf .logo{display:inline-flex;flex-direction:column;align-items:flex-start;gap:.15rem;margin-right:.2rem;text-decoration:none;color:var(--ink)}
+.kopf .logo{display:inline-flex;align-items:center;text-decoration:none;color:var(--ink)}
 .kopf .logo img{height:28px;width:auto;display:block}
-.kopf .logo-name{font-size:.8rem;font-weight:600;white-space:nowrap;padding-left:.15rem}
 
 /* Tipps-Seite (20.12.2026) */
 .tipps .tipp{max-width:48rem;padding:1rem 0;border-bottom:1px solid var(--line)}
@@ -192,10 +193,15 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .code .flaeche pre.hl .hljs-comment.inc-zeile{color:#7b2fb5;font-style:normal;font-weight:600;background:#f1e6fb;border-radius:.25rem;padding:0 .2rem;margin:0 -.2rem;box-shadow:0 0 0 1px #dcc6f0}
 
 /* Namensmenü oben rechts, KI-Auftrag unter dem Editor, Hochladen per Ziehen (20.12.2026) */
-.menue-wer{position:relative}
-.menue-wer summary{list-style:none;cursor:pointer;color:var(--ink)}
-.menue-wer summary::-webkit-details-marker{display:none}
-.menue-wer .menue{position:absolute;right:0;top:calc(100% + .3rem);z-index:20;min-width:13rem;padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:.5rem}
+.menue-wer,.menue-kuratoron{position:relative}
+.menue-wer summary,.menue-kuratoron summary{list-style:none;cursor:pointer;color:var(--ink)}
+.menue-wer summary::-webkit-details-marker,.menue-kuratoron summary::-webkit-details-marker{display:none}
+.menue .menue-eintrag{display:block;padding:.4rem .6rem;border-radius:.4rem;text-decoration:none;color:var(--ink);white-space:nowrap}
+.menue .menue-eintrag:hover{background:var(--bg)}
+.menue .menue-eintrag.primaer{color:#061c46;background:#0bc5b3;font-weight:600}
+.menue .menue-eintrag.primaer:hover{background:#09b0a0}
+.menue .menue-eintrag.warnung{color:var(--akzent)}
+.menue-wer .menue,.menue-kuratoron .menue{position:absolute;right:0;top:calc(100% + .3rem);z-index:20;min-width:13rem;padding:.6rem .8rem;background:var(--flaeche);border:1px solid var(--line);border-radius:.5rem;box-shadow:0 8px 24px rgba(0,0,0,.14);display:flex;flex-direction:column;gap:.5rem}
 .ki-datei{display:flex;gap:.6rem;align-items:flex-start;padding:.5rem .8rem .6rem;border-top:1px solid var(--line);background:var(--flaeche)}
 .ki-datei textarea{flex:1;font:inherit;font-size:.92rem;padding:.45rem .6rem;border:1px solid var(--line);border-radius:.4rem;resize:vertical;min-height:2.6rem}
 .ki-datei textarea:disabled{background:var(--bg);color:var(--mut)}
@@ -235,7 +241,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 @media (max-width:800px){
   .kopf{gap:.4rem;padding:.45rem .6rem}
   .kopf .logo img{height:22px}
-  .haupt{order:3;flex-basis:100%;overflow-x:auto;scrollbar-width:none;margin-left:0}
+  .haupt{overflow-x:auto;scrollbar-width:none}
   .haupt::-webkit-scrollbar{display:none}
   .haupt a{white-space:nowrap;padding:.3rem .55rem}
   .rechts{margin-left:auto;gap:.3rem}
