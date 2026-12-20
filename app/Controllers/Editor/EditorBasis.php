@@ -52,7 +52,7 @@ abstract class EditorBasis extends Controller
             return $this->zurueck('Du hältst die Bearbeitung nicht. Erst „Bearbeitung übernehmen“.', 'fehler');
         }
         if ($this->arbeit->kiLaufAktiv()) {
-            return $this->zurueck('Ein KI-Lauf läuft gerade; bitte abwarten.', 'fehler');
+            return $this->zurueck('Ein KI-Auftrag läuft gerade; bitte abwarten.', 'fehler');
         }
 
         return null;

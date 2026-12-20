@@ -86,7 +86,7 @@ class Ki extends Editor
             return $this->weiter('Du hältst die Bearbeitung nicht. Erst „Bearbeitung übernehmen“.', 'fehler');
         }
         if ($this->arbeit->kiLaufAktiv()) {
-            return $this->weiter('Es läuft schon ein KI-Lauf.', 'fehler');
+            return $this->weiter('Es läuft schon ein KI-Auftrag.', 'fehler');
         }
         $prompt = trim(str_replace("\r\n", "\n", (string) $this->request->getPost('prompt')));
         if (mb_strlen($prompt) < 3 || mb_strlen($prompt) > 20000) {
@@ -184,7 +184,7 @@ class Ki extends Editor
         $db = db_connect();
         $z = $db->table('ki_laeufe')->where('id', $id)->where('webseite_id', $this->webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->get()->getRowArray();
         if ($z === null) {
-            return $this->weiter('Kein laufender Lauf.', 'fehler');
+            return $this->weiter('Kein laufender KI-Auftrag.', 'fehler');
         }
         if ($z['status'] === 'wartet') {
             $db->table('ki_laeufe')->where('id', $id)->update(['status' => 'abgebrochen', 'ergebnis' => 'Abgebrochen, bevor der Lauf begann.', 'beendet_am' => Time::now()->toDateTimeString()]);

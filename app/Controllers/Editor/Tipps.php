@@ -54,13 +54,13 @@ class Tipps extends Editor
         ],
         [
             'titel' => 'Die Vorschau lädt von selbst neu',
-            'text'  => 'Öffnen Sie die Vorschau in einem zweiten Fenster neben dem Editor. Sobald sich eine Datei ändert – durch Speichern, Hochladen oder einen KI-Lauf – lädt sie sich innerhalb weniger Sekunden neu. Ein Kundenvorschau-Link unter „Kundenvorschau“ funktioniert ohne Anmeldung und lässt sich jederzeit widerrufen.',
+            'text'  => 'Öffnen Sie die Vorschau in einem zweiten Fenster neben dem Editor. Sobald sich eine Datei ändert – durch Speichern, Hochladen oder einen KI-Auftrag – lädt sie sich innerhalb weniger Sekunden neu. Ein Kundenvorschau-Link unter „Kundenvorschau“ funktioniert ohne Anmeldung und lässt sich jederzeit widerrufen.',
             'code'  => null,
             'ki'    => null,
         ],
         [
             'titel' => 'Nichts geht verloren',
-            'text'  => 'Jede Änderung legt einen Eintrag im Verlauf an, mit einer Kennung wie 261220-g25d-85v3. Dort lässt sich jeder frühere Stand mit einem Klick wiederherstellen – auch nach einem missglückten KI-Lauf. Die Kennung steht auch im KI-Protokoll, damit klar ist, welcher Lauf welchen Stand erzeugt hat.',
+            'text'  => 'Jede Änderung legt einen Eintrag im Verlauf an, mit einer Kennung wie 261220-g25d-85v3. Dort lässt sich jeder frühere Stand mit einem Klick wiederherstellen – auch nach einem missglückten KI-Auftrag. Die Kennung steht auch im KI-Protokoll, damit klar ist, welcher Lauf welchen Stand erzeugt hat.',
             'code'  => null,
             'ki'    => null,
         ],

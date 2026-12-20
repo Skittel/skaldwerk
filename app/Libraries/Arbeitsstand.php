@@ -329,7 +329,7 @@ final class Arbeitsstand
         rmdir($pfad);
     }
 
-    /** Läuft gerade ein KI-Lauf? */
+    /** Läuft gerade ein KI-Auftrag? */
     public function kiLaufAktiv(): bool
     {
         // Fragen-Läufe (Auftrag 20.12.2026, §19) haben nur Lesewerkzeuge und sperren den Editor nicht

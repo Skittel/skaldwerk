@@ -3,7 +3,7 @@
 /**
  * Editor (Modernisierung, Auftrag Stefan 20.12.2026): drei Spalten – Dateibaum, Quellcode mit Tabs (CodeMirror 5),
  * Werkzeugbereich mit Vorschau und KI. Baum und Startdatei kommen als JSON mit; alles Weitere lädt editor.js per fetch.
- * Rechte, Sperre und KI-Lauf entscheiden serverseitig (DateiAktionen); hier nur, was angezeigt wird.
+ * Rechte, Sperre und KI-Auftrag entscheiden serverseitig (DateiAktionen); hier nur, was angezeigt wird.
  */
 $schreiben = $haelt && ! $kiAktiv && in_array('bearbeiten', $rechte, true);
 $hochladen = $haelt && ! $kiAktiv && in_array('hochladen', $rechte, true);

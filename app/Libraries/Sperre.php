@@ -68,7 +68,7 @@ final class Sperre
         return true;
     }
 
-    /** Übernahme durch eine Person (Vertrag 10): nicht bei aktivem API-Zugang und nicht bei laufendem KI-Lauf. */
+    /** Übernahme durch eine Person (Vertrag 10): nicht bei aktivem API-Zugang und nicht bei laufendem KI-Auftrag. */
     public function uebernehmen(int $webseiteId, string $inhaberId, string $inhaberName): array
     {
         $z = $this->zeile($webseiteId);

@@ -26,7 +26,7 @@ $zeitraumText = ['heute' => 'Heute', '7' => 'Letzte 7 Tage', '30' => 'Letzte 30 
             <label>Datei <input type="text" name="datei" value="<?= esc($f['datei'], 'attr') ?>" placeholder="z. B. index.html"></label>
             <label class="vl-check"><input type="checkbox" name="staende" value="1"<?= $f['staende'] === '1' ? ' checked' : '' ?>> Nur Übergabestände</label>
             <label class="vl-check"><input type="checkbox" name="wieder" value="1"<?= $f['wieder'] === '1' ? ' checked' : '' ?>> Nur Wiederherstellungen</label>
-            <div class="sw-knopfzeile"><a class="knopf klein" href="/verlauf">Zurücksetzen</a><button type="submit" class="knopf klein primaer">Anwenden</button></div>
+            <div class="sw-knopfzeile"><a class="knopf klein" href="/verlauf">Filter leeren</a><button type="submit" class="knopf klein primaer">Anwenden</button></div>
           </div>
         </details>
       </div>
@@ -36,20 +36,20 @@ $zeitraumText = ['heute' => 'Heute', '7' => 'Letzte 7 Tage', '30' => 'Letzte 30 
         <?php foreach ($aktiveFilter as $k => $v): $rest = $f; $rest[$k] = ''; if ($k === 'zeitraum') { $rest['von'] = ''; $rest['bis'] = ''; } ?>
           <span class="vl-chip"><?= esc(match ($k) { 'zeitraum' => $zeitraumText[$v] ?? $v, 'benutzer' => 'Benutzer: ' . $v, 'typ' => 'Typ: ' . (Verlauf::TYPEN[$v][0] ?? $v), 'datei' => 'Datei: ' . $v, 'staende' => 'Nur Übergabestände', 'wieder' => 'Nur Wiederherstellungen', default => $v }) ?> <a href="<?= esc('/verlauf?' . http_build_query(array_filter($rest, static fn ($x) => $x !== '')), 'attr') ?>" aria-label="Filter entfernen">×</a></span>
         <?php endforeach; ?>
-        <a class="vl-chip-reset" href="/verlauf">Alle zurücksetzen</a>
+        <a class="vl-chip-reset" href="/verlauf">Alle Filter entfernen</a>
       </div>
       <?php endif; ?>
       <p class="vl-zaehler mut" id="vl-zaehler" data-gesamt="<?= (int) $gesamt ?>"><?= $treffer === $gesamt ? \App\Libraries\Format::anzahl($gesamt, 'Eintrag', 'Einträge') : $treffer . ' von ' . \App\Libraries\Format::anzahl($gesamt, 'Eintrag', 'Einträge') ?></p>
     </form>
     <div class="vl-liste" id="vl-liste" role="list">
-      <?php if ($zeilen === []): ?><div class="sw-leer"><?= $gesamt === 0 ? 'Für dieses Projekt gibt es noch keine Einträge im Verlauf.' : 'Keine Einträge passen zu Suche und Filtern.' ?></div>
+      <?php if ($zeilen === []): ?><div class="sw-leer"><?= $gesamt === 0 ? 'Für diese Website sind noch keine Änderungen vorhanden.' : 'Keine Einträge passen zu Suche und Filtern.' ?></div>
       <?php else: ?><?= view('editor/_verlauf_liste', ['zeilen' => $zeilen, 'zugaenge' => $zugaenge, 'verwaltungName' => $verwaltungName, 'sprache' => $webseite['sprache'] ?? 'de', 'gewaehlt' => (int) ($eintrag['id'] ?? 0)]) ?><?php endif; ?>
     </div>
     <div class="vl-mehr" id="vl-mehr-wrap"<?= $weitere ? '' : ' hidden' ?>><button type="button" class="knopf klein" id="vl-mehr">Weitere Einträge laden</button></div>
   </section>
   <div class="griff vl-griff" id="vl-griff" title="Spaltenbreite ziehen · Doppelklick: Vorgabe" role="separator" aria-orientation="vertical"></div>
   <section class="vl-rechts" id="vl-rechts" aria-label="Versionsdetails" aria-live="polite">
-    <?= $detailHtml !== '' ? $detailHtml : '<div class="sw-leer">Für dieses Projekt gibt es noch keine Einträge im Verlauf.</div>' ?>
+    <?= $detailHtml !== '' ? $detailHtml : '<div class="sw-leer">Für diese Website sind noch keine Änderungen vorhanden.</div>' ?>
   </section>
 </main>
 <dialog class="ed-dialog vl-dialog" id="vl-dialog">

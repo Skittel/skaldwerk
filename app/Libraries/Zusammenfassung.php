@@ -11,9 +11,9 @@ use Throwable;
 
 /**
  * Ein bis zwei Sätze je Schnappschuss, die beschreiben, was sich geändert hat (Stefan, 20.12.2026).
- * Der KI-Worker ruft eineAbarbeiten() auf, wenn kein KI-Lauf wartet. Grundlage ist der Unterschied
+ * Der KI-Worker ruft eineAbarbeiten() auf, wenn kein KI-Auftrag wartet. Grundlage ist der Unterschied
  * zum vorigen Schnappschuss: geänderte Textdateien als Zeilen-Diff, Binärdateien nur dem Namen nach,
- * bei KI-Läufen zusätzlich der Bericht des Modells. Ohne Dateiunterschied gibt es einen festen Satz
+ * bei KI-Aufträgen zusätzlich der Bericht des Modells. Ohne Dateiunterschied gibt es einen festen Satz
  * ohne Modellaufruf. Die Kosten trägt der Betreiber: im Log steht der EK, der VK ist 0, damit
  * Monatslimit und Verbrauch der Webseite unberührt bleiben.
  */

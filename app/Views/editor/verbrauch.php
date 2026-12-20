@@ -47,7 +47,7 @@ $csvBasis = '/verbrauch/csv?art=auftraege';
   <section class="sw-karte vb-historie">
     <div class="vb-kopfzeile"><h3>Verbrauch nach Monaten</h3><a class="knopf klein" href="/verbrauch/csv?art=monate"><?= Ikonen::svg('herunter-csv', 14) ?> Monatsübersicht als CSV</a></div>
     <?php if (count($hist) === 1 && $hist[0]['laeufe'] === 0): ?>
-      <p class="sw-leer">Noch kein Verbrauch vorhanden.</p>
+      <p class="sw-leer">In diesem Monat wurden noch keine kostenpflichtigen KI-Aufträge ausgeführt.</p>
     <?php else:
       $n = count($hist); $bw = $n <= 2 ? 72 : ($n <= 4 ? 60 : 48); $gap = 28; $links = 56; $breite = $links + $n * ($bw + $gap) + 16; $hoehe = 200; $oben = 28; $unten = 36; $plot = $hoehe - $oben - $unten;
       $schritte = 3; $top = $max; $y = static fn (float $v) => $oben + $plot - ($v / $top) * $plot;

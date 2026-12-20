@@ -14,7 +14,7 @@ use CodeIgniter\I18n\Time;
 use Throwable;
 
 /**
- * Ein Text-KI-Lauf: Claude bekommt den Auftrag, die Dateiliste und die Dateiwerkzeuge und arbeitet
+ * Ein Text-KI-Auftrag: Claude bekommt den Auftrag, die Dateiliste und die Dateiwerkzeuge und arbeitet
  * direkt im Arbeitsordner. Zähler, Kosten und Ergebnis landen laufend in ki_laeufe, am Ende im Log.
  */
 final class TextLauf
@@ -82,7 +82,7 @@ final class TextLauf
         } catch (Throwable $e) {
             $ergebnis = 'fehler';
             $hinweis  = 'Fehler: ' . mb_substr($e->getMessage(), 0, 300);
-            log_message('error', 'KI-Lauf ' . $this->laufId . ': ' . $e->getMessage() . "\n" . $e->getTraceAsString());
+            log_message('error', 'KI-Auftrag ' . $this->laufId . ': ' . $e->getMessage() . "\n" . $e->getTraceAsString());
         }
 
         // Umfang nachprüfen (§20): bei markiertem Quellcode darf nur der Bereich geändert sein, sonst wird die Datei zurückgesetzt

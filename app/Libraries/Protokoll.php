@@ -16,7 +16,7 @@ final class Protokoll
     public static function schreiben(int $webseiteId, string $aktion, array $akteur, ?array $details = null, array $weitere = []): int
     {
         $db = db_connect();
-        // Bemerkung des Zugangs nachschlagen, wenn nur die ID bekannt ist (KI-Läufe)
+        // Bemerkung des Zugangs nachschlagen, wenn nur die ID bekannt ist (KI-Aufträge)
         if (! empty($akteur['zugang_id']) && empty($akteur['zugang_bemerkung'])) {
             $akteur['zugang_bemerkung'] = $db->table('api_zugaenge')->select('bemerkung')->where('id', (int) $akteur['zugang_id'])->get()->getRow()->bemerkung ?? null;
         }

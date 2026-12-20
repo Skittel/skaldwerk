@@ -490,7 +490,7 @@
       t.geladen = true;
       return true;
     };
-    // Inhalt vom Server neu übernehmen (nach KI-Lauf oder Konflikt), Undo bleibt erhalten
+    // Inhalt vom Server neu übernehmen (nach KI-Auftrag oder Konflikt), Undo bleibt erhalten
     const neuLaden = async (t, erzwingen) => {
       const a = await api.get('/datei/inhalt?pfad=' + encodeURIComponent(t.pfad));
       if (!a.d || !a.d.ok) return false;
@@ -568,7 +568,7 @@
       if (aktiv) { if (aktiv.doc) Code.cm().setOption('mode', modusVon(aktiv.pfad)); Code.zeigen(aktiv); try { history.replaceState(null, '', '/dateien?datei=' + encodeURIComponent(aktiv.pfad)); } catch (e) {} }
       render(); Status.aktualisieren();
     };
-    // Nach einem KI-Lauf: geöffnete Dateien prüfen und ohne lokale Änderungen neu laden
+    // Nach einem KI-Auftrag: geöffnete Dateien prüfen und ohne lokale Änderungen neu laden
     const nachKi = async geaendert => {
       const betroffen = liste.filter(t => !t.virtuell && ((geaendert || []).includes(t.pfad) || !Baum.existiert(t.pfad)));
       const konflikte = [];

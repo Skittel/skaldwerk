@@ -84,7 +84,7 @@ final class ApiZugaenge
             return 'Ein anderer Zugang ist schon aktiv: ' . $stand['inhaber'] . '.';
         }
         if ($db->table('ki_laeufe')->where('webseite_id', $webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->countAllResults() > 0) {
-            return 'Ein KI-Lauf läuft noch; bitte abwarten.';
+            return 'Ein KI-Auftrag läuft noch; bitte abwarten.';
         }
         $bis = Time::today()->addDays(1)->subSeconds(1);
         if ($eigeneSitzungId !== null) {
@@ -164,7 +164,7 @@ final class ApiZugaenge
             'Berechtigungen dieses Zugangs („' . $zugang['bemerkung'] . '“): ' . implode(', ', $namen) . '.',
             'Ziel: [Hier beschreiben, was an der Website geändert werden soll.]',
             'Vorgehen: 1. GET /webseite lesen (Name, Sprache, ob du die Bearbeitung hältst). 2. GET /dateien und die betroffenen Dateien mit GET /dateien/{pfad} lesen. 3. Vor größeren Änderungen POST /schnappschuesse mit Bemerkung. 4. Ändern mit PUT /dateien/{pfad}, POST /dateien/{pfad}/ersetzen, POST /dateien/{pfad}/umbenennen oder DELETE /dateien/{pfad}'
-                . (in_array('ki', $rechte, true) ? '; für größere Aufgaben kann POST /ki-laeufe einen KI-Lauf in Skaldwerk starten' : '') . '. 5. Ergebnis über die Adresse aus GET /vorschau prüfen.',
+                . (in_array('ki', $rechte, true) ? '; für größere Aufgaben kann POST /ki-laeufe einen KI-Auftrag in Skaldwerk starten' : '') . '. 5. Ergebnis über die Adresse aus GET /vorschau prüfen.',
             'Hinweise: Der Zugang ist nur an Tagen nutzbar, an denen ihn eine Person in Skaldwerk für heute aktiviert hat (Antwort 401 zugang_inaktiv: die Person bitten, den Zugang zu aktivieren). Solange er aktiv ist, hält er die Bearbeitung exklusiv. Jede Änderung wird automatisch im Verlauf festgehalten.',
             'Die Veröffentlichung erfolgt separat durch Menschen über das angebundene Verwaltungssystem.',
         ];

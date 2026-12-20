@@ -40,14 +40,16 @@ $felder = function (string $praefix, bool $neu) use ($waehlbar, $rechteText): st
 
   <section class="az-gruppe">
     <h3>Aktive Zugänge <span class="mut">(<?= count($aktive) ?>)</span></h3>
-    <?php if ($aktive === []): ?><p class="sw-leer">Zurzeit ist kein Zugang aktiviert. Externe Systeme können die Website nicht bearbeiten.</p>
+    <?php if ($aktive === []): ?><p class="sw-leer"><?= $liste === [] ? 'Für diese Website wurden noch keine API-Zugänge eingerichtet.' : 'Zurzeit ist kein Zugang aktiviert. Externe Systeme können die Website nicht bearbeiten.' ?></p>
     <?php else: ?><div class="az-karten"><?php foreach ($aktive as $z) { echo $karte($z); } ?></div><?php endif; ?>
   </section>
+  <?php if ($liste !== []): ?>
   <section class="az-gruppe">
     <h3>Inaktive Zugänge <span class="mut">(<?= count($inaktive) ?>)</span></h3>
     <?php if ($inaktive === []): ?><p class="sw-leer"><?= $liste === [] ? 'Noch kein API-Zugang vorhanden.' : 'Alle Zugänge sind aktiviert.' ?></p>
     <?php else: ?><div class="az-karten"><?php foreach ($inaktive as $z) { echo $karte($z); } ?></div><?php endif; ?>
   </section>
+  <?php endif; ?>
   <p class="mut klein">Unbenutzte Zugänge werden nach <?= \App\Libraries\ApiZugaenge::UNBENUTZT_TAGE ?> Tagen automatisch entfernt. Jede Aktivierung, Deaktivierung und Änderung steht im Protokoll.</p>
 </main>
 

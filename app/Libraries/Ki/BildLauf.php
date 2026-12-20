@@ -11,7 +11,7 @@ use CodeIgniter\I18n\Time;
 use Throwable;
 
 /**
- * Ein Bild-KI-Lauf (art = bild): parameter.aktion = erzeugen | bearbeiten.
+ * Ein Bild-KI-Auftrag (art = bild): parameter.aktion = erzeugen | bearbeiten.
  * erzeugen: prompt, format, anzahl, dateiname → bilder/entwuerfe/<name>-<n>.webp (1 Variante: bilder/<name>.webp)
  * bearbeiten: pfad, anweisung, ersetzen → ersetzt das Bild oder legt <name>-bearbeitet.webp daneben
  */

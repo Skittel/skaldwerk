@@ -43,7 +43,7 @@ $karte = fn (array $v) => view('editor/_vorschau_karte', ['v' => $v, 'darf' => $
 
   <section class="kv-gruppe">
     <h3>Aktive Vorschaulinks <span class="mut">(<?= count($aktive) ?>)</span></h3>
-    <?php if ($aktive === []): ?><p class="sw-leer">Zurzeit ist kein Vorschaulink aktiv.</p>
+    <?php if ($aktive === []): ?><p class="sw-leer"><?= $aktive === [] && $inaktive === [] && $widerrufene === [] ? 'Sie haben noch keine Vorschaulinks erstellt.' : 'Zurzeit ist kein Vorschaulink aktiv.' ?></p>
     <?php else: ?><div class="kv-karten"><?php foreach ($aktive as $v) { echo $karte($v); } ?></div><?php endif; ?>
   </section>
 

@@ -43,7 +43,7 @@ class Editor extends EditorBasis
         $erg = (new Sperre())->uebernehmen((int) $this->webseite['id'], $this->sitzung['id'], $this->sitzung['benutzer_name']);
         Protokoll::schreiben((int) $this->webseite['id'], 'uebernahme', ['id' => $this->sitzung['benutzer_id'], 'name' => $this->sitzung['benutzer_name']], $erg);
 
-        return $this->zurueck($erg['ok'] ? 'Du bearbeitest jetzt.' : ($erg['grund'] === 'api_zugang_aktiv' ? 'Ein API-Zugang ist aktiv; erst deaktivieren.' : 'Ein KI-Lauf läuft noch; bitte abwarten.'), $erg['ok'] ? 'ok' : 'fehler');
+        return $this->zurueck($erg['ok'] ? 'Du bearbeitest jetzt.' : ($erg['grund'] === 'api_zugang_aktiv' ? 'Ein API-Zugang ist aktiv; erst deaktivieren.' : 'Ein KI-Auftrag läuft noch; bitte abwarten.'), $erg['ok'] ? 'ok' : 'fehler');
     }
 
     /** Gemeinsame Daten für Kopf und Schale */

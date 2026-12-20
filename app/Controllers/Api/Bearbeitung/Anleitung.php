@@ -43,7 +43,7 @@ Nicht erlaubt sind Serverskripte (php, cgi, sh …): 422. Jede Änderung legt au
 - `POST /schnappschuesse` `{"bemerkung":"vor dem Umbau"}` – Schnappschuss von Hand, z. B. vor einer größeren Änderung.
 - `POST /schnappschuesse/{id}/zurueck` – Arbeitsstand auf diesen Schnappschuss zurücksetzen (legt vorher selbst einen an).
 
-## KI-Läufe im Hintergrund (Recht `ki`)
+## KI-Aufträge im Hintergrund (Recht `ki`)
 - `POST /ki-laeufe` `{"prompt":"…","stufe":"standard|gruendlich"}` → 202 `{"lauf_id":"k_…"}`. Ein Sprachmodell in Skaldwerk arbeitet dann selbst in den Dateien. 409 `ki_lauf_aktiv`, wenn einer läuft; 429 `limit_monat`, wenn das Monatslimit erschöpft ist.
 - `GET /ki-laeufe/{id}` – `status` wartet | laeuft | fertig | fehler | abgebrochen, `zaehler`, am Ende `ergebnis` (Erklärtext), `dateien`, `kosten_vk_cent`; `quellen` (Pfad → URL externer Medien) und dann `hinweis` (Nutzungsrechte und gesetzliche Bestimmungen eigenverantwortlich prüfen). Alle 2–5 s abfragen.
 - `DELETE /ki-laeufe/{id}` – abbrechen.
