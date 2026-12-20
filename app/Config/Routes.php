@@ -13,6 +13,62 @@ use CodeIgniter\Router\RouteCollection;
 $weiche = Hostweiche::ermitteln($_SERVER['HTTP_HOST'] ?? '');
 Kontext::$host = $weiche;
 
+// Bearbeitungs-API für KI-Agenten (Vertrag 11): Bearer-Token statt Cookie, kein CSRF – auf dem Editorhost und auf dem API-Host
+$bearbeitungsApi = static function (RouteCollection $routes): void {
+        $routes->get('api/bearbeitung/v1/anleitung', 'Api\Bearbeitung\Anleitung::index');
+    $routes->group('api/bearbeitung/v1', ['namespace' => 'App\Controllers\Api\Bearbeitung', 'filter' => 'bearbeitungsApi'], static function (RouteCollection $r): void {
+        $r->get('webseite', 'WebseiteApi::lesen');
+        $r->get('vorschau', 'WebseiteApi::vorschau');
+        $r->get('log', 'WebseiteApi::log');
+        $r->get('dateien', 'DateienApi::liste');
+        $r->post('dateien', 'DateienApi::zip');
+        $r->post('dateien/(.+)/ersetzen', 'DateienApi::ersetzen/$1');
+        $r->post('dateien/(.+)/umbenennen', 'DateienApi::umbenennen/$1');
+        $r->get('dateien/(.+)', 'DateienApi::lesen/$1');
+        $r->put('dateien/(.+)', 'DateienApi::schreiben/$1');
+        $r->delete('dateien/(.+)', 'DateienApi::loeschen/$1');
+        $r->get('schnappschuesse', 'SchnappschuesseApi::liste');
+        $r->post('schnappschuesse', 'SchnappschuesseApi::anlegen');
+        $r->post('schnappschuesse/(:num)/zurueck', 'SchnappschuesseApi::zurueck/$1');
+        $r->post('ki-laeufe', 'KiLaeufeApi::starten');
+        $r->get('ki-laeufe/(:segment)', 'KiLaeufeApi::status/$1');
+        $r->delete('ki-laeufe/(:segment)', 'KiLaeufeApi::abbrechen/$1');
+        $r->post('bilder/erzeugen', 'KiLaeufeApi::bildErzeugen');
+        $r->post('bilder/(.+)/bearbeiten', 'KiLaeufeApi::bildBearbeiten/$1');
+        $r->post('bilder/(.+)/ableiten', 'KiLaeufeApi::bildAbleiten/$1');
+    });
+};
+// Verwaltungs-API (Vertrag 1–7) – auf dem Apex und auf dem API-Host
+$verwaltungsApi = static function (RouteCollection $routes): void {
+    $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1', 'filter' => 'verwaltungsApi'], static function (RouteCollection $r): void {
+        $r->get('ping', 'Ping::index');
+        $r->get('status', 'Status::index');
+        $r->get('webseiten', 'Webseiten::liste');
+        $r->post('webseiten', 'Webseiten::anlegen');
+        $r->get('webseiten/(:segment)', 'Webseiten::lesen/$1');
+        $r->patch('webseiten/(:segment)', 'Webseiten::aendern/$1');
+        $r->delete('webseiten/(:segment)', 'Webseiten::loeschen/$1');
+        $r->delete('webseiten/(:segment)/bearbeitung', 'Bearbeitung::loesen/$1');
+        $r->put('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::setzen/$1');
+        $r->get('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::abholen/$1');
+        $r->get('webseiten/(:segment)/staende', 'Staende::liste/$1');
+        $r->post('webseiten/(:segment)/staende', 'Staende::anlegen/$1');
+        $r->get('webseiten/(:segment)/staende/(:num)/paket', 'Staende::paket/$1/$2');
+        $r->get('webseiten/(:segment)/log', 'Log::log/$1');
+        $r->get('webseiten/(:segment)/verbrauch', 'Log::verbrauch/$1');
+        $r->get('verbrauch', 'Log::verbrauchAlle');
+        $r->get('webseiten/(:segment)/sitzungen', 'Sitzungen::liste/$1');
+        $r->post('webseiten/(:segment)/sitzungen', 'Sitzungen::anlegen/$1');
+        $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');
+        $r->patch('sitzungen/(:segment)', 'Sitzungen::aendern/$1');
+        $r->delete('sitzungen/(:segment)', 'Sitzungen::beenden/$1');
+        $r->get('webseiten/(:segment)/api-zugaenge', 'Zugaenge::liste/$1');
+        $r->delete('api-zugaenge/(:num)', 'Zugaenge::loeschen/$1');
+        $r->get('webseiten/(:segment)/vorschauen', 'Vorschauen::liste/$1');
+        $r->delete('vorschauen/(:num)', 'Vorschauen::widerrufen/$1');
+    });
+};
+
 switch ($weiche->art) {
     case 'editor':
         $routes->get('anmelden/(:segment)', 'Editor\Anmeldung::anmelden/$1');
@@ -87,29 +143,7 @@ switch ($weiche->art) {
             $r->post('zugaenge/aendern', 'Editor\Zugaenge::aendern'); // Bezeichnung, Berechtigungen, IP (UI-Auftrag Phase 6, §49)
             $r->post('zugaenge/token', 'Editor\Zugaenge::token'); // Token erneuern
         });
-        // Bearbeitungs-API für KI-Agenten (Vertrag 11): Bearer-Token statt Cookie, kein CSRF
-        $routes->get('api/bearbeitung/v1/anleitung', 'Api\Bearbeitung\Anleitung::index');
-        $routes->group('api/bearbeitung/v1', ['namespace' => 'App\Controllers\Api\Bearbeitung', 'filter' => 'bearbeitungsApi'], static function (RouteCollection $r): void {
-            $r->get('webseite', 'WebseiteApi::lesen');
-            $r->get('vorschau', 'WebseiteApi::vorschau');
-            $r->get('log', 'WebseiteApi::log');
-            $r->get('dateien', 'DateienApi::liste');
-            $r->post('dateien', 'DateienApi::zip');
-            $r->post('dateien/(.+)/ersetzen', 'DateienApi::ersetzen/$1');
-            $r->post('dateien/(.+)/umbenennen', 'DateienApi::umbenennen/$1');
-            $r->get('dateien/(.+)', 'DateienApi::lesen/$1');
-            $r->put('dateien/(.+)', 'DateienApi::schreiben/$1');
-            $r->delete('dateien/(.+)', 'DateienApi::loeschen/$1');
-            $r->get('schnappschuesse', 'SchnappschuesseApi::liste');
-            $r->post('schnappschuesse', 'SchnappschuesseApi::anlegen');
-            $r->post('schnappschuesse/(:num)/zurueck', 'SchnappschuesseApi::zurueck/$1');
-            $r->post('ki-laeufe', 'KiLaeufeApi::starten');
-            $r->get('ki-laeufe/(:segment)', 'KiLaeufeApi::status/$1');
-            $r->delete('ki-laeufe/(:segment)', 'KiLaeufeApi::abbrechen/$1');
-            $r->post('bilder/erzeugen', 'KiLaeufeApi::bildErzeugen');
-            $r->post('bilder/(.+)/bearbeiten', 'KiLaeufeApi::bildBearbeiten/$1');
-            $r->post('bilder/(.+)/ableiten', 'KiLaeufeApi::bildAbleiten/$1');
-        });
+        $bearbeitungsApi($routes);
         $routes->set404Override('App\Controllers\Editor\Anmeldung::unbekannt');
         break;
 
@@ -125,34 +159,14 @@ switch ($weiche->art) {
         $routes->set404Override('App\Controllers\Start::fremd');
         break;
 
+    case 'api': // api.eu01.skaldwerk.online: beide APIs, sonst nichts; Fehler als JSON
+        $bearbeitungsApi($routes);
+        $verwaltungsApi($routes);
+        $routes->set404Override('App\Controllers\Api\Bearbeitung\Anleitung::unbekannt');
+        break;
+
     default: // apex
         $routes->get('/', 'Start::index');
-        $routes->group('api/v1', ['namespace' => 'App\Controllers\Api\V1', 'filter' => 'verwaltungsApi'], static function (RouteCollection $r): void {
-            $r->get('ping', 'Ping::index');
-            $r->get('status', 'Status::index');
-            $r->get('webseiten', 'Webseiten::liste');
-            $r->post('webseiten', 'Webseiten::anlegen');
-            $r->get('webseiten/(:segment)', 'Webseiten::lesen/$1');
-            $r->patch('webseiten/(:segment)', 'Webseiten::aendern/$1');
-            $r->delete('webseiten/(:segment)', 'Webseiten::loeschen/$1');
-            $r->delete('webseiten/(:segment)/bearbeitung', 'Bearbeitung::loesen/$1');
-            $r->put('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::setzen/$1');
-            $r->get('webseiten/(:segment)/arbeitsstand', 'ArbeitsstandApi::abholen/$1');
-            $r->get('webseiten/(:segment)/staende', 'Staende::liste/$1');
-            $r->post('webseiten/(:segment)/staende', 'Staende::anlegen/$1');
-            $r->get('webseiten/(:segment)/staende/(:num)/paket', 'Staende::paket/$1/$2');
-            $r->get('webseiten/(:segment)/log', 'Log::log/$1');
-            $r->get('webseiten/(:segment)/verbrauch', 'Log::verbrauch/$1');
-            $r->get('verbrauch', 'Log::verbrauchAlle');
-            $r->get('webseiten/(:segment)/sitzungen', 'Sitzungen::liste/$1');
-            $r->post('webseiten/(:segment)/sitzungen', 'Sitzungen::anlegen/$1');
-            $r->delete('webseiten/(:segment)/sitzungen', 'Sitzungen::alleBeenden/$1');
-            $r->patch('sitzungen/(:segment)', 'Sitzungen::aendern/$1');
-            $r->delete('sitzungen/(:segment)', 'Sitzungen::beenden/$1');
-            $r->get('webseiten/(:segment)/api-zugaenge', 'Zugaenge::liste/$1');
-            $r->delete('api-zugaenge/(:num)', 'Zugaenge::loeschen/$1');
-            $r->get('webseiten/(:segment)/vorschauen', 'Vorschauen::liste/$1');
-            $r->delete('vorschauen/(:num)', 'Vorschauen::widerrufen/$1');
-        });
+        $verwaltungsApi($routes);
         break;
 }

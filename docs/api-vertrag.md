@@ -5,7 +5,7 @@
 - **Nur eine Richtung.** Die Verwaltung ruft Skaldwerk auf. Skaldwerk ruft nie zurück, kennt keine URL der Verwaltung und braucht keinen Zugang zu ihr. Was die Verwaltung wissen will, holt sie per Abfrage (Pull). Rückwege zur Verwaltung laufen allein über den Browser der Person (externe Knöpfe, siehe 4.2).
 - **Skaldwerk verwaltet nichts.** Keine Benutzer, Rechte, Kunden oder Tarife. Was eine Person darf, steht in der Sitzung, die die Verwaltung anlegt.
 - **Mehrere Verwaltungen möglich.** Jede Verwaltung ist in Skaldwerk mit Schlüsselkennung, öffentlichem Schlüssel, erlaubten IP-Adressen und Name hinterlegt (Einrichtung per Kommandozeile, nicht per API). Eine Webseite gehört genau einer Verwaltung; eine Verwaltung sieht nur ihre Webseiten.
-- **Versioniert.** Basis `https://skaldwerk.site/api/v1/`. Innerhalb von v1 kommen nur Felder hinzu, nie weg; die Verwaltung ignoriert unbekannte Felder.
+- **Versioniert.** Basis `https://skaldwerk.site/api/v1/` (gleichwertig `https://api.eu01.skaldwerk.online/api/v1/`). Innerhalb von v1 kommen nur Felder hinzu, nie weg; die Verwaltung ignoriert unbekannte Felder.
 - **JSON, UTF-8, deutsche Feldnamen, Zeiten als ISO 8601 mit Zeitzone** (`2026-12-19T14:05:00+01:00`). Zähler sind ganze Zahlen. Geld in Cent; Einzelkosten mit bis zu vier Nachkommastellen, Limits und Summen als ganze Cent. **EK** = Einkaufspreis beim KI-Anbieter laut Skaldwerk-Preistabelle, **VK** = EK × Faktor der Webseite (3); Limits gelten immer in VK.
 
 ## 2. Absicherung
@@ -220,7 +220,7 @@ Fehler kommen als `{ "fehler": { "code": "…", "meldung": "…" } }`:
 
 ### 11.2 Aufrufe
 
-Basis `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`, Kopfzeile `Authorization: Bearer sw_…`, nie Token in der URL. Nur HTTPS. Pfade sind relativ zur Wurzel des Arbeitsstands; `..`, absolute Pfade und Steuerzeichen → 422.
+Basis `https://api.eu01.skaldwerk.online/api/bearbeitung/v1/` (seit 21.12.2026 eigener API-Host, die Webseite ergibt sich aus dem Token; weiterhin auch `https://<kennung>.skaldwerk.site/api/bearbeitung/v1/`), Kopfzeile `Authorization: Bearer sw_…`, nie Token in der URL. Nur HTTPS. Pfade sind relativ zur Wurzel des Arbeitsstands; `..`, absolute Pfade und Steuerzeichen → 422.
 
 | Aufruf | Zweck |
 |----|----|

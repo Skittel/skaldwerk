@@ -24,15 +24,27 @@ class BearbeitungsApi implements FilterInterface
     public function before(RequestInterface $request, $arguments = null)
     {
         $response = service('response');
-        $w = (new WebseiteModel())->where('kennung', Kontext::$host?->kennung ?? '')->first();
-        if ($w === null || $w['geloescht_am'] !== null) {
-            return ApiFehler::antwort($response, 404, 'nicht_gefunden', 'Webseite unbekannt.');
-        }
         $auth = (string) $request->getHeaderLine('Authorization');
         $token = preg_match('/^Bearer\s+(\S+)$/i', $auth, $m) ? $m[1] : '';
         $z = $token === '' ? null : ApiZugaenge::zuToken($token);
-        if ($z === null || (int) $z['webseite_id'] !== (int) $w['id']) {
-            return ApiFehler::antwort($response, 401, 'token_ungueltig', 'Token unbekannt oder gelöscht. Kopfzeile: Authorization: Bearer sw_…');
+        if ((Kontext::$host?->art ?? '') === 'api') {
+            // Eigener API-Host (api.eu01.skaldwerk.online): die Webseite ergibt sich allein aus dem Token
+            if ($z === null) {
+                return ApiFehler::antwort($response, 401, 'token_ungueltig', 'Token unbekannt oder gelöscht. Kopfzeile: Authorization: Bearer sw_…');
+            }
+            $w = (new WebseiteModel())->find((int) $z['webseite_id']);
+            if ($w === null || $w['geloescht_am'] !== null) {
+                return ApiFehler::antwort($response, 404, 'nicht_gefunden', 'Webseite unbekannt oder gelöscht.');
+            }
+        } else {
+            // Editorhost <kennung>.skaldwerk.site: Webseite aus dem Host, Token muss dazu passen
+            $w = (new WebseiteModel())->where('kennung', Kontext::$host?->kennung ?? '')->first();
+            if ($w === null || $w['geloescht_am'] !== null) {
+                return ApiFehler::antwort($response, 404, 'nicht_gefunden', 'Webseite unbekannt.');
+            }
+            if ($z === null || (int) $z['webseite_id'] !== (int) $w['id']) {
+                return ApiFehler::antwort($response, 401, 'token_ungueltig', 'Token unbekannt oder gelöscht. Kopfzeile: Authorization: Bearer sw_…');
+            }
         }
         $ips = (array) json_decode((string) ($z['ip_liste'] ?? '[]'), true);
         if ($ips !== [] && ! VerwaltungsApi::ipErlaubt($request->getIPAddress(), $ips)) {

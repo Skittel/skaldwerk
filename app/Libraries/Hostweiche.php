@@ -7,6 +7,7 @@ namespace App\Libraries;
 /**
  * Ordnet den HTTP-Host einer Rolle zu (Vertrag: Hostschema):
  *   skaldwerk.site                      → apex     (Startseite, Verwaltungs-API)
+ *   api.eu01.skaldwerk.online           → api      (Verwaltungs- und Bearbeitungs-API, Webseite aus dem Token; Config apiHost)
  *   <kennung>.skaldwerk.site            → editor
  *   <zufall>-<kennung>.skaldwerk.site   → vorschau (zufall = xxxx-xxxx)
  *   alles andere                        → fremd
@@ -25,6 +26,10 @@ final class Hostweiche
     {
         $domain = strtolower($domain ?? config('Skaldwerk')->domain);
         $host   = strtolower(trim(explode(':', $host, 2)[0]));
+        $api    = strtolower((string) (config('Skaldwerk')->apiHost ?? ''));
+        if ($api !== '' && $host === $api) {
+            return new self('api', null, null, $host);
+        }
         if ($host === '' || $host === $domain) {
             return new self('apex', null, null, $host);
         }
@@ -48,6 +53,14 @@ final class Hostweiche
         $host = Kontext::$host?->host ?: config('Skaldwerk')->domain;
 
         return 'https://' . $host . '/' . ltrim($pfad, '/');
+    }
+
+    /** Absolute URL der APIs: auf dem konfigurierten API-Host, sonst auf dem aktuellen Host */
+    public static function apiUrl(string $pfad): string
+    {
+        $api = (string) (config('Skaldwerk')->apiHost ?? '');
+
+        return $api !== '' ? 'https://' . $api . '/' . ltrim($pfad, '/') : self::url($pfad);
     }
 
     /** Zufallsteil für Vorschauhosts: xxxx-xxxx aus [a-z0-9] */

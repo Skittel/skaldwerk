@@ -11,9 +11,15 @@ use CodeIgniter\HTTP\ResponseInterface;
 /** GET /api/bearbeitung/v1/anleitung – ohne Token, Markdown für eine KI, die die API noch nie gesehen hat. */
 class Anleitung extends Controller
 {
+    /** 404 auf dem API-Host: JSON statt HTML */
+    public function unbekannt(): ResponseInterface
+    {
+        return \App\Libraries\ApiFehler::antwort($this->response, 404, 'nicht_gefunden', 'Unbekannter Aufruf. Bearbeitungs-API: /api/bearbeitung/v1/ (Anleitung: /api/bearbeitung/v1/anleitung), Verwaltungs-API: /api/v1/.');
+    }
+
     public function index(): ResponseInterface
     {
-        $basis = Hostweiche::url('/api/bearbeitung/v1');
+        $basis = Hostweiche::apiUrl('/api/bearbeitung/v1');
         $text = <<<MD
 # Skaldwerk Bearbeitungs-API v1
 

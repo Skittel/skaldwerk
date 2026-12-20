@@ -162,7 +162,7 @@ final class ApiZugaenge
      */
     public static function anweisung(array $zugang, array $webseite): string
     {
-        $basis  = Hostweiche::url('/api/bearbeitung/v1');
+        $basis  = Hostweiche::apiUrl('/api/bearbeitung/v1');
         $rechte = self::rechte($zugang);
         $namen  = array_map(static fn ($r) => self::RECHTE_TEXT[$r][0] ?? $r, $rechte);
         $z = [

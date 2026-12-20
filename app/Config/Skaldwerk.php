@@ -15,7 +15,10 @@ class Skaldwerk extends BaseConfig
     public string $domain = 'skaldwerk.site';
 
     /** Öffentliche Dokumentation der Bearbeitungs-API für „KI-Anweisung kopieren“ (UI-Auftrag Phase 6, §51); leer = Anleitung des Editor-Hosts */
-    public ?string $dokuUrl = null;
+    public ?string $dokuUrl = 'https://wiki.skit.center/books/skaldwerkpub/page/bearbeitungs-api-fur-ki-agenten';
+
+    /** Eigener Host für beide APIs (Verwaltungs- und Bearbeitungs-API); leer = nur Apex bzw. Editorhost */
+    public string $apiHost = 'api.eu01.skaldwerk.online';
 
     /** Wurzel für Arbeitsstände, Blobs und Pakete (außerhalb von public/) */
     public string $ablage = '/var/lib/skaldwerk';
