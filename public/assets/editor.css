@@ -7,6 +7,9 @@
   /* Navigation (Auftrag Stefan, 20.12.2026) */
   --nav-ink:#525866;--nav-hover-bg:#F0F5F5;--nav-hover-ink:#087F76;--nav-aktiv-bg:#D5F5F1;--nav-aktiv-ink:#076B63;--online-bg:#0DBFAF;--online-ink:#10233F;--nav-radius:6px;--nav-wechsel:150ms}
 *{box-sizing:border-box}
+/* Das HTML-Attribut hidden gilt immer – auch gegen display:flex/grid/block einer Klasse (Ursache des Upload-Overlays im Editor und des
+   sichtbaren Rahmens des geschlossenen KI-Dialogs in der Vorschau, 20.12.2026). Komponenten dürfen hidden nicht mit display überstimmen. */
+[hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column;font-size:15px}
 a{color:inherit}
