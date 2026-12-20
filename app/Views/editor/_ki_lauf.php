@@ -65,7 +65,7 @@ $uebernehmbar = $l['art'] === 'text' && in_array('ki', $rechte, true);
 <article class="lauf-eintrag <?= $status ?>" id="lauf-<?= esc($l['id'], 'attr') ?>" data-id="<?= esc($l['id'], 'attr') ?>" data-zeit="<?= esc($l['created_at'], 'attr') ?>">
   <div class="le-auftrag">
     <div class="le-meta"><strong><?= esc($l['akteur_name'] ?: 'Unbekannt') ?></strong> · <?= $zeit($l['created_at']) ?><span class="le-herkunft" data-tipp="Herkunft: <?= esc($herkunft[1], 'attr') ?>"><?= $ikon($herkunft[0], 14) ?> <?= esc($herkunft[1]) ?></span></div>
-    <div class="le-blase"><div class="le-text lang"><?= nl2br(esc($promptText)) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div>
+    <div class="le-blase"><div class="le-text lang"><?= esc(preg_replace("/\n{3,}/", "\n\n", $promptText)) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div>
   </div>
   <div class="le-antwort">
     <div class="le-meta ki"><?= $ikon('sparkles', 15) ?> <strong>Skaldwerk KI</strong></div>
@@ -76,7 +76,7 @@ $uebernehmbar = $l['art'] === 'text' && in_array('ki', $rechte, true);
           <form class="inline" method="post" action="/ki/abbrechen" data-abbrechen><?= csrf_field() ?><input type="hidden" name="lauf" value="<?= esc($l['id'], 'attr') ?>"><button class="le-link" type="submit">Abbrechen</button></form></div>
       </div>
     <?php else: ?>
-      <?php if ($ergebnis !== ''): ?><div class="le-text lang antwort"><?= nl2br(esc($ergebnis)) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button>
+      <?php if ($ergebnis !== ''): ?><div class="le-text lang antwort md"><?= \App\Libraries\Textformat::kiAntwort($ergebnis) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button>
       <?php else: ?><div class="le-text mut"><?= $status === 'fertig' ? 'Auftrag abgeschlossen.' : esc($statusText) . '.' ?></div><?php endif; ?>
       <?php if ($quellen !== []): // Stefan, 20.12.2026: externe Medien immer mit Warnung ?>
         <div class="le-warnung"><?= $ikon('warnung', 14) ?> Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</div>

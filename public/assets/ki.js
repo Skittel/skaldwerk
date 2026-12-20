@@ -7,9 +7,10 @@
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
 
   // ---- Spaltenbreite: Vorgabe je Bildschirmbreite, gemerkt in localStorage, Doppelklick = Vorgabe ----
-  const vorgabe = () => { const w = innerWidth, t = [[1366, 420], [1600, 460], [1920, 500], [2560, 550], [3840, 600]]; if (w <= t[0][0]) return t[0][1]; for (let i = 1; i < t.length; i++) if (w <= t[i][0]) { const [a, b] = [t[i - 1], t[i]]; return Math.round(a[1] + (b[1] - a[1]) * (w - a[0]) / (b[0] - a[0])); } return t[t.length - 1][1]; };
-  const begrenzen = b => Math.max(360, Math.min(b, Math.floor(seite.clientWidth * 0.6)));
-  const setzen = b => { seite.style.setProperty('--ki-b', begrenzen(b) + 'px'); if (window.swRahmenPassen) window.swRahmenPassen(); };
+  // Vorgabe (Stefan, 20.12.2026): 36 % der Breite, mindestens 420, höchstens 800 px
+  const vorgabe = () => Math.max(420, Math.min(800, Math.round(seite.clientWidth * 0.36)));
+  const begrenzen = b => Math.max(420, Math.min(b, Math.floor(seite.clientWidth * 0.6)));
+  const setzen = b => { seite.style.setProperty('--ki-b', begrenzen(b) + 'px'); if (window.swRahmenPassen) window.swRahmenPassen(); if (typeof kuerzen === 'function') kuerzen(liste); };
   let gemerkt = null; try { gemerkt = parseInt(localStorage.getItem('sw-ki-b') || '', 10) || null; } catch (e) {}
   setzen(gemerkt || vorgabe());
   addEventListener('resize', () => setzen(gemerkt || vorgabe()));
@@ -35,10 +36,14 @@
   const neuester = $('ki-neuester');
   verlauf.addEventListener('scroll', () => { neuester.hidden = nahUnten(); });
   neuester.addEventListener('click', () => { verlauf.scrollTo({top: verlauf.scrollHeight, behavior: 'smooth'}); });
+  // „Mehr anzeigen“ nur, wenn wirklich Text abgeschnitten ist; wird nach Breitenänderungen neu geprüft
   const kuerzen = wurzel => wurzel.querySelectorAll('.le-text.lang').forEach(t => {
-    const knopf = t.nextElementSibling; if (!knopf || !knopf.classList.contains('le-mehr') || t.dataset.geprueft) return; t.dataset.geprueft = '1';
-    if (t.scrollHeight > t.clientHeight + 4) { knopf.hidden = false; knopf.addEventListener('click', () => { const offen = t.classList.toggle('offen'); knopf.textContent = offen ? 'Weniger anzeigen' : 'Mehr anzeigen'; }); }
+    const knopf = t.nextElementSibling; if (!knopf || !knopf.classList.contains('le-mehr')) return;
+    if (!t.dataset.verdrahtet) { t.dataset.verdrahtet = '1'; knopf.addEventListener('click', () => { const offen = t.classList.toggle('offen'); knopf.textContent = offen ? 'Weniger anzeigen' : 'Mehr anzeigen'; }); }
+    if (t.classList.contains('offen')) return;
+    knopf.hidden = t.scrollHeight <= t.clientHeight + 2;
   });
+  addEventListener('resize', () => kuerzen(liste));
   const verdrahten = wurzel => {
     kuerzen(wurzel);
     wurzel.querySelectorAll('[data-details]').forEach(b => b.addEventListener('click', () => { const d = b.closest('.le-antwort').querySelector('.le-details'); d.hidden = !d.hidden; b.textContent = d.hidden ? 'Details' : 'Details ausblenden'; }));
@@ -94,7 +99,7 @@
       const w = $('ki-willkommen'); if (w) w.remove();
       const warUnten = nahUnten(), jetzt = new Date(), name = (document.querySelector('.menue-wer summary') || {}).textContent || '';
       const el = document.createElement('article'); el.className = 'lauf-eintrag laeuft'; el.id = 'lauf-' + d.lauf; el.dataset.id = d.lauf; el.dataset.zeit = jetzt.toISOString();
-      el.innerHTML = '<div class="le-auftrag"><div class="le-meta"><strong>' + esc(name.replace(/\s*▾\s*$/, '').trim()) + '</strong> · ' + esc(jetzt.toLocaleDateString('de-DE') + ' · ' + jetzt.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr') + '</div><div class="le-blase"><div class="le-text lang">' + esc(text).replace(/\n/g, '<br>') + '</div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div></div>'
+      el.innerHTML = '<div class="le-auftrag"><div class="le-meta"><strong>' + esc(name.replace(/\s*▾\s*$/, '').trim()) + '</strong> · ' + esc(jetzt.toLocaleDateString('de-DE') + ' · ' + jetzt.toLocaleTimeString('de-DE', {hour: '2-digit', minute: '2-digit'}) + ' Uhr') + '</div><div class="le-blase"><div class="le-text lang">' + esc(text.replace(/\n{3,}/g, '\n\n')) + '</div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div></div>'
         + '<div class="le-antwort"><div class="le-meta ki"><strong>Skaldwerk KI</strong></div><div class="le-laeuft" data-id="' + esc(d.lauf) + '"><div>Ihr Auftrag wird bearbeitet …</div><div class="le-status-zeile"><span class="puls klein"></span><span class="le-seit">Wartet auf den Start</span><span class="le-aktion mut"></span></div></div></div>';
       liste.appendChild(el); kuerzen(el); if (warUnten) unten();
       ta.value = ''; eingabe(); $('ki-hinweis').textContent = 'Ein Auftrag wird gerade bearbeitet.';

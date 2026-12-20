@@ -27,26 +27,7 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
     <header class="ki-kopf">
       <div class="ki-kopf-zeile">
         <h2><?= $sparkles ?> KI-Assistent</h2>
-        <details class="menue-verbrauch">
-          <summary data-tipp="KI-Verbrauch in diesem Monat" id="ki-stand-text"><?= esc($stand['verbraucht']) ?><?= $stand['limit'] !== null ? ' / ' . esc($stand['limit']) : '' ?></summary>
-          <div class="menue" id="ki-stand-menue">
-            <dl>
-              <dt>Abrechnungsmonat</dt><dd data-stand="monat"><?= esc($stand['monat']) ?></dd>
-              <dt>Bisheriger Verbrauch</dt><dd data-stand="verbraucht"><?= esc($stand['verbraucht']) ?></dd>
-              <?php if ($stand['limit'] !== null): ?>
-                <dt>Verfügbar</dt><dd data-stand="frei"><?= esc((string) $stand['frei']) ?></dd>
-                <dt>Monatslimit</dt><dd data-stand="limit"><?= esc($stand['limit']) ?></dd>
-              <?php else: ?>
-                <dt>Monatslimit</dt><dd>unbegrenzt</dd>
-              <?php endif; ?>
-            </dl>
-            <a class="menue-eintrag" href="/verbrauch">Detaillierte Verbrauchsübersicht</a>
-          </div>
-        </details>
       </div>
-      <?php if ($stand['prozent'] !== null): ?>
-        <div class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $stand['prozent'] ?>" aria-label="Anteil am Monatslimit"><span class="<?= $stand['prozent'] >= 90 ? 'rot' : ($stand['prozent'] >= 75 ? 'orange' : '') ?>" style="width:<?= (int) $stand['prozent'] ?>%"></span></div>
-      <?php endif; ?>
     </header>
 
     <div class="ki-verlauf" id="ki-verlauf" tabindex="0">
@@ -79,6 +60,7 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
           <button type="button" class="ikon ki-gross" id="ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern"><?= $ikon('gross') ?></button>
         </div>
         <div class="ki-fuss">
+          <a class="tipps-knopf" href="/tipps" data-tipp="Tipps zur Verwendung des KI-Assistenten" aria-label="Tipps zur Verwendung des KI-Assistenten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.5 2-1.5 3h-5c0-1-.5-2-1.5-3Z"/></svg></a>
           <?php if (count($stufen) > 1): ?>
             <label class="ki-stufe">Modell <select name="stufe"<?= $darfKi ? '' : ' disabled' ?>><?php foreach ($stufen as $s): ?><option value="<?= esc($s, 'attr') ?>"><?= $s === 'gruendlich' ? 'Gründlich' : 'Standard' ?></option><?php endforeach; ?></select></label>
           <?php else: ?>
@@ -94,6 +76,28 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
         </div>
         <div class="ki-fehler" id="ki-fehler" hidden></div>
       </form>
+      <div class="ki-stand-zeile">
+        <details class="menue-verbrauch oben">
+          <summary data-tipp="KI-Verbrauch in diesem Monat" id="ki-stand-text"><?= esc($stand['verbraucht']) ?><?= $stand['limit'] !== null ? ' / ' . esc($stand['limit']) : '' ?></summary>
+          <div class="menue" id="ki-stand-menue">
+            <dl>
+              <dt>Abrechnungsmonat</dt><dd data-stand="monat"><?= esc($stand['monat']) ?></dd>
+              <dt>Bisheriger Verbrauch</dt><dd data-stand="verbraucht"><?= esc($stand['verbraucht']) ?></dd>
+              <?php if ($stand['limit'] !== null): ?>
+                <dt>Verfügbar</dt><dd data-stand="frei"><?= esc((string) $stand['frei']) ?></dd>
+                <dt>Monatslimit</dt><dd data-stand="limit"><?= esc($stand['limit']) ?></dd>
+              <?php else: ?>
+                <dt>Monatslimit</dt><dd>unbegrenzt</dd>
+                <?php endif; ?>
+            </dl>
+            <a class="menue-eintrag" href="/verbrauch">Detaillierte Verbrauchsübersicht</a>
+          </div>
+        </details>
+      </div>
+        <?php if ($stand['prozent'] !== null): ?>
+        <div class="ki-balken" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="<?= (int) $stand['prozent'] ?>" aria-label="Anteil am Monatslimit"><span class="<?= $stand['prozent'] >= 90 ? 'rot' : ($stand['prozent'] >= 75 ? 'orange' : '') ?>" style="width:<?= (int) $stand['prozent'] ?>%"></span></div>
+        <?php endif; ?>
+      </div>
     </div>
   </section>
 
