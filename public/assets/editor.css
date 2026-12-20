@@ -46,8 +46,15 @@ form.inline{display:inline}
 .editorform{flex:1;display:flex;min-height:0}
 .code{flex:1;display:flex;background:var(--code);color:var(--codeink);min-height:0}
 .zeilen{padding:.8rem .5rem .8rem .8rem;text-align:right;color:#6f685c;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;user-select:none;overflow:hidden;white-space:pre}
-.code textarea{flex:1;border:0;outline:0;resize:none;background:transparent;color:inherit;padding:.8rem .8rem .8rem .3rem;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto}
-.code textarea[readonly]{color:inherit;cursor:default}
+.code .flaeche{flex:1;position:relative;min-width:0}
+.code .flaeche pre.hl,.code .flaeche textarea{position:absolute;inset:0;margin:0;border:0;outline:0;resize:none;padding:.8rem .8rem .8rem .3rem;font:13px/1.55 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;tab-size:2;white-space:pre;overflow:auto;box-sizing:border-box;background:transparent}
+.code .flaeche pre.hl{pointer-events:none;color:var(--codeink)}
+.code .flaeche pre.hl code{display:block;padding:0;background:transparent;font:inherit;white-space:pre;overflow:visible}
+.code .flaeche textarea{color:transparent;-webkit-text-fill-color:transparent;caret-color:var(--codeink);z-index:1}
+.code .flaeche textarea::selection{background:rgba(120,150,255,.35)}
+.code .flaeche textarea[readonly]{cursor:default}
+.editorform{flex-direction:column}
+.editor-fuss{display:flex;align-items:center;gap:.8rem;padding:.5rem .8rem;border-top:1px solid var(--line);background:var(--flaeche)}
 .bild{flex:1;display:grid;place-items:center;padding:2rem;background:repeating-conic-gradient(#e9e5dc 0 25%,#f6f4ef 0 50%) 0 0/24px 24px}
 .bild img{max-width:100%;max-height:70vh;box-shadow:0 2px 12px rgba(0,0,0,.15);background:#fff}
 .leer{flex:1;display:grid;place-items:center;text-align:center;padding:2rem}
@@ -132,3 +139,8 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .medien-warnung ul{margin:.3rem 0 0;padding-left:1.2rem}
 .medien-warnung a{color:inherit}
 .medien-marke{color:#d9302c;font-weight:600;text-decoration:none}
+
+.baum-liste .zieht{opacity:.45}
+.baum-liste .ziel-aktiv{outline:2px dashed var(--akzent2);outline-offset:-2px;background:var(--bg)}
+.baum-liste summary[draggable],.baum-liste a[draggable]{cursor:grab}
+.zieh-hinweis{margin:.8rem .3rem 0}

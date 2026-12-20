@@ -1,18 +1,20 @@
 <?= view('editor/kopf', ['seite' => 'editor']) ?>
 <?php
-// Kein Texteditor (Stefan, 19.12.2026): Inhalte ändert die KI; wer mehr will, lädt alles herunter,
-// bearbeitet außerhalb und lädt das ZIP wieder hoch. „bearbeiten“ gilt noch für KI-Bildänderung und Größenvarianten.
+// Editor für alle Textdateien mit Speichern-Knopf und Syntaxhervorhebung (Stefan, 20.12.2026; die Nur-lesen-Fassung
+// vom 19.12. ist damit Geschichte). Daneben: Hochladen, neue Datei, umbenennen/verschieben (auch mit der Maus), löschen, ZIP.
 $schreiben = $haelt && ! $kiAktiv && in_array('bearbeiten', $rechte, true);
 $hochladen = $haelt && ! $kiAktiv && in_array('hochladen', $rechte, true);
-$baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen): void {
+// Verschieben mit der Maus (Stefan, 20.12.2026): Dateien und Ordner sind ziehbar, Ordner und die Wurzel nehmen sie an
+$zieh = $schreiben ? ' draggable="true"' : '';
+$baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen, $zieh, $schreiben): void {
     foreach ($knoten as $k) {
         if ($k['typ'] === 'ordner') {
             $offen = $aktiv !== '' && str_starts_with($aktiv, $k['pfad'] . '/');
-            echo '<details class="ordner"', $offen || $tiefe === 0 ? ' open' : '', '><summary><span class="sym">▸</span>', esc($k['name']), '</summary>';
+            echo '<details class="ordner"', $offen || $tiefe === 0 ? ' open' : '', ' data-pfad="', esc($k['pfad'], 'attr'), '"><summary', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '"', $schreiben ? ' data-ziel="' . esc($k['pfad'], 'attr') . '"' : '', '><span class="sym">▸</span>', esc($k['name']), '</summary>';
             $baumZeichnen($k['kinder'], $aktiv, $tiefe + 1);
             echo '</details>';
         } else {
-            echo '<a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '" href="/?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>';
+            echo '<a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '"', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '" href="/?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>';
         }
     }
 };
@@ -22,14 +24,22 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <div class="baum-kopf">
       <strong>Dateien</strong>
       <a class="knopf klein still" href="/arbeitsstand.zip" title="Alle Dateien als ZIP herunterladen">ZIP ↓</a>
+      <?php if ($schreiben): ?>
+        <button type="button" class="knopf klein" data-dialog="neu" title="Neue leere Textdatei anlegen">Neue Datei</button>
+      <?php endif; ?>
+      <?php if ($haelt && ! $kiAktiv && in_array('ki', $rechte, true)): ?>
+        <a class="knopf klein" href="/bilder" title="Grafik oder Foto mit KI erzeugen – auf der Seite „Bilder“">Grafik mit KI</a>
+      <?php endif; ?>
       <?php if ($hochladen): ?>
         <button type="button" class="knopf klein" data-dialog="hochladen">Hochladen</button>
         <button type="button" class="knopf klein" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen">ZIP ↑</button>
       <?php endif; ?>
     </div>
-    <nav class="baum-liste">
+    <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
       <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
+      <?php if ($schreiben && $baum !== []): ?><p class="mut klein zieh-hinweis">Ziehen verschiebt eine Datei in einen Ordner; auf die Fläche hier ziehen legt sie in die Wurzel.</p><?php endif; ?>
     </nav>
+    <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
 
   <main class="blatt">
@@ -50,9 +60,23 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         </div>
       </div>
       <?php if ($art === 'text'): ?>
-        <div class="editorform">
-          <div class="code"><div class="zeilen" aria-hidden="true"></div><textarea spellcheck="false" wrap="off" readonly aria-label="Dateiinhalt (nur lesen)"><?= esc($inhalt) ?></textarea></div>
-        </div>
+        <?php
+        // Sprache für die Hervorhebung nach Endung (Stefan, 20.12.2026: „besonders für html“)
+        $sprache = ['html' => 'xml', 'htm' => 'xml', 'xml' => 'xml', 'svg' => 'xml', 'rss' => 'xml', 'atom' => 'xml', 'webmanifest' => 'json', 'css' => 'css', 'js' => 'javascript', 'mjs' => 'javascript', 'json' => 'json', 'map' => 'json', 'md' => 'markdown', 'yml' => 'yaml', 'yaml' => 'yaml', 'toml' => 'ini', 'ini' => 'ini', 'htaccess' => 'apache'][\App\Libraries\Dateien::endung($datei)] ?? 'plaintext';
+        ?>
+        <form method="post" action="/datei/speichern" class="editorform" id="editorform" data-sprache="<?= $sprache ?>"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
+          <div class="code"><div class="zeilen" aria-hidden="true"></div>
+            <div class="flaeche"><pre class="hl" aria-hidden="true"><code class="language-<?= $sprache ?>"></code></pre><textarea name="inhalt" spellcheck="false" wrap="off" autocomplete="off" autocapitalize="off" aria-label="Dateiinhalt"<?= $schreiben ? '' : ' readonly' ?>><?= esc($inhalt) ?></textarea></div>
+          </div>
+          <div class="editor-fuss">
+            <?php if ($schreiben): ?>
+              <button class="knopf primaer" type="submit" id="speichern">Speichern</button><span class="mut klein" id="editor-zustand">Strg+S speichert.</span>
+            <?php else: ?>
+              <span class="mut klein"><?= $haelt ? ($kiAktiv ? 'Ein KI-Lauf läuft – solange nur lesen.' : 'Zum Bearbeiten fehlt das Recht „bearbeiten“.') : 'Nur lesen – zum Bearbeiten erst „Bearbeitung übernehmen“.' ?></span>
+            <?php endif; ?>
+          </div>
+        </form>
+        <link rel="stylesheet" href="/assets/hljs/github-dark.min.css"><script src="/assets/hljs/highlight.min.js"></script>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
 
@@ -97,6 +121,16 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <label>Neuer Pfad <input name="nach" value="<?= esc($datei, 'attr') ?>" required pattern="[^\\]+" autocomplete="off" spellcheck="false"></label>
     <p class="mut">Ein anderer Ordner im Pfad verschiebt die Datei dorthin (Ordner werden angelegt). Verweise im HTML oder CSS auf den alten Pfad musst du danach anpassen – oder die KI darum bitten.</p>
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Übernehmen</button></menu>
+  </form>
+</dialog>
+<?php endif; ?>
+<?php if ($schreiben): ?>
+<dialog id="dialog-neu">
+  <form method="post" action="/datei/anlegen"><?= csrf_field() ?>
+    <h3>Neue leere Datei</h3>
+    <label>Pfad <input name="pfad" placeholder="z. B. impressum.html oder css/extra.css" required autocomplete="off" spellcheck="false"></label>
+    <p class="mut">Legt eine leere Textdatei an (html, css, js, json, txt, md, xml, svg …) und öffnet sie im Editor. Ordner im Pfad werden angelegt.</p>
+    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Anlegen</button></menu>
   </form>
 </dialog>
 <?php endif; ?>

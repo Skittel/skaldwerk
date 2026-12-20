@@ -78,6 +78,59 @@ class DateiAktionen extends EditorBasis
         return $this->zurueck($von . ' → ' . $nach . '.' . $hinweis, 'ok', is_file($this->dateien->voll($nach)) ? $nach : null);
     }
 
+    /** Neue leere Textdatei anlegen (Stefan, 20.12.2026) */
+    public function anlegen(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $pfad = $this->pfad('pfad');
+        if ($pfad === null || $pfad === '') {
+            return $this->zurueck('Bitte einen gültigen Pfad angeben, z. B. impressum.html oder css/extra.css.', 'fehler');
+        }
+        if (! Dateien::istTextEndung($pfad)) {
+            return $this->zurueck('Neue Dateien hier nur als Textdatei (html, css, js, json, txt, md, xml, svg …); Bilder entstehen unter „Bilder“ oder per Hochladen.', 'fehler');
+        }
+        if ($this->dateien->existiert($pfad)) {
+            return $this->zurueck('Die Datei gibt es schon.', 'fehler', $pfad);
+        }
+        try {
+            $this->dateien->schreiben($pfad, '');
+        } catch (\Throwable $e) {
+            return $this->zurueck('Anlegen fehlgeschlagen: ' . $e->getMessage(), 'fehler');
+        }
+        $this->festhalten('datei_angelegt', $pfad . ' angelegt (leer)', ['pfad' => $pfad]);
+
+        return $this->zurueck($pfad . ' angelegt – jetzt im Editor füllen oder die KI bitten.', 'ok', $pfad);
+    }
+
+    /** Textdatei aus dem Editor speichern (Stefan, 20.12.2026: Editor mit Speichern-Knopf für alle Textdateien) */
+    public function speichern(): ResponseInterface
+    {
+        if ($r = $this->schreibenErlaubt('bearbeiten')) {
+            return $r;
+        }
+        $pfad = $this->pfad('pfad');
+        if ($pfad === null || $pfad === '' || ! Dateien::istTextEndung($pfad)) {
+            return $this->zurueck('Diese Datei lässt sich hier nicht speichern.', 'fehler', $pfad ?: null);
+        }
+        $inhalt = str_replace("\r\n", "\n", (string) $this->request->getPost('inhalt'));
+        if (strlen($inhalt) > Dateien::MAX_TEXT_BYTES) {
+            return $this->zurueck('Die Datei ist größer als ' . Dateien::groesse(Dateien::MAX_TEXT_BYTES) . ' – bitte als Upload.', 'fehler', $pfad);
+        }
+        if ($this->dateien->existiert($pfad) && $this->dateien->lesen($pfad) === $inhalt) {
+            return $this->zurueck('Keine Änderung.', 'ok', $pfad);
+        }
+        try {
+            $this->dateien->schreiben($pfad, $inhalt);
+        } catch (\Throwable $e) {
+            return $this->zurueck('Speichern fehlgeschlagen: ' . $e->getMessage(), 'fehler', $pfad);
+        }
+        $this->festhalten('datei_geaendert', $pfad . ' im Editor gespeichert', ['pfad' => $pfad, 'bytes' => strlen($inhalt)]);
+
+        return $this->zurueck($pfad . ' gespeichert (' . Dateien::groesse(strlen($inhalt)) . ').', 'ok', $pfad);
+    }
+
     /** Datei löschen (Stefan, 20.12.2026: nachträglich umbenennen, verschieben, löschen) */
     public function loeschen(): ResponseInterface
     {
