@@ -666,6 +666,8 @@
         readOnly: gesperrt || !KANN.schreiben, cursorBlinkRate: 530, theme: einstellungen.dunkel ? 'sw-dunkel' : 'sw-hell', keyMap: 'sublime', extraKeys: tasten,
         highlightSelectionMatches: {annotateScrollbar: true, minChars: 2, trim: true}, scrollbarStyle: 'native', viewportMargin: 20, dragDrop: false, placeholder: ''
       });
+      // SSI-Includes hervorheben (Token-Klasse cm-include; die Farbe kam früher aus dem highlight.js-Editor und fehlte seit CodeMirror, Stefan 20.12.2026)
+      cm.addOverlay({token: st => { if (st.match(/<!--\s*#include\s+(?:file|virtual)\s*=\s*"[^"\n]+"\s*-->/i)) return 'include'; while (st.next() != null && !st.match('<!--', false)) {} return null; }});
       cm.on('change', (c, aenderung) => { const t = Tabs.aktiv(); if (!t || c.getDoc() !== t.doc) return; Tabs.markieren(t); Status.aktualisieren(); Einblendungen.geplant(t); Farben.geplant(t); Suche.geplant(); });
       cm.on('cursorActivity', () => { Status.cursor(); Seite.kiAktualisieren(); });
       cm.on('contextmenu', (c, e) => { const t = Tabs.aktiv(); if (!t) return; e.preventDefault(); kontext(e.clientX, e.clientY); });

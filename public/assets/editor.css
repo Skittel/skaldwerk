@@ -870,6 +870,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .sw-inc-marke.fehlt{color:#B42318}
 .sw-inc-marke:hover{color:#0A8F83}
 .cm-s-sw-hell .cm-comment.cm-include{color:#7b2fb5;font-style:normal;font-weight:600;background:#f1e6fb;border-radius:3px}
+.cm-s-sw-dunkel .cm-comment.cm-include{color:#C084FC;font-style:normal;font-weight:600;background:rgba(192,132,252,.14);border-radius:3px}
 .inc-tafel{margin:4px 8px 6px 4px;border:1px solid var(--ka-linie,#E5E9EF);border-left:3px solid #8492A6;border-radius:6px;background:#fff;font:13px/1.5 system-ui,sans-serif;overflow:hidden;box-shadow:0 4px 14px rgba(16,35,63,.08)}
 .inc-tafel.include{border-left-color:#7b2fb5}
 .inc-tafel.fehlt{border-left-color:#B42318}
