@@ -27,7 +27,14 @@
     $datum = static fn (?string $z, bool $mitZeit): string => \App\Libraries\Format::datum($z, $mitZeit, $sprache);
     $kopierIkon = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>';
     $kopieren = static fn (string $wert, string $was) => '<button type="button" class="ikon kopieren" data-kopieren="' . esc($wert, 'attr') . '" data-tipp="' . esc($was . ' kopieren', 'attr') . '" aria-label="' . esc($was . ' kopieren', 'attr') . '">' . $kopierIkon . '</button>';
-    $editorUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? ''); ?>
+    $editorUrl = 'https://' . ($_SERVER['HTTP_HOST'] ?? '');
+    // UI-Auftrag Phase 8, §70: „Verlauf“ heißt „Aufbewahrungsdauer“; Supportinformationen ohne Token oder geheime Adressen
+    $aufbewahrung = ($webseite['verlauf_tage'] ?? null) === null ? 'unbegrenzt' : (int) $webseite['verlauf_tage'] . ' Tage';
+    $supportText = implode("\n", array_filter([
+        'Projekt: ' . $webseite['name'], 'Kennung: ' . $webseite['kennung'], 'Editor: ' . $editorUrl,
+        ! empty($letzter) ? 'Letzte Änderung: ' . $datum($letzter['zeit'], true) . ' · ' . $letzter['akteur_name'] : null,
+        'Sprache: ' . $sprachName, 'Aufbewahrungsdauer: ' . $aufbewahrung, 'Angelegt: ' . $datum($webseite['created_at'] ?? null, false), 'Skaldwerk-Version: ' . SKALDWERK_VERSION,
+    ])); ?>
     <details class="menue-info">
       <summary class="ikon" data-tipp="Projektinformationen" aria-label="Projektinformationen"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></svg></summary>
       <div class="menue info">
@@ -38,11 +45,12 @@
           <?php if (! empty($vorschauUrl)): ?><dt>Vorschau</dt><dd><a href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener"><?= esc(preg_replace('#^https?://#', '', (string) $vorschauUrl)) ?></a><?= $kopieren((string) $vorschauUrl, 'Vorschau-Adresse') ?></dd><?php endif; ?>
           <?php if (! empty($letzter)): ?><dt>Letzte Änderung</dt><dd><?= $datum($letzter['zeit'], true) ?> · <?= esc($letzter['akteur_name']) ?></dd><?php endif; ?>
           <dt>Sprache</dt><dd><?= esc($sprachName) ?></dd>
-          <dt>Verlauf</dt><dd><?= ($webseite['verlauf_tage'] ?? null) === null ? 'unbegrenzt' : (int) $webseite['verlauf_tage'] . ' Tage' ?></dd>
+          <dt>Aufbewahrungsdauer</dt><dd><?= $aufbewahrung ?></dd>
           <dt>Angelegt</dt><dd><?= $datum($webseite['created_at'] ?? null, false) ?></dd>
         </dl>
         <hr class="info-trenner">
         <dl><dt>Skaldwerk-Version</dt><dd><?= esc(SKALDWERK_VERSION) ?></dd></dl>
+        <p class="info-support"><button type="button" class="knopf klein" data-kopieren="<?= esc($supportText, 'attr') ?>" data-kopiert-text="Kopiert"><?= $kopierIkon ?> Supportinformationen kopieren</button></p>
       </div>
     </details>
     <div class="rechts">

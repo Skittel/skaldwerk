@@ -1640,3 +1640,56 @@ body:has(.vb-seite){background:var(--sw-bg)}
 .sw-status.klein{font-size:11px;padding:1px 6px;margin-left:4px}
 tr.vb-leer td{padding:0}
 @media (max-width:1000px){.vb-kennzahlen{grid-template-columns:1fr 1fr}.vb-dl{grid-template-columns:1fr}}
+
+/* ---- Startseite (UI-Auftrag Phase 8, 20.12.2026, §61–§69) ---- */
+.st-seite{background:var(--sw-bg);gap:24px}
+body:has(.st-seite){background:var(--sw-bg)}
+.st-gruss h2{margin:0 0 6px;font-size:22px;color:var(--sw-kopf)}
+.st-gruss p{margin:0;max-width:80ch}
+.st-geraete{--s:.45;display:flex;align-items:flex-end;justify-content:center;gap:24px;flex-wrap:wrap;padding:8px 0 0;position:relative}
+.st-geraet{display:flex;flex-direction:column;align-items:center;gap:10px;text-decoration:none;color:var(--sw-text)}
+.st-geraet .vs-geraet{cursor:pointer;transition:transform .15s,box-shadow .15s}
+.st-geraet .vs-geraet iframe{pointer-events:none}
+.st-geraet:hover .vs-geraet,.st-geraet:focus-visible .vs-geraet{transform:translateY(-2px);box-shadow:0 14px 36px rgba(16,35,63,.18),0 2px 6px rgba(16,35,63,.08)}
+.st-lupe{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(13,191,175,.14);opacity:0;transition:opacity .15s;color:#fff}
+.st-lupe svg{background:var(--sw-primaer);border-radius:50%;padding:10px;width:44px;height:44px;box-shadow:var(--sw-schatten)}
+.st-geraet:hover .st-lupe,.st-geraet:focus-visible .st-lupe{opacity:1}
+.st-geraet-name{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--sw-kopf)}
+.st-stand{flex-basis:100%;text-align:center;margin:0}
+.st-spalten{display:grid;grid-template-columns:minmax(0,65fr) minmax(0,35fr);gap:24px;align-items:start}
+.st-links h3,.st-aktivitaeten h3,.st-info h3{margin:0 0 12px;font-size:15px;color:var(--sw-kopf)}
+.st-karten{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+.st-karte{display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:start;padding:18px;text-decoration:none;color:var(--sw-text);transition:box-shadow .15s,transform .15s,border-color .15s;min-height:132px}
+.st-karte:hover,.st-karte:focus-visible{box-shadow:var(--sw-schatten-stark);transform:translateY(-1px);border-color:#CDD6E0}
+.st-karte-text{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.45}
+.st-karte-text strong{font-size:14px;color:var(--sw-kopf)}
+.st-ikon{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border-radius:50%;background:var(--sw-aktiv-bg);color:var(--sw-aktiv-ink);flex:none}
+.st-karte-ki{background:#F2FCFB;border-color:#BFECE6}
+.st-karte-ki .st-ikon{background:var(--sw-primaer);color:#fff}
+.st-karte-bilder .st-ikon{background:#FDF1E4;color:#B55A12}
+.st-karte-editor .st-ikon{background:#E9EEF7;color:#2F4A6E}
+.st-karte-vorschau .st-ikon{background:#E6F7F5;color:#0B5A53}
+.st-karte-verlauf .st-ikon{background:#EFEAF8;color:#5B3E9A}
+.st-karte-vorschauen .st-ikon{background:#E8F3EA;color:#2E7D4F}
+.st-pfeil{color:var(--sw-sek);opacity:0;transition:opacity .15s;align-self:center}
+.st-karte:hover .st-pfeil{opacity:1}
+.st-rechts{display:flex;flex-direction:column;gap:16px}
+.st-info p{margin:0}
+.st-gross{font-size:20px;font-weight:600;color:var(--sw-kopf);font-variant-numeric:tabular-nums}
+.st-dl{margin:10px 0 8px;grid-template-columns:1fr}
+.st-info .sw-balken{margin:8px 0 4px}
+.st-freigaben{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.st-freigaben a{display:inline-flex;align-items:center;gap:6px;color:var(--sw-text);text-decoration:none}
+.st-freigaben a:hover{text-decoration:underline}
+.st-freigaben li.hervor a{color:var(--sw-kopf);font-weight:600}
+.st-liste{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.st-eintrag{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 4px;border-bottom:1px solid var(--sw-linie);text-decoration:none;color:var(--sw-text);font-size:13px}
+.st-liste li:last-child .st-eintrag{border-bottom:0}
+.st-eintrag:hover{background:var(--sw-hover)}
+.st-eintrag-titel{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--sw-kopf)}
+.st-eintrag-wer{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:220px}
+.st-typ{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:50%;background:var(--sw-aktiv-bg);color:var(--sw-aktiv-ink)}
+.st-typ-ki{background:#E6F7F5;color:#0B5A53}.st-typ-bild,.st-typ-bildbearbeitung{background:#FDF1E4;color:#B55A12}.st-typ-wieder{background:#EFEAF8;color:#5B3E9A}.st-typ-stand,.st-typ-verwaltung{background:#E8F3EA;color:#2E7D4F}.st-typ-api{background:#FFF3E0;color:#9A5A00}.st-typ-angelegt{background:#E9EEF7;color:#2F4A6E}
+.st-aktivitaeten>p{margin:10px 0 0}
+@media (max-width:1100px){.st-karten{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:900px){.st-spalten{grid-template-columns:1fr}.st-geraete{--s:.3}}

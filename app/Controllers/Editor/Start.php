@@ -4,41 +4,80 @@ declare(strict_types=1);
 
 namespace App\Controllers\Editor;
 
+use App\Libraries\ApiZugaenge;
+use App\Libraries\Dateien;
+use App\Libraries\Kundenvorschau;
+use App\Libraries\Verbrauchsdaten;
 use App\Models\SitzungModel;
-use App\Libraries\Ki\Kosten;
-use CodeIgniter\I18n\Time;
 
 /**
- * Startseite nach der Anmeldung (Stefan, 20.12.2026): Willkommen, kurze Erklärung, der aktuelle Arbeitsstand
- * als Desktop- und Mobil-Ansicht, Kennzahlen und die letzten Einträge des Verlaufs.
+ * Startseite (UI-Auftrag Phase 8, §61–§69): Begrüßung, drei Gerätevorschauen, Schnellzugriffe, Arbeitsstand,
+ * KI-Verbrauch, Freigaben und Zugänge, letzte Aktivitäten. Kein Bearbeitungsbereich.
  */
 class Start extends Editor
 {
     public function index(): string
     {
-        $db      = db_connect();
-        $jetzt   = Time::now();
-        $erster  = Time::create((int) $jetzt->getYear(), (int) $jetzt->getMonth(), 1);
-        $verlauf = $db->table('schnappschuesse')->select('kennung, zeit, akteur_name, akteur_typ, aktion, bemerkung, zusammenfassung, dateien')
-            ->where('webseite_id', $this->webseite['id'])->orderBy('id', 'DESC')->limit(6)->get()->getResultArray();
-        $staende = $db->table('staende')->where('webseite_id', $this->webseite['id'])->countAllResults();
-        $kiHeute = $db->table('log')->where('webseite_id', $this->webseite['id'])->whereIn('aktion', ['ki_lauf', 'ki_bild'])->where('zeit >=', $erster->toDateTimeString())->countAllResults();
-
-        $apiZugaenge = null;
-        if (in_array('api_zugang', SitzungModel::rechte($this->sitzung), true)) { // Startseiten-Karte (UI-Auftrag Phase 6, §45)
-            $z = $db->table('api_zugaenge')->where('webseite_id', $this->webseite['id'])->where('geloescht_am', null)->get()->getResultArray();
-            $apiZugaenge = ['gesamt' => count($z), 'aktiv' => count(array_filter($z, [\App\Libraries\ApiZugaenge::class, 'aktiv']))];
+        $db     = db_connect();
+        $id     = (int) $this->webseite['id'];
+        $rechte = SitzungModel::rechte($this->sitzung);
+        $letzte = $db->table('schnappschuesse')->select('id, zeit, akteur_typ, akteur_id, akteur_name, aktion, bemerkung, titel')
+            ->where('webseite_id', $id)->orderBy('id', 'DESC')->limit(5)->get()->getResultArray();
+        // Platzhalterseite (§62): noch keine Version außer Anlage und Platzhalter – unabhängig von der Dateianzahl
+        $bearbeitet = $db->table('schnappschuesse')->where('webseite_id', $id)->whereNotIn('aktion', ['angelegt', 'coming-soon'])->countAllResults() > 0;
+        $zugaenge = [];
+        if (array_filter($letzte, static fn ($s) => $s['akteur_typ'] === 'api_zugang') !== []) {
+            $zugaenge = array_column($db->table('api_zugaenge')->select('id, bemerkung, angelegt_von_name')->where('webseite_id', $id)->get()->getResultArray(), null, 'id');
         }
+        $freigaben = null;
+        if (in_array('vorschau_kunde', $rechte, true) || in_array('api_zugang', $rechte, true)) {
+            $freigaben = [
+                'vorschauen' => in_array('vorschau_kunde', $rechte, true) ? count(Kundenvorschau::liste($id, true)) : null,
+                'zugaenge'   => in_array('api_zugang', $rechte, true) ? count(array_filter($db->table('api_zugaenge')->where('webseite_id', $id)->where('geloescht_am', null)->get()->getResultArray(), [ApiZugaenge::class, 'aktiv'])) : null,
+            ];
+        }
+        $anfang = Verbrauchsdaten::monatsanfang();
 
         return view('editor/start', $this->ansicht() + [
-            'apiZugaenge' => $apiZugaenge,
-            'zahlen'   => $this->arbeit->kennzahlen(),
-            'verlauf'  => $verlauf,
-            'staende'  => $staende,
-            'kiMonat'  => $kiHeute,
-            'limit'    => Kosten::limitStand($this->webseite),
-            'monat'    => Verbrauch::monat((int) $this->webseite['id'], $erster, $erster->addMonths(1)),
-            'ansichten' => Vorschauseite::ANSICHTEN,
+            'zahlen'     => $this->arbeit->kennzahlen() + $this->inhalte(),
+            'letzte'     => $letzte,
+            'zugaenge'   => $zugaenge,
+            'bearbeitet' => $bearbeitet,
+            'freigaben'  => $freigaben,
+            'limit'      => Verbrauchsdaten::limit($this->webseite),
+            'monat'      => Verbrauchsdaten::monat($id, $anfang, $anfang->addMonths(1)),
+            'ansichten'  => Vorschauseite::ANSICHTEN,
         ]);
+    }
+
+    /** HTML-Seiten und Bilder im Arbeitsstand (§66, optional); Seitenteile unter teile/ zählen nicht als Seiten */
+    private function inhalte(): array
+    {
+        $seiten = $bilder = 0;
+        $gehe = static function (array $knoten) use (&$gehe, &$seiten, &$bilder): void {
+            foreach ($knoten as $k) {
+                if ($k['typ'] === 'ordner') {
+                    $gehe($k['kinder']);
+                    continue;
+                }
+                $e = Dateien::endung($k['name']);
+                if (in_array($e, ['html', 'htm'], true) && ! str_starts_with($k['pfad'], 'teile/')) {
+                    $seiten++;
+                } elseif (in_array($e, ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg', 'avif'], true)) {
+                    $bilder++;
+                }
+            }
+        };
+        $gehe($this->dateien->baum(''));
+
+        return ['seiten' => $seiten, 'bilder' => $bilder];
+    }
+
+    /** Monatssummen für andere Aufrufer (Form wie bisher) */
+    public static function monatssumme(int $webseiteId): array
+    {
+        $anfang = Verbrauchsdaten::monatsanfang();
+
+        return Verbrauchsdaten::monat($webseiteId, $anfang, $anfang->addMonths(1));
     }
 }
