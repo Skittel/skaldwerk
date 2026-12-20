@@ -67,7 +67,7 @@
   const male = () => {
     const text = ta.value;
     code.textContent = text + (text.endsWith('\n') ? ' ' : '\n');
-    if (window.hljs && text.length < 300000) { code.className = 'language-' + form.dataset.sprache; code.removeAttribute('data-highlighted'); hljs.highlightElement(code); form.querySelector('.code').classList.add('hl-aktiv'); } else { form.querySelector('.code').classList.remove('hl-aktiv'); }
+    if (window.hljs && text.length < 300000) { code.className = 'language-' + form.dataset.sprache; code.removeAttribute('data-highlighted'); hljs.highlightElement(code); code.querySelectorAll('.hljs-comment').forEach(k => { if (/#include\s/i.test(k.textContent)) k.classList.add('inc-zeile'); }); form.querySelector('.code').classList.add('hl-aktiv'); } else { form.querySelector('.code').classList.remove('hl-aktiv'); }
     zeilen.innerHTML = text.split('\n').map((z, i) => {
       const inc = includeIn(z);
       return inc ? '<button type="button" class="z inc' + (offen.has(inc) ? ' auf' : '') + '" data-ziel="' + inc.replace(/"/g, '&quot;') + '" title="' + inc.replace(/"/g, '&quot;') + ' ' + (offen.has(inc) ? 'ausblenden' : 'einblenden') + '">' + (offen.has(inc) ? '▾' : '▸') + '</button>' : '<span class="z">' + (i + 1) + '</span>';

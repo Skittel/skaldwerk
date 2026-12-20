@@ -182,3 +182,6 @@ code.kennung{font-size:.8rem;color:var(--mut);letter-spacing:.02em}
 .inc-tafel .inc-zu{margin-left:auto;border:0;background:none;cursor:pointer;font-size:.9rem;color:var(--mut)}
 .inc-tafel pre{margin:0;padding:.5rem .7rem;overflow:auto;white-space:pre;color:var(--codeink)}
 .inc-tafel pre code{background:transparent;padding:0;font:inherit}
+
+/* Include-Zeile auffällig, aber keine Warnfarbe (20.12.2026) */
+.code .flaeche pre.hl .hljs-comment.inc-zeile{color:#7b2fb5;font-style:normal;font-weight:600;background:#f1e6fb;border-radius:.25rem;padding:0 .2rem;margin:0 -.2rem;box-shadow:0 0 0 1px #dcc6f0}
