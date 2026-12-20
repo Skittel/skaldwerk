@@ -18,8 +18,9 @@ switch ($weiche->art) {
         $routes->get('anmelden/(:segment)', 'Editor\Anmeldung::anmelden/$1');
         $routes->get('beendet', 'Editor\Anmeldung::beendet');
         $routes->group('', ['filter' => ['sitzung', 'csrf']], static function (RouteCollection $r): void {
-            $r->get('/', 'Editor\Editor::index');
-            $r->get('start', 'Editor\Start::index'); // Willkommensseite mit Ansichten und Kennzahlen (Stefan, 20.12.2026)
+            $r->get('/', 'Editor\Start::index'); // Startseite ist Standard (Stefan, 20.12.2026)
+            $r->get('start', 'Editor\Start::index');
+            $r->get('dateien', 'Editor\Editor::index');
             $r->get('vorschau', 'Editor\Vorschauseite::index'); // Arbeitsstand im Rahmen, Desktop/Tablet/Mobil
             $r->get('verlauf', 'Editor\Editor::verlauf');
             $r->get('ki', 'Editor\Ki::index');

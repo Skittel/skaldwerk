@@ -30,11 +30,11 @@ $fmt = static fn (string $z): string => substr($z, 0, 16);
           <?php $zq = (array) (json_decode((string) ($zeige['zaehler'] ?? '{}'), true)['quellen'] ?? []); if ($zq !== []): ?>
             <?php /* Stefan, 20.12.2026: bei jedem Zugriff auf externe Medien eine rote Warnung – Rechte und Gesetze selbst prüfen */ ?>
             <div class="medien-warnung"><strong>Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</strong>
-              <ul><?php foreach ($zq as $pq => $uq): ?><li><a href="/?datei=<?= rawurlencode($pq) ?>"><?= esc($pq) ?></a> ← <a href="<?= esc($uq, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($uq) ?></a></li><?php endforeach; ?></ul></div>
+              <ul><?php foreach ($zq as $pq => $uq): ?><li><a href="/dateien?datei=<?= rawurlencode($pq) ?>"><?= esc($pq) ?></a> ← <a href="<?= esc($uq, 'attr') ?>" target="_blank" rel="noopener noreferrer"><?= esc($uq) ?></a></li><?php endforeach; ?></ul></div>
           <?php endif; ?>
           <div class="antwort"><?= nl2br(esc((string) $zeige['ergebnis'])) ?></div>
-          <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p>
-          <?php $bild = array_values(array_filter($d, static fn ($p) => \App\Libraries\Dateien::istBild($p))); if ($bild !== []): ?><div class="galerie klein"><?php foreach ($bild as $p): ?><figure><a href="/?datei=<?= rawurlencode($p) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($p) ?>" alt="" loading="lazy"></a><figcaption><span class="pfadname"><?= esc(basename($p)) ?></span></figcaption></figure><?php endforeach; ?></div><?php endif; ?>
+          <?php $d = (array) json_decode((string) $zeige['dateien'], true); if ($d !== []): ?><p class="dateien">Geändert: <?php foreach ($d as $p): ?><a href="/dateien?datei=<?= rawurlencode($p) ?>"><?= esc($p) ?></a> <?php endforeach; ?></p>
+          <?php $bild = array_values(array_filter($d, static fn ($p) => \App\Libraries\Dateien::istBild($p))); if ($bild !== []): ?><div class="galerie klein"><?php foreach ($bild as $p): ?><figure><a href="/dateien?datei=<?= rawurlencode($p) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($p) ?>" alt="" loading="lazy"></a><figcaption><span class="pfadname"><?= esc(basename($p)) ?></span></figcaption></figure><?php endforeach; ?></div><?php endif; ?>
           <?php endif; ?>
         </div>
       <?php endif; ?>

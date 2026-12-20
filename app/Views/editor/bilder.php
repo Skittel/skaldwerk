@@ -38,7 +38,7 @@ $kosten = \App\Libraries\Ki\Kosten::euro(\App\Libraries\Ki\Kosten::vkCent($anbie
     <div class="galerie">
       <?php foreach ($entwuerfe as $b): $ziel = 'bilder/' . preg_replace('/-\d+\.webp$/', '.webp', basename($b['pfad'])); ?>
         <figure>
-          <a href="/?datei=<?= rawurlencode($b['pfad']) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($b['pfad']) ?>" alt="" loading="lazy"></a>
+          <a href="/dateien?datei=<?= rawurlencode($b['pfad']) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($b['pfad']) ?>" alt="" loading="lazy"></a>
           <figcaption><span class="pfadname"><?= esc(basename($b['pfad'])) ?></span>
             <?php if ($schreiben): ?>
               <form class="inline" method="post" action="/datei/umbenennen"><?= csrf_field() ?><input type="hidden" name="von" value="<?= esc($b['pfad'], 'attr') ?>"><input type="hidden" name="nach" value="<?= esc($ziel, 'attr') ?>"><button class="knopf klein primaer" type="submit" title="nach <?= esc($ziel, 'attr') ?>">Übernehmen</button></form>
@@ -57,7 +57,7 @@ $kosten = \App\Libraries\Ki\Kosten::euro(\App\Libraries\Ki\Kosten::vkCent($anbie
     <div class="galerie">
       <?php foreach ($bilder as $b): ?>
         <figure>
-          <a href="/?datei=<?= rawurlencode($b['pfad']) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($b['pfad']) ?>" alt="" loading="lazy"></a>
+          <a href="/dateien?datei=<?= rawurlencode($b['pfad']) ?>"><img src="/datei/laden?pfad=<?= rawurlencode($b['pfad']) ?>" alt="" loading="lazy"></a>
           <figcaption><span class="pfadname" title="<?= esc($b['pfad'], 'attr') ?>"><?= esc($b['pfad']) ?></span><span class="mut"><?= esc(\App\Libraries\Dateien::groesse((int) $b['bytes'])) ?></span></figcaption>
         </figure>
       <?php endforeach; ?>

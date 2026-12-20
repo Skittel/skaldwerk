@@ -59,7 +59,7 @@ abstract class EditorBasis extends Controller
 
     protected function zurueck(string $meldung, string $art = 'ok', ?string $datei = null): RedirectResponse
     {
-        $ziel = Hostweiche::url('/') . ($datei !== null && $datei !== '' ? '?datei=' . rawurlencode($datei) : '');
+        $ziel = Hostweiche::url('/dateien') . ($datei !== null && $datei !== '' ? '?datei=' . rawurlencode($datei) : '');
 
         return redirect()->to($ziel)->with('meldung', $meldung)->with('meldung_art', $art);
     }

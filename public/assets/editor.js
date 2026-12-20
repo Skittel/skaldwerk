@@ -110,7 +110,7 @@
     ta.value.split('\n').forEach((z, i) => {
       const ziel = includeIn(z); if (!ziel || !offen.has(ziel)) return;
       const tafel = document.createElement('div'); tafel.className = 'inc-tafel'; tafel.style.top = (oben + (i + 1) * lh) + 'px';
-      tafel.innerHTML = '<div class="inc-kopf"><span>' + ziel.replace(/</g, '&lt;') + '</span><a href="/?datei=' + encodeURIComponent(ziel) + '">öffnen</a><button type="button" class="inc-zu" title="ausblenden">✕</button></div><pre><code class="language-html">lädt …</code></pre>';
+      tafel.innerHTML = '<div class="inc-kopf"><span>' + ziel.replace(/</g, '&lt;') + '</span><a href="/dateien?datei=' + encodeURIComponent(ziel) + '">öffnen</a><button type="button" class="inc-zu" title="ausblenden">✕</button></div><pre><code class="language-html">lädt …</code></pre>';
       tafel.querySelector('.inc-zu').addEventListener('click', () => { offen.delete(ziel); male(); });
       hl.appendChild(tafel);
       laden(ziel).then(t => {

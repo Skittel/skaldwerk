@@ -9,7 +9,7 @@ $kb   = static fn (int $b): string => $b < 1024 * 1024 ? number_format($b / 1024
     <h2>Willkommen bei Skaldwerk, <?= esc(explode(' ', trim((string) $sitzung['benutzer_name']))[0] ?: $sitzung['benutzer_name']) ?></h2>
     <p>Skaldwerk ist der Arbeitsplatz für die Webseite <strong><?= esc($webseite['name']) ?></strong>. Hier entsteht und wächst sie: von Hand im Editor oder mit der KI, die Texte schreibt, Seiten baut, Bilder erzeugt und im Internet recherchiert. Alles, was hier passiert, bleibt im Verlauf – nichts geht verloren.</p>
     <ol class="schritte">
-      <li><strong>Ändern</strong> – unter <a href="/ki">KI</a> einen Auftrag in eigenen Worten geben oder unter <a href="/">Dateien</a> selbst Hand anlegen.</li>
+      <li><strong>Ändern</strong> – unter <a href="/ki">KI</a> einen Auftrag in eigenen Worten geben oder unter <a href="/dateien">Dateien</a> selbst Hand anlegen.</li>
       <li><strong>Ansehen</strong> – die <a href="/vorschau">Vorschau</a> zeigt den Arbeitsstand sofort, für Desktop und Mobil.</li>
       <li><strong>Veröffentlichen</strong> – „Besucherversion erstellen“ friert den Stand ein und übergibt ihn an Kuratoron, das ihn für Besucher ausliefert.</li>
     </ol>

@@ -67,7 +67,7 @@ class Anmeldung extends Controller
         Protokoll::schreiben((int) $w['id'], 'anmeldung', ['id' => $s['benutzer_id'], 'name' => $s['benutzer_name']], ['sitzung_id' => $s['id'], 'ip' => $s['ip'], 'sperre' => $sperre]);
 
         // Cookie an die Weiterleitungsantwort hängen, nicht an $this->response (die wird verworfen)
-        return redirect()->to(Hostweiche::url('/start'))->setCookie(new Cookie(SitzungFilter::COOKIE, $cookie, [
+        return redirect()->to(Hostweiche::url('/'))->setCookie(new Cookie(SitzungFilter::COOKIE, $cookie, [
             'expires' => $ablauf->getTimestamp(), 'path' => '/', 'domain' => '', 'secure' => true, 'httponly' => true, 'samesite' => Cookie::SAMESITE_LAX, 'prefix' => '',
         ]));
     }
