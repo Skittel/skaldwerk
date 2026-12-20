@@ -64,6 +64,12 @@
   const gewaehlt = seite.dataset.gewaehlt && document.getElementById('lauf-' + seite.dataset.gewaehlt);
   if (gewaehlt) { gewaehlt.scrollIntoView({block: 'center'}); gewaehlt.classList.add('markiert'); } else unten();
   neuester.hidden = nahUnten();
+  // Beim Laden ganz unten bleiben, auch wenn sich Höhen noch ändern (Eingabefeld, Bilder, Schriften) – bis der Nutzer selbst hochscrollt
+  let amEnde = !gewaehlt;
+  verlauf.addEventListener('scroll', () => { amEnde = nahUnten(); }, {passive: true});
+  if (window.ResizeObserver) { const ro = new ResizeObserver(() => { if (amEnde) unten(); }); ro.observe(verlauf); ro.observe(liste); }
+  addEventListener('load', () => { if (amEnde) unten(); });
+  requestAnimationFrame(() => { if (amEnde) unten(); });
 
   // ---- Ältere Aufträge nachladen, Leseposition halten ----
   const aeltere = $('ki-aeltere');
