@@ -25,6 +25,9 @@ switch ($weiche->art) {
             $r->get('verlauf', 'Editor\Editor::verlauf');
             $r->get('ki', 'Editor\Ki::index');
             $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');
+            $r->get('ki/laeufe', 'Editor\Ki::laeufe'); // ältere Aufträge nachladen (20.12.2026)
+            $r->get('ki/lauf/(:segment)', 'Editor\Ki::lauf/$1'); // ein Eintrag als HTML-Stück
+            $r->get('ki/stand', 'Editor\Ki::stand'); // Verbrauch für die Kopfzeile des Assistenten
             $r->post('ki/starten', 'Editor\Ki::starten');
             $r->post('ki/abbrechen', 'Editor\Ki::abbrechen');
             $r->get('bilder', 'Editor\BilderSeite::index');

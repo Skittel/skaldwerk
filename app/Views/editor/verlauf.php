@@ -7,7 +7,7 @@
     <thead><tr><th>Kennung</th><th>Zeit</th><th>Wer</th><th>Was</th><th>Änderung</th><th class="zahl">Dateien</th><th></th></tr></thead>
     <tbody>
     <?php foreach ($zeilen as $i => $z): $d = $z['diff']; ?>
-      <tr<?= $i === 0 ? ' class="aktuell"' : '' ?>>
+      <tr id="s<?= (int) $z['id'] ?>"<?= $i === 0 ? ' class="aktuell"' : '' ?>>
         <td class="nowrap"><code class="kennung" title="Kennung dieses Eintrags – für Rückfragen"><?= esc((string) $z['kennung']) ?></code></td>
         <td class="nowrap"><?= esc(substr((string) $z['zeit'], 0, 16)) ?></td>
         <td><?= esc($z['akteur_name']) ?><?= $z['akteur_typ'] !== 'sitzung' ? ' <span class="mut">(' . esc($z['akteur_typ']) . ')</span>' : '' ?></td>

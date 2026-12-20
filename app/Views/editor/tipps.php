@@ -4,7 +4,7 @@
   <nav class="tipps-liste" aria-label="Tipps">
     <p class="mut klein">Dinge, die hier anders laufen als gewohnt oder die man schlicht wissen muss.</p>
     <?php foreach ($tipps as $i => $t): ?>
-      <a href="#tipp-<?= $i + 1 ?>" data-tipp="tipp-<?= $i + 1 ?>"<?= $i === 0 ? ' class="aktiv"' : '' ?>><?= esc($t['titel']) ?></a>
+      <a href="#tipp-<?= $i + 1 ?>" data-ziel="tipp-<?= $i + 1 ?>"<?= $i === 0 ? ' class="aktiv"' : '' ?>><?= esc($t['titel']) ?></a>
     <?php endforeach; ?>
   </nav>
   <div class="tipps-inhalt">
@@ -29,14 +29,14 @@
 </main>
 <script>
 (function () {
-  var links = document.querySelectorAll('.tipps-liste a[data-tipp]'), tipps = document.querySelectorAll('.tipps-inhalt .tipp');
+  var links = document.querySelectorAll('.tipps-liste a[data-ziel]'), tipps = document.querySelectorAll('.tipps-inhalt .tipp');
   function zeigen(id) {
     var gefunden = false;
     tipps.forEach(function (t) { var an = t.id === id; t.hidden = !an; if (an) gefunden = true; });
     if (!gefunden) { tipps[0].hidden = false; id = tipps[0].id; }
-    links.forEach(function (l) { l.classList.toggle('aktiv', l.dataset.tipp === id); });
+    links.forEach(function (l) { l.classList.toggle('aktiv', l.dataset.ziel === id); });
   }
-  links.forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#' + l.dataset.tipp); zeigen(l.dataset.tipp); document.querySelector('.tipps-inhalt').scrollTop = 0; }); });
+  links.forEach(function (l) { l.addEventListener('click', function (e) { e.preventDefault(); history.replaceState(null, '', '#' + l.dataset.ziel); zeigen(l.dataset.ziel); document.querySelector('.tipps-inhalt').scrollTop = 0; }); });
   if (location.hash) zeigen(location.hash.slice(1));
   window.addEventListener('hashchange', function () { zeigen(location.hash.slice(1)); });
   document.querySelectorAll('[data-kopieren]').forEach(function (b) {

@@ -133,7 +133,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     </div>
     <?php if (in_array('ki', $rechte, true)): ?>
     <div class="seite-ki">
-      <form method="post" action="/ki/starten" class="ki-datei" id="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard">
+      <form method="post" action="/ki/starten" class="ki-datei" id="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard"><input type="hidden" name="quelle" value="editor">
         <textarea name="prompt" rows="3" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>In der Datei /<?= esc($datei) ?>: </textarea>
         <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
       </form>
