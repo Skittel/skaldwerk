@@ -3,13 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="robots" content="noindex">
 <title><?= esc($webseite['name']) ?> · Skaldwerk</title>
 <link rel="stylesheet" href="/assets/editor.css?v=<?= esc(SKALDWERK_VERSION) ?>">
 </head>
 <body>
 <header class="kopf">
-  <a class="marke" href="/" title="Skaldwerk"><span>S</span></a>
   <h1><?= esc($webseite['name']) ?> <span class="mut">· <?= esc($webseite['kennung']) ?></span></h1>
   <nav class="haupt">
     <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
@@ -30,6 +31,7 @@
     <a class="<?= esc($klasse, 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
   <?php endforeach; ?>
   <div class="rechts">
+    <a class="logo" href="https://skaldwerk.online" target="_blank" rel="noopener" title="Skaldwerk"><img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28"></a>
     <?php if ($vorschauUrl): ?><a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?>
     <span class="wer" title="Sitzung <?= esc($sitzung['id'], 'attr') ?>, läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 0, 16), 'attr') ?>"><?= esc($sitzung['benutzer_name']) ?></span>
     <form class="inline" method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>
