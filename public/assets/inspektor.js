@@ -27,7 +27,7 @@
     opt = opt || {};
     let an = false, auswahl = null, analyse = null, lauf = null, poller = null, csrf = opt.csrf || null, gezogen = false, analyseAbbruch = null;
     let origin = null; try { origin = new URL(vs.url()).origin; } catch (e) { return null; }
-    const wurzel = vs.wurzel, knopf = vs.kiKnopf;
+    const wurzel = typeof vs.wurzel === "function" ? vs.wurzel() : vs.wurzel, knopf = typeof vs.kiKnopf === "function" ? vs.kiKnopf() : vs.kiKnopf;
     const dlg = el('section', 'vs-ki-dialog'); dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', 'Mit KI bearbeiten'); wurzel.append(dlg);
 
     const senden = msg => { const f = vs.iframe(); if (!f || !f.contentWindow) return; msg.skaldwerk = 'inspektor'; try { f.contentWindow.postMessage(msg, origin); } catch (e) {} };
@@ -181,7 +181,7 @@
       const f = vs.iframe(), g = vs.geraet(); if (!f) return;
       const W = wurzel.getBoundingClientRect(), fr = f.getBoundingClientRect(), s = g ? g.s : 1, r = auswahl.kette[auswahl.index].rect || {x: 0, y: 0, w: 0, h: 0};
       const ex = fr.left - W.left + r.x * s, ey = fr.top - W.top + r.y * s, ew = r.w * s, eh = r.h * s;
-      const dw = dlg.offsetWidth || 360, dh = dlg.offsetHeight || 420, rand = 12, oben = (vs.buehne.getBoundingClientRect().top - W.top);
+      const dw = dlg.offsetWidth || 360, dh = dlg.offsetHeight || 420, rand = 12, oben = (vs.buehne().getBoundingClientRect().top - W.top);
       let x, y;
       if (ex + ew + rand + dw <= W.width - rand) x = ex + ew + rand;            // rechts neben dem Element
       else if (ex - rand - dw >= rand) x = ex - rand - dw;                      // links daneben
