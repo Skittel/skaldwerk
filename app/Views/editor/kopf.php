@@ -25,7 +25,7 @@
           <?php if (! empty($vorschauUrl)): ?><dt>Vorschau</dt><dd><a href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener"><?= esc(preg_replace('#^https?://#', '', (string) $vorschauUrl)) ?></a></dd><?php endif; ?>
           <?php if (! empty($letzter)): ?><dt>Letzte Änderung</dt><dd><?= esc(substr((string) $letzter['zeit'], 0, 16)) ?> · <?= esc($letzter['akteur_name']) ?></dd><?php endif; ?>
           <dt>Sprache</dt><dd><?= esc($webseite['sprache'] ?? 'de') ?></dd>
-          <dt>Verlauf</dt><dd><?= (int) ($webseite['verlauf_tage'] ?? 0) ?> Tage</dd>
+          <dt>Verlauf</dt><dd><?= ($webseite['verlauf_tage'] ?? null) === null ? 'unbegrenzt' : (int) $webseite['verlauf_tage'] . ' Tage' ?></dd>
           <dt>Angelegt</dt><dd><?= esc(substr((string) ($webseite['created_at'] ?? ''), 0, 10)) ?></dd>
           <dt>Skaldwerk</dt><dd><?= esc(SKALDWERK_VERSION) ?></dd>
         </dl>
