@@ -106,7 +106,7 @@
     const nachher = () => { if (window.swRahmenPassen) window.swRahmenPassen(); if (window.swEditorRefresh) window.swEditorRefresh(); };
     const b1 = () => parseFloat(raum.style.getPropertyValue('--b1')) || STD_BAUM;
     const setzeB1 = px => { raum.style.setProperty('--b1', Math.round(px) + 'px'); };
-    const setzeAnteil = a => { raum.style.setProperty('--b2', a.toFixed(3) + 'fr'); raum.style.setProperty('--b3', (1 - a).toFixed(3) + 'fr'); };
+    const setzeAnteil = a => { a = Number.isFinite(a) ? Math.min(0.85, Math.max(0.2, a)) : 0.55; raum.style.setProperty('--b2', a.toFixed(3) + 'fr'); raum.style.setProperty('--b3', (1 - a).toFixed(3) + 'fr'); };
     document.querySelectorAll('.griff[data-griff]').forEach(g => {
       g.addEventListener('pointerdown', e => {
         e.preventDefault(); g.setPointerCapture(e.pointerId); raum.classList.add('zieht');
@@ -118,6 +118,7 @@
             setzeB1(Math.max(MIN_BAUM, Math.min(ev.clientX - r.left, max)));
           } else {
             const links = blatt.getBoundingClientRect().left, rechts = seite.getBoundingClientRect().right, breite = rechts - links - 6;
+            if (!(breite > MIN_CODE)) return;
             const minA = MIN_CODE / breite, maxA = 1 - MIN_SEITE / breite;
             setzeAnteil(Math.max(Math.min(minA, 0.9), Math.min(Math.max(maxA, 0.1), (ev.clientX - links) / breite)));
           }
@@ -125,7 +126,7 @@
         };
         const ende = () => {
           g.removeEventListener('pointermove', bewegen); g.removeEventListener('pointerup', ende); g.removeEventListener('pointercancel', ende); raum.classList.remove('zieht');
-          if (g.dataset.griff === '1') Speicher.schreibe(KEY + '-b1', b1()); else Speicher.schreibe(KEY + '-b2', parseFloat(raum.style.getPropertyValue('--b2')) || 0.55);
+          if (g.dataset.griff === '1') Speicher.schreibe(KEY + '-b1', Math.min(900, Math.max(MIN_BAUM, b1()))); else Speicher.schreibe(KEY + '-b2', Math.min(0.85, Math.max(0.2, parseFloat(raum.style.getPropertyValue('--b2')) || 0.55)));
           nachher();
         };
         g.addEventListener('pointermove', bewegen); g.addEventListener('pointerup', ende); g.addEventListener('pointercancel', ende);
