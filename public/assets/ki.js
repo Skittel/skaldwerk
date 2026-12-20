@@ -198,7 +198,14 @@ window.swKiAssistent = function (wurzel, opt) {
       const alle = box.querySelector('[data-aend-alle]'); if (alle) alle.addEventListener('click', () => opt.vergleich(id, null));
     });
     // Dateiverweise im Editor im Tab öffnen statt die Seite zu wechseln
-    if (opt.oeffnen) w.querySelectorAll('a[href^="/dateien?datei="]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); opt.oeffnen(decodeURIComponent(a.getAttribute('href').slice('/dateien?datei='.length))); }));
+    // Dateiverweise (K5 §5): im Editor ohne Seitenwechsel öffnen (Tab wiederverwenden, Zeile/Bereich markieren); sonst folgt der Browser dem Link
+    if (opt.oeffnen) w.querySelectorAll('a[href^="/dateien?datei="]').forEach(a => a.addEventListener('click', e => {
+      if (e.ctrlKey || e.metaKey || e.button !== 0) return;
+      e.preventDefault();
+      const z = parseInt(a.dataset.zeile || '', 10), b = parseInt(a.dataset.bis || '', 10);
+      const pfad = a.dataset.datei || decodeURIComponent(a.getAttribute('href').slice('/dateien?datei='.length).split('&')[0]);
+      opt.oeffnen(pfad, z > 0 ? z : undefined, b > 0 ? b : undefined);
+    }));
   };
   // Vorbelegen: Text, Betriebsart, Kontext, Bilder – startet nichts, überschreibt Eingaben nur nach Rückfrage (§21)
   const uebernehmen = v => {

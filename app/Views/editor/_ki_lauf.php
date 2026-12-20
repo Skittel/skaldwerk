@@ -107,7 +107,7 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
           <form class="inline" method="post" action="/ki/abbrechen" data-abbrechen><?= csrf_field() ?><input type="hidden" name="lauf" value="<?= esc($l['id'], 'attr') ?>"><button class="le-link" type="submit">Abbrechen</button></form></div>
       </div>
     <?php else: ?>
-      <?php if ($ergebnis !== ''): ?><div class="le-text lang antwort md"><?= \App\Libraries\Textformat::kiAntwort($ergebnis) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button>
+      <?php if ($ergebnis !== ''): ?><div class="le-text lang antwort md"><?= ($dv = \App\Libraries\Dateiverweise::fuer($wurzel)) !== null ? $dv->verlinken(\App\Libraries\Textformat::kiAntwort($ergebnis), $l['beendet_am'] ?? null) : \App\Libraries\Textformat::kiAntwort($ergebnis) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button>
       <?php else: ?><div class="le-text mut"><?= $status === 'fertig' ? 'Auftrag abgeschlossen.' : esc($statusText) . '.' ?></div><?php endif; ?>
       <?php if ($status === 'fertig' && ! $istFrage && $dateien !== [] && ! empty($l['schnappschuss_nachher'])): // Phase 4 (§30): Änderungsübersicht aus den Versionsständen, lädt ki.js nach ?>
         <div class="le-aenderungen" data-lauf="<?= esc($l['id'], 'attr') ?>" hidden></div>

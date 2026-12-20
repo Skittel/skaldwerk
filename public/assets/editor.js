@@ -524,7 +524,7 @@
       if (!(await laden(t))) { entfernen(t); return; }
       aktiv = t; render();
       Code.zeigen(t);
-      if (opt.zeile !== undefined && t.doc) { Code.springe(opt.zeile, opt.spalte || 0, opt.bis); }
+      if (opt.zeile !== undefined && t.doc) { Code.springe(opt.zeile, opt.spalte || 0, opt.bis); if (opt.markieren) Code.markieren(opt.zeile, opt.markieren); }
       if (!t.virtuell) { Baum.aktiv(t.pfad); try { history.replaceState(null, '', '/dateien?datei=' + encodeURIComponent(t.pfad)); } catch (e) {} }
       Seite.datei(t.virtuell ? null : t);
       Status.aktualisieren();
@@ -726,6 +726,15 @@
       if (bis) cm.setSelection(von, {line: Math.max(0, (bis.zeile | 0) - 1), ch: bis.spalte | 0}); else cm.setCursor(von);
       cm.scrollIntoView(von, 120); cm.focus();
     };
+    // Zeile oder Bereich dezent hervorheben (K5 §5.3): Hintergrundklasse, klingt nach 4 s ab; Text bleibt normal bearbeitbar
+    let markierung = [];
+    const markierungWeg = () => { markierung.forEach(h => { try { cm.removeLineClass(h, 'background', 'cm-sprung'); } catch (e) {} }); markierung = []; };
+    const markieren = (von, bis) => {
+      markierungWeg();
+      const a = Math.max(0, Math.min((von | 0) - 1, cm.lineCount() - 1)), b = Math.max(a, Math.min((bis | 0) - 1, cm.lineCount() - 1));
+      for (let i = a; i <= b; i++) markierung.push(cm.addLineClass(i, 'background', 'cm-sprung'));
+      clearTimeout(markieren.t); markieren.t = setTimeout(markierungWeg, 4000);
+    };
     const zeileDialog = async () => {
       const t = Tabs.aktiv(); if (!t || t.art !== 'text') return;
       const v = await Dialog.eingeben({titel: 'Zu Zeile springen', label: 'Zeile (optional Zeile:Spalte)', wert: String(cm.getCursor().line + 1), platzhalter: '1 bis ' + cm.lineCount(), pruefen: x => /^\d+(:\d+)?$/.test(x) ? '' : 'Bitte eine Zeilennummer eingeben.', ok: 'Springen'});
@@ -743,7 +752,7 @@
       raum.classList.toggle('zeigt-leerzeichen', einstellungen.leerzeichen);
     };
     const sperren = an => { gesperrt = !!an; if (cm) cm.setOption('readOnly', gesperrt || !KANN.schreiben); raum.classList.toggle('ki-sperre', gesperrt); document.querySelectorAll('[data-befehl="speichern"],[data-befehl="alle-speichern"],[data-befehl="formatieren"]').forEach(b => { b.disabled = gesperrt; }); Status.aktualisieren(); };
-    return {init, cm: () => cm, zeigen, leer: leerZeigen, springe, zeileDialog, umbruch, dunkel, schrift, leerzeichen, sperren, gesperrt: () => gesperrt, fokus: () => { if (cm && !wrap.hidden) cm.focus(); }, einstellungen: () => einstellungen, befehle};
+    return {init, cm: () => cm, zeigen, leer: leerZeigen, springe, markieren, zeileDialog, umbruch, dunkel, schrift, leerzeichen, sperren, gesperrt: () => gesperrt, fokus: () => { if (cm && !wrap.hidden) cm.focus(); }, einstellungen: () => einstellungen, befehle};
   })();
 
   // ---- Bild- und Binäransicht in einem Tab (gemeinsamer Zoom wie in der Bilderverwaltung) ----
@@ -1260,7 +1269,7 @@
       vergleich: (id, pfad) => Vergleich.lauf(id, pfad),
       fertig: async (s, modus) => { if (modus !== 'fragen') Code.sperren(false); await Baum.laden(); await Tabs.nachKi(s.dateien || []); if (s.dateien && s.dateien.length) aktualisieren(); },
       dateiliste: () => Promise.resolve(Baum.dateien().filter(d => !d.system).map(d => ({pfad: d.pfad, name: d.name}))),
-      oeffnen: pfad => Tabs.oeffnen(pfad),
+      oeffnen: (pfad, zeile, bis) => { if (!Baum.existiert(pfad)) { melden('Datei nicht gefunden: /' + pfad, 'fehler'); return; } Tabs.oeffnen(pfad, zeile ? {zeile, markieren: bis || zeile} : undefined); },
     });
     const kiAktualisieren = () => { if (!ki) return; clearTimeout(kiTimer); kiTimer = setTimeout(() => ki.aktualisieren(), 150); };
     const kiZeigen = () => { Layout.seite(true); if (ansicht === 'vorschau' || ansicht === 'suche') ansichtSetzen('beides'); };
@@ -1636,8 +1645,9 @@
     const offen = (gemerkt.offen || []).filter(p => Baum.existiert(p));
     for (const p of offen) { if (p !== startDatei) await Tabs.oeffnen(p, {hintergrund: true}); }
     const erste = startDatei && Baum.existiert(startDatei) ? startDatei : (gemerkt.aktiv && Baum.existiert(gemerkt.aktiv) ? gemerkt.aktiv : offen[0] || '');
-    const zeileParam = parseInt(new URLSearchParams(location.search).get('zeile') || '', 10); // Sprung aus dem KI-Inspektor (UI-Auftrag Phase 3)
-    if (erste) await Tabs.oeffnen(erste, zeileParam > 0 && erste === startDatei ? {zeile: zeileParam} : undefined); else { Code.leer(); Status.aktualisieren(); }
+    const params = new URLSearchParams(location.search), zeileParam = parseInt(params.get('zeile') || '', 10), bisParam = parseInt(params.get('bis') || '', 10); // Sprung aus KI-Inspektor oder Dateiverweis (zeile, optional bis)
+    if (erste) await Tabs.oeffnen(erste, zeileParam > 0 && erste === startDatei ? {zeile: zeileParam, markieren: bisParam >= zeileParam ? bisParam : zeileParam} : undefined); else { Code.leer(); Status.aktualisieren(); }
+    if (zeileParam > 0) { try { history.replaceState(null, '', '/dateien?datei=' + encodeURIComponent(erste)); } catch (e) {} }
     Tabs.startFertig();
   })();
 })();
