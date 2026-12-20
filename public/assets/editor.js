@@ -15,9 +15,21 @@
       el.addEventListener('dragend', () => { el.classList.remove('zieht'); document.querySelectorAll('.ziel-aktiv').forEach(z => z.classList.remove('ziel-aktiv')); });
     });
     document.querySelectorAll('[data-ziel]').forEach(z => {
-      z.addEventListener('dragover', e => { if (von === null) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = 'move'; z.classList.add('ziel-aktiv'); });
+      const vonAussen = e => von === null && e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      z.addEventListener('dragover', e => { if (von === null && !vonAussen(e)) return; e.preventDefault(); e.stopPropagation(); e.dataTransfer.dropEffect = von === null ? 'copy' : 'move'; z.classList.add('ziel-aktiv'); });
       z.addEventListener('dragleave', () => z.classList.remove('ziel-aktiv'));
       z.addEventListener('drop', e => {
+        // Dateien vom Rechner in die Liste oder auf einen Ordner ziehen lädt sie hoch (Stefan, 20.12.2026)
+        if (von === null && vonAussen(e) && e.dataTransfer.files.length) {
+          e.preventDefault(); e.stopPropagation(); z.classList.remove('ziel-aktiv');
+          const fd = new FormData();
+          ziehForm.querySelectorAll('input[type=hidden]').forEach(i => { if (i.name !== 'von' && i.name !== 'nach') fd.append(i.name, i.value); });
+          fd.append('ordner', z.dataset.ziel || '');
+          Array.from(e.dataTransfer.files).forEach(f => fd.append('dateien[]', f, f.name));
+          document.body.classList.add('laedt-hoch');
+          fetch('/datei/hochladen', {method: 'POST', body: fd, credentials: 'same-origin', redirect: 'manual'}).then(() => location.reload(), () => { document.body.classList.remove('laedt-hoch'); alert('Hochladen fehlgeschlagen.'); });
+          return;
+        }
         if (von === null) return; e.preventDefault(); e.stopPropagation();
         const ordner = z.dataset.ziel, name = von.split('/').pop(), nach = (ordner ? ordner + '/' : '') + name;
         const alterOrdner = von.includes('/') ? von.slice(0, von.lastIndexOf('/')) : '';

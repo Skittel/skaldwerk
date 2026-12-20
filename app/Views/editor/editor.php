@@ -38,7 +38,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
         <span class="trenner"></span>
         <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" title="<?= esc($datei, 'attr') ?> herunterladen">Herunterladen</a>
         <?php if ($schreiben): ?>
-          <button type="button" class="knopf klein" data-dialog="umbenennen" title="<?= esc($datei, 'attr') ?> umbenennen oder in einen anderen Ordner verschieben">Umbenennen / verschieben</button>
           <form method="post" action="/datei/loeschen" class="inline" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Der vorige Stand bleibt im Verlauf.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
         <?php endif; ?>
       <?php endif; ?>
@@ -46,7 +45,7 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
       <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
     </nav>
-    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Doppelklick auf einen Namen benennt um. Ziehen verschiebt in einen Ordner; auf die Liste ziehen legt in die Wurzel.</div><?php endif; ?>
+    <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Doppelklick auf einen Namen benennt um. Ziehen verschiebt in einen Ordner, auf die Liste ziehen legt in die Wurzel. Dateien vom Rechner hierher ziehen lädt sie hoch.</div><?php endif; ?>
     <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
 
@@ -77,6 +76,12 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             <?php endif; ?>
           </div>
         </form>
+        <?php if (in_array('ki', $rechte, true)): // KI-Auftrag zur geöffneten Datei, wie auf der Bilderseite (Stefan, 20.12.2026) ?>
+          <form method="post" action="/ki/starten" class="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard">
+            <textarea name="prompt" rows="2" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>In der Datei <?= esc($datei) ?>: </textarea>
+            <button class="knopf primaer" type="submit"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>>KI starten</button>
+          </form>
+        <?php endif; ?>
         <link rel="stylesheet" href="/assets/hljs/github.min.css"><script src="/assets/hljs/highlight.min.js"></script>
       <?php elseif ($art === 'bild'): ?>
         <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
@@ -115,16 +120,6 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
     <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Hochladen</button></menu>
   </form>
 </dialog>
-<?php if ($datei !== '' && $schreiben): ?>
-<dialog id="dialog-umbenennen">
-  <form method="post" action="/datei/umbenennen"><?= csrf_field() ?><input type="hidden" name="von" value="<?= esc($datei, 'attr') ?>">
-    <h3>Umbenennen / verschieben</h3>
-    <label>Neuer Pfad <input name="nach" value="<?= esc($datei, 'attr') ?>" required pattern="[^\\]+" autocomplete="off" spellcheck="false"></label>
-    <p class="mut">Ein anderer Ordner im Pfad verschiebt die Datei dorthin (Ordner werden angelegt). Verweise im HTML oder CSS auf den alten Pfad musst du danach anpassen – oder die KI darum bitten.</p>
-    <menu><button type="button" class="knopf still" value="cancel" data-schliessen>Abbrechen</button><button class="knopf primaer">Übernehmen</button></menu>
-  </form>
-</dialog>
-<?php endif; ?>
 <?php if ($schreiben): ?>
 <dialog id="dialog-neu">
   <form method="post" action="/datei/anlegen"><?= csrf_field() ?>

@@ -11,9 +11,11 @@
 </head>
 <body>
 <header class="kopf">
-  <a class="logo" href="/" title="Skaldwerk – zu den Dateien"><img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28"></a>
-  <h1><?= esc($webseite['name']) ?> <span class="mut">· <?= esc($webseite['kennung']) ?></span></h1>
-  <nav class="haupt">
+  <a class="logo" href="/" title="Skaldwerk – zu den Dateien">
+    <img src="/assets/skaldwerk-logo.svg" alt="Skaldwerk" width="123" height="28">
+    <span class="logo-name"><?= esc($webseite['name']) ?> <span class="mut">(<?= esc($webseite['kennung']) ?>)</span></span>
+  </a>
+  <nav class="haupt" aria-label="Bereiche">
     <a href="/" class="<?= ($seite ?? '') === 'editor' ? 'aktiv' : '' ?>">Dateien</a>
     <a href="/verlauf" class="<?= ($seite ?? '') === 'verlauf' ? 'aktiv' : '' ?>">Verlauf</a>
     <?php if (in_array('ki', $rechte, true)): ?><a href="/ki" class="<?= ($seite ?? '') === 'ki' ? 'aktiv' : '' ?>">KI</a><?php endif; ?>
@@ -23,19 +25,23 @@
     <?php if (in_array('vorschau_kunde', $rechte, true)): ?><a href="/vorschauen" class="<?= ($seite ?? '') === 'vorschauen' ? 'aktiv' : '' ?>">Kundenvorschau</a><?php endif; ?>
     <?php if (in_array('api_zugang', $rechte, true)): ?><a href="/zugaenge" class="<?= ($seite ?? '') === 'zugaenge' ? 'aktiv' : '' ?>">Zugänge</a><?php endif; ?>
   </nav>
-  <?php
-  // Externe Knöpfe der Verwaltung (Vertrag 4.2): „kopf" als Knopf, „menue" als stille Verknüpfung –
-  // ein eigenes Menü „Mehr" gibt es im Editor (noch) nicht, die Knöpfe sollen trotzdem erreichbar sein (19.12.2026)
-  foreach ($knoepfe as $k):
-      $q = array_merge((array) ($k['parameter'] ?? []), ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
-      $url = $k['url'] . (str_contains($k['url'], '?') ? '&' : '?') . http_build_query($q);
-      $klasse = ($k['stelle'] ?? 'kopf') === 'kopf' ? 'knopf ' . ($k['optik'] ?? 'neutral') : 'knopf still'; ?>
-    <a class="<?= esc($klasse, 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
-  <?php endforeach; ?>
   <div class="rechts">
+    <?php
+    // Externe Knöpfe der Verwaltung (Vertrag 4.2) stehen rechts bei Vorschau und Namen (Stefan, 20.12.2026)
+    foreach ($knoepfe as $k):
+        $q = array_merge((array) ($k['parameter'] ?? []), ['sitzung_id' => $sitzung['id'], 'kennung' => $webseite['kennung']]);
+        $url = $k['url'] . (str_contains($k['url'], '?') ? '&' : '?') . http_build_query($q);
+        $klasse = ($k['stelle'] ?? 'kopf') === 'kopf' ? 'knopf ' . ($k['optik'] ?? 'neutral') : 'knopf still'; ?>
+      <a class="<?= esc($klasse, 'attr') ?>" href="<?= esc($url, 'attr') ?>" target="<?= esc($k['ziel'] ?? '_self', 'attr') ?>"<?= ! empty($k['bestaetigung']) ? ' onclick="return confirm(' . esc(json_encode($k['bestaetigung']), 'attr') . ')"' : '' ?>><?= esc($k['text']) ?></a>
+    <?php endforeach; ?>
     <?php if ($vorschauUrl): ?><a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener">Vorschau ↗</a><?php endif; ?>
-    <span class="wer" title="Sitzung <?= esc($sitzung['id'], 'attr') ?>, läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 0, 16), 'attr') ?>"><?= esc($sitzung['benutzer_name']) ?></span>
-    <form class="inline" method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>
+    <details class="menue-wer">
+      <summary class="knopf still" title="Sitzung <?= esc($sitzung['id'], 'attr') ?>"><?= esc($sitzung['benutzer_name']) ?> ▾</summary>
+      <div class="menue">
+        <div class="mut klein">Sitzung läuft ab <?= esc(substr((string) $sitzung['laeuft_ab'], 11, 5)) ?> Uhr</div>
+        <form method="post" action="/abmelden"><?= csrf_field() ?><button class="knopf still" type="submit">Abmelden</button></form>
+      </div>
+    </details>
   </div>
 </header>
 <?php if ($m = session()->getFlashdata('meldung')): ?><div class="meldung <?= esc(session()->getFlashdata('meldung_art') ?? 'ok', 'attr') ?>"><?= esc($m) ?></div><?php endif; ?>
