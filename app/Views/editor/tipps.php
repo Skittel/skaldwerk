@@ -2,7 +2,6 @@
 <?php // Stefan, 20.12.2026: links die Überschriften, rechts der angeklickte Tipp; Inhalt unverändert ?>
 <main class="tipps-seite">
   <nav class="tipps-liste" aria-label="Tipps">
-    <h2>Tipps</h2>
     <p class="mut klein">Dinge, die hier anders laufen als gewohnt oder die man schlicht wissen muss.</p>
     <?php foreach ($tipps as $i => $t): ?>
       <a href="#tipp-<?= $i + 1 ?>" data-tipp="tipp-<?= $i + 1 ?>"<?= $i === 0 ? ' class="aktiv"' : '' ?>><?= esc($t['titel']) ?></a>
