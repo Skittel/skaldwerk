@@ -754,6 +754,8 @@ details.bl-verw-liste li{display:flex;align-items:center;gap:6px;font-size:12.5p
 .tab.dirty .tab-zu:hover svg{display:block}
 .ed-leiste{display:flex;align-items:center;gap:4px;padding:4px 8px;border-bottom:1px solid var(--ka-linie,#E5E9EF);background:#fff;min-height:38px;flex:none}
 .ed-leiste-knoepfe{display:flex;align-items:center;gap:2px;flex:1;min-width:0;overflow:hidden}
+.ed-baum-auf{display:none;color:var(--sw-primaer)!important;margin-right:4px}
+.raum.ed.ohne-baum .ed-baum-auf,.raum.ed.maxi .ed-baum-auf{display:inline-flex}
 .ed-leiste-rechts{display:flex;align-items:center;gap:2px;flex:none}
 .ed-leiste .ikon{width:30px;height:30px;color:var(--nav-ink,#525866);border-radius:6px}
 .ed-leiste .ikon:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
@@ -1165,6 +1167,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .le-aenderungen td{padding:1px 10px 1px 0;white-space:nowrap}
 .le-aenderungen td:first-child{max-width:260px;overflow:hidden;text-overflow:ellipsis}
 .le-aenderungen .plus{color:#15803D}.le-aenderungen .minus{color:#B91C1C}.le-aenderungen .marke{font-size:10.5px;text-transform:uppercase;letter-spacing:.03em;color:var(--ka-sek);margin-left:4px}
+.le-aenderungen .marke.art{text-transform:none;letter-spacing:0;font-size:12px}
 .le-aenderungen a,.le-aenderungen button.le-link{cursor:pointer}
 .le-aenderungen .mut{display:block;margin-top:2px}
 /* Farbersetzung (§31) */

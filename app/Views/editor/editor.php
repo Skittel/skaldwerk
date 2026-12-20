@@ -77,6 +77,7 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
     <div class="tabs" id="tabs" role="tablist" aria-label="Geöffnete Dateien"></div>
     <div class="ed-leiste" id="ed-leiste">
       <div class="ed-leiste-knoepfe" id="ed-leiste-knoepfe">
+        <button type="button" class="ikon ed-baum-auf" data-befehl="baum-auf" data-tipp="Dateibaum einblenden (Strg + B)" aria-label="Dateibaum einblenden"><?= $ikon('baum') ?></button>
         <?php if ($schreiben): ?>
           <button type="button" class="ikon" data-befehl="speichern" data-tipp="Speichern (Strg + S)" aria-label="Speichern"><?= $ikon('speichern') ?></button>
           <button type="button" class="ikon" data-befehl="alle-speichern" data-tipp="Alle geänderten Dateien speichern (Strg + Umschalt + S)" aria-label="Alle speichern"><?= $ikon('alle') ?></button>

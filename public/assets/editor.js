@@ -144,8 +144,8 @@
     addEventListener('resize', () => { zuKlein(); nachher(); });
     zuKlein();
     return {
-      baum: an => { layout.baum = an === undefined ? !layout.baum : !!an; if (layout.maxi && layout.baum) layout.maxi = false; anwenden(); },
-      seite: an => { layout.seite = an === undefined ? !layout.seite : !!an; if (layout.maxi && layout.seite) layout.maxi = false; anwenden(); },
+      baum: an => { if (an === undefined && layout.maxi) { layout.maxi = false; layout.baum = true; } else { layout.baum = an === undefined ? !layout.baum : !!an; if (layout.maxi && layout.baum) layout.maxi = false; } anwenden(); },
+      seite: an => { if (an === undefined && layout.maxi) { layout.maxi = false; layout.seite = true; } else { layout.seite = an === undefined ? !layout.seite : !!an; if (layout.maxi && layout.seite) layout.maxi = false; } anwenden(); },
       maxi: an => { layout.maxi = an === undefined ? !layout.maxi : !!an; anwenden(); },
       stand: () => layout, anwenden
     };
@@ -1554,6 +1554,7 @@
         case 'formatieren': Format.anwenden(); break;
         case 'dunkel': Code.dunkel(); break;
         case 'baum': Layout.baum(); break;
+        case 'baum-auf': Layout.baum(true); break;
         case 'seite': Layout.seite(); break;
         case 'maximieren': Layout.maxi(); break;
         case 'mehr': {
