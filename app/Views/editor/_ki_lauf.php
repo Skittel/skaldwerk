@@ -61,11 +61,25 @@ $bilder     = array_values(array_filter($dateien, static fn ($d) => Dateien::ist
 $andere     = array_values(array_filter($dateien, static fn ($d) => ! Dateien::istBild((string) $d)));
 $ergebnis   = trim((string) ($l['ergebnis'] ?? ''));
 $uebernehmbar = $l['art'] === 'text' && in_array('ki', $rechte, true);
+$referenzen   = (array) ($p['bild_referenzen'] ?? []);
+$wurzel       = isset($arbeitsordner) ? (string) $arbeitsordner : null; // voller Pfad des Arbeitsstands, falls bekannt
+$vorhanden    = static fn (string $pfad): bool => $wurzel === null ? true : is_file($wurzel . '/' . $pfad);
+$refVorhanden = array_values(array_filter(array_map(static fn ($r) => ['pfad' => (string) ($r['pfad'] ?? ''), 'name' => (string) ($r['name'] ?? basename((string) ($r['pfad'] ?? ''))), 'breite' => $r['breite'] ?? null, 'hoehe' => $r['hoehe'] ?? null], $referenzen), static fn ($r) => $r['pfad'] !== '' && $vorhanden($r['pfad'])));
+$refJson      = $refVorhanden === [] ? '' : json_encode($refVorhanden, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) => ['pfad' => (string) ($r['pfad'] ?? ''), 'name' => (string) ($r['name'] ?? basename((string) ($r['pfad'] ?? ''))), 'breite' => $r['breite'] ?? null, 'hoehe' => $r['hoehe'] ?? null], $referenzen), static fn ($r) => $r['pfad'] !== '' && $vorhanden($r['pfad']))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>
 <article class="lauf-eintrag <?= $status ?>" id="lauf-<?= esc($l['id'], 'attr') ?>" data-id="<?= esc($l['id'], 'attr') ?>" data-zeit="<?= esc($l['created_at'], 'attr') ?>">
   <div class="le-auftrag">
     <div class="le-meta"><strong><?= esc($l['akteur_name'] ?: 'Unbekannt') ?></strong> · <?= $zeit($l['created_at']) ?><span class="le-herkunft" data-tipp="Herkunft: <?= esc($herkunft[1], 'attr') ?>"><?= $ikon($herkunft[0], 14) ?> <?= esc($herkunft[1]) ?></span></div>
     <div class="le-blase"><div class="le-text lang"><?= esc(preg_replace("/\n{3,}/", "\n\n", $promptText)) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div>
+    <?php if ($referenzen !== []): ?>
+      <div class="le-referenzen" aria-label="Beigegebene Bilder">
+        <?php foreach ($referenzen as $r): $rp = (string) ($r['pfad'] ?? ''); $da = $rp !== '' && $vorhanden($rp); ?>
+          <?php if ($da): ?><a class="le-ref" href="/datei/laden?pfad=<?= rawurlencode($rp) ?>" data-gross data-tipp="<?= esc('Bild ' . (int) ($r['nummer'] ?? 0) . ': /' . $rp, 'attr') ?>"><img src="/datei/laden?pfad=<?= rawurlencode($rp) ?>" alt="<?= esc(basename($rp), 'attr') ?>" loading="lazy"><b><?= (int) ($r['nummer'] ?? 0) ?></b></a>
+          <?php else: ?><span class="le-ref fehlt" data-tipp="<?= esc('Bild ' . (int) ($r['nummer'] ?? 0) . ': /' . $rp . ' – inzwischen gelöscht', 'attr') ?>"><b><?= (int) ($r['nummer'] ?? 0) ?></b><span>gelöscht</span></span><?php endif; ?>
+        <?php endforeach; ?>
+      </div>
+    <?php endif; ?>
   </div>
   <div class="le-antwort">
     <div class="le-meta ki"><?= $ikon('sparkles', 15) ?> <strong>Skaldwerk KI</strong></div>
@@ -88,7 +102,7 @@ $uebernehmbar = $l['art'] === 'text' && in_array('ki', $rechte, true);
         <span class="le-status <?= $status ?>"><?= $ikon(['fertig' => 'haken', 'fehler' => 'warnung', 'abgebrochen' => 'stopp'][$status] ?? 'uhr', 14) ?> <?= esc($statusText) ?></span>
         <span class="mut">·</span><span data-tipp="Tatsächliche Kosten dieses Auftrags"><?= esc(Kosten::euro((float) $l['kosten_vk_cent'])) ?></span>
         <span class="mut">·</span><button type="button" class="le-link" data-details>Details</button>
-        <?php if ($uebernehmbar): ?><span class="mut">·</span><button type="button" class="le-link" data-uebernehmen data-prompt="<?= esc((string) $l['prompt'], 'attr') ?>" data-tipp="Auftragstext ins Eingabefeld übernehmen – startet nichts">Auftrag übernehmen</button><?php endif; ?>
+        <?php if ($uebernehmbar): ?><span class="mut">·</span><button type="button" class="le-link" data-uebernehmen data-prompt="<?= esc((string) $l['prompt'], 'attr') ?>"<?= $refJson !== '' ? ' data-bilder="' . esc($refJson, 'attr') . '"' : '' ?> data-tipp="Auftragstext ins Eingabefeld übernehmen – startet nichts">Auftrag übernehmen</button><?php endif; ?>
         <?php if (! empty($l['schnappschuss_kennung'])): ?><span class="mut">·</span><a class="le-link" href="/verlauf#s<?= (int) $l['schnappschuss_nachher'] ?>" data-tipp="Zum Eintrag im Verlauf"><?= $ikon('verlauf', 13) ?> <?= esc($l['schnappschuss_kennung']) ?></a><?php endif; ?>
       </div>
       <div class="le-details" hidden>
@@ -103,6 +117,7 @@ $uebernehmbar = $l['art'] === 'text' && in_array('ki', $rechte, true);
           <dt>Dauer</dt><dd><?= $dauer === null ? '–' : $dauer . ' s' ?></dd>
           <?php if (! empty($l['zusammenfassung'])): ?><dt>Zusammenfassung</dt><dd><?= esc($l['zusammenfassung']) ?></dd><?php endif; ?>
           <?php if ($andere !== [] || $bilder !== []): ?><dt>Geänderte Dateien</dt><dd><?php foreach (array_merge($andere, $bilder) as $d): ?><a href="/dateien?datei=<?= rawurlencode((string) $d) ?>"><?= esc('/' . $d) ?></a><br><?php endforeach; ?></dd><?php endif; ?>
+          <?php if ($referenzen !== []): ?><dt>Beigegebene Bilder</dt><dd><?php foreach ($referenzen as $r): ?>Bild <?= (int) ($r['nummer'] ?? 0) ?>: /<?= esc((string) ($r['pfad'] ?? '')) ?><br><?php endforeach; ?></dd><?php endif; ?>
           <?php if (! empty($l['schnappschuss_kennung'])): ?><dt>Verlaufseintrag</dt><dd><a href="/verlauf#s<?= (int) $l['schnappschuss_nachher'] ?>"><?= esc($l['schnappschuss_kennung']) ?></a></dd><?php endif; ?>
           <?php if ($status === 'fehler' && $ergebnis !== ''): ?><dt>Fehler</dt><dd class="le-fehlertext"><?= esc($ergebnis) ?></dd><?php endif; ?>
         </dl>

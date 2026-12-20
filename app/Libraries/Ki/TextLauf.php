@@ -108,6 +108,16 @@ final class TextLauf
                 ['type' => 'text', 'text' => "Auftrag:\n" . $this->lauf['prompt']],
             ],
         ]];
+        // Vom Nutzer in der Bilderverwaltung ausgewählte Bilder (Stefan, 20.12.2026): nur Pfade und Maße,
+        // keine Bilddaten – das Modell arbeitet mit den Dateien der Webseite, nicht mit dem Bildinhalt.
+        $referenzen = (array) ((((array) json_decode((string) ($this->lauf['parameter'] ?? '{}'), true))['bild_referenzen']) ?? []);
+        if ($referenzen !== []) {
+            $zeilen = [];
+            foreach ($referenzen as $r) {
+                $zeilen[] = 'Bild ' . (int) ($r['nummer'] ?? 0) . ': /' . (string) ($r['pfad'] ?? '') . (! empty($r['breite']) && ! empty($r['hoehe']) ? ' (' . (int) $r['breite'] . ' × ' . (int) $r['hoehe'] . ' px)' : '');
+            }
+            $messages[0]['content'][] = ['type' => 'text', 'text' => "Vom Nutzer ausgewählte Bilder (vorhandene Dateien dieser Webseite):\n" . implode("\n", $zeilen) . "\n\nWenn der Auftrag von „Bild 1“, „Bild 2“ … spricht, sind genau diese Dateien gemeint. Binde sie über ihre Pfade ein; lade und erzeuge dafür keine neuen Bilder. Den Bildinhalt kennst du nicht – richte dich nach Dateiname und Auftrag."];
+        }
         $tools   = Werkzeuge::definitionen();
         if (! empty($cfgKi->internet['an'])) {
             // Server-Werkzeuge bei Anthropic: Suche und Seitenabruf laufen dort, nicht hier

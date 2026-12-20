@@ -636,3 +636,37 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .bl-dialog input{width:100%;font:inherit;font-size:14px;padding:8px 10px;border:1px solid #D0D5DD;border-radius:8px}
 .bl-dialog menu{display:flex;justify-content:flex-end;gap:8px;margin:14px 0 0;padding:0}
 @media (max-width:800px){.bilder-seite .bl-kacheln{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* Bildreferenzen im KI-Assistenten (20.12.2026) */
+.ki-referenzen{margin-bottom:8px;padding:8px 10px;border:1px solid var(--ka-linie);border-radius:10px;background:var(--ka-flaeche)}
+.ki-ref-liste{display:flex;flex-wrap:wrap;gap:6px}
+.ki-ref{position:relative;display:inline-flex;align-items:center;gap:6px;padding:3px 6px 3px 3px;background:#fff;border:1px solid var(--ka-linie);border-radius:8px;font-size:12px;color:var(--ka-text);max-width:100%}
+.ki-ref img{width:36px;height:28px;object-fit:contain;border-radius:4px;background:repeating-conic-gradient(#e6e9ee 0 25%,#f7f8fa 0 50%) 0 0/8px 8px}
+.ki-ref b,.le-ref b{display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--online-bg);color:var(--online-ink);font-size:11px;font-weight:700}
+.ki-ref-name{max-width:11rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ki-ref-weg{border:0;background:none;font:inherit;font-size:16px;line-height:1;color:var(--ka-sek);cursor:pointer;padding:0 2px;border-radius:4px}
+.ki-ref-weg:hover{color:var(--ka-fehler);background:#fff1f0}
+.ki-ref-fuss{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;font-size:12px}
+.le-referenzen{display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end;margin-top:6px;max-width:92%}
+.le-ref{position:relative;display:inline-block;border:1px solid var(--ka-linie);border-radius:6px;overflow:hidden;background:#fff}
+.le-ref img{display:block;width:72px;height:54px;object-fit:contain;background:repeating-conic-gradient(#e6e9ee 0 25%,#f7f8fa 0 50%) 0 0/10px 10px}
+.le-ref b{position:absolute;left:4px;top:4px}
+.le-ref.fehlt{width:72px;height:54px;display:inline-flex;align-items:center;justify-content:center;background:var(--ka-flaeche);color:var(--ka-sek);font-size:11px}
+.le-ref.fehlt b{position:absolute;left:4px;top:4px;background:var(--ka-sek);color:#fff}
+.dialog-bilder{width:min(1100px,94vw);max-width:none;height:min(760px,90vh);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.dialog-bilder[open]{display:flex}
+.dialog-bilder-kopf{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--ka-linie)}
+.dialog-bilder-kopf h4{margin:0;flex:1}
+.dialog-bilder-galerie{flex:1;background:var(--ka-flaeche)}
+.dialog-bilder-fuss{display:flex;align-items:center;gap:10px;padding:12px 18px;border-top:1px solid var(--ka-linie);font-size:13px}
+.dialog-bilder-fuss .mut{flex:1}
+
+/* Bildansicht im Editor (20.12.2026) */
+.bild-ansicht{flex:1;min-height:0;display:flex;flex-direction:column}
+.bild-ansicht .bl-buehne{flex:1}
+.bild-ansicht .bl-vorschau-name{flex:1}
+.bild-zeile{flex-direction:row;flex-wrap:wrap;gap:12px;font-size:12.5px;align-items:center}
+.bild-zeile>span:first-child{font-weight:600;color:var(--ka-text)}
+.ikon.ok{color:var(--ka-ok)}
+#bild-vorschau{display:block;max-width:none;box-shadow:0 6px 24px rgba(16,35,63,.14);background:#fff}
+#bild-vorschau.schach,#bl-vorschau-bild.schach{background:repeating-conic-gradient(#e6e9ee 0 25%,#f7f8fa 0 50%) 0 0/16px 16px}

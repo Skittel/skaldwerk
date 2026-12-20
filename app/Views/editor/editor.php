@@ -90,26 +90,32 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
           </div>
         </form>
         <link rel="stylesheet" href="/assets/hljs/github.min.css"><script src="/assets/hljs/highlight.min.js"></script>
-      <?php elseif ($art === 'bild'): ?>
-        <div class="bild"><img src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>"></div>
-
-        <div class="bild-werkzeuge">
-          <?php if ($begleit): ?><p class="mut klein">KI-Bild · <?= esc($begleit['modell'] ?? '') ?><?= isset($begleit['prompt']) ? ' · „' . esc(mb_substr($begleit['prompt'], 0, 160)) . '“' : '' ?><?= isset($begleit['anweisung']) ? ' · Anweisung „' . esc(mb_substr($begleit['anweisung'], 0, 160)) . '“' : '' ?></p><?php endif; ?>
-          <?php if ($haelt && ! $kiAktiv && in_array('ki', $rechte, true)): ?>
-          <form method="post" action="/bilder/bearbeiten" class="zeile-form"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
-            <span class="pfad-marke" title="Dieses Bild wird bearbeitet">/<?= esc($datei) ?></span>
-            <input name="anweisung" placeholder="Mit KI ändern: z. B. „Himmel blauer“, „Person entfernen“" required minlength="3">
-            <label class="zeile"><input type="checkbox" name="ersetzen" value="1"> ersetzen</label>
-            <button class="knopf klein" type="submit">Bearbeiten</button>
-          </form>
-          <?php endif; ?>
-          <?php if ($schreiben): ?>
-          <form method="post" action="/bilder/ableiten" class="zeile-form"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>">
-            <label>Breite <input name="breite" type="number" min="16" max="4096" step="1" value="960" size="5"></label>
-            <label>als <select name="endung"><option>webp</option><option>jpg</option><option>png</option></select></label>
-            <button class="knopf klein" type="submit">Größenvariante anlegen</button>
-          </form>
-          <?php endif; ?>
+      <?php elseif ($art === 'bild'): // Bildansicht (Stefan, 20.12.2026): gemeinsame Vorschau wie in der Bilderverwaltung; KI-Bearbeitung und Größenvarianten dort
+          [$mB, $mH] = $masse ?? [null, null];
+          $zIkon = static fn (string $d): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . $d . '</svg>'; ?>
+        <div class="bild-ansicht" id="bild-ansicht">
+          <div class="ki-werkzeuge bl-werkzeuge">
+            <span class="bl-vorschau-name" title="<?= esc('/' . $datei, 'attr') ?>">/<?= esc($datei) ?></span>
+            <div class="ki-werkzeuge-rechts">
+              <button type="button" class="ikon" data-zoom="aus" data-tipp="Verkleinern" aria-label="Verkleinern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/>') ?></button>
+              <button type="button" class="bl-zoom-wert" data-zoom-wert data-tipp="Auf 100 % setzen">100 %</button>
+              <button type="button" class="ikon" data-zoom="ein" data-tipp="Vergrößern" aria-label="Vergrößern"><?= $zIkon('<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/><path d="M8 11h6"/><path d="M11 8v6"/>') ?></button>
+              <button type="button" class="ikon" data-zoom="original" data-tipp="Originalgröße (100 %)" aria-label="Originalgröße"><?= $zIkon('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M8 12h8"/><path d="M12 8v8"/>') ?></button>
+              <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Einpassen" aria-label="Einpassen"><?= $zIkon('<path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/>') ?></button>
+              <button type="button" class="ikon" data-kopieren="/<?= esc($datei, 'attr') ?>" data-tipp="Dateipfad kopieren" aria-label="Dateipfad kopieren"><?= $zIkon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>') ?></button>
+              <a class="ikon" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" data-tipp="Herunterladen" aria-label="Herunterladen"><?= $zIkon('<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>') ?></a>
+              <a class="knopf klein" href="/bilder?bild=<?= rawurlencode($datei) ?>" data-tipp="Mit KI bearbeiten, Größe und Format ändern, umbenennen">In Bilderverwaltung öffnen</a>
+              <?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/ki?bilder=<?= rawurlencode($datei) ?>" data-tipp="Dieses Bild dem nächsten KI-Auftrag beigeben"><?= $zIkon('<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>') ?> Auf Website verwenden</a><?php endif; ?>
+            </div>
+          </div>
+          <div class="bl-buehne" id="bild-buehne"><div class="bl-leinwand"><img id="bild-vorschau" class="<?= in_array(strtolower(pathinfo($datei, PATHINFO_EXTENSION)), ['png', 'webp', 'gif', 'svg', 'avif'], true) ? 'schach' : '' ?>" src="/datei/laden?pfad=<?= rawurlencode($datei) ?>" alt="<?= esc($datei, 'attr') ?>" draggable="false" data-breite="<?= (int) $mB ?>" data-hoehe="<?= (int) $mH ?>"></div></div>
+          <div class="bild-werkzeuge bild-zeile">
+            <span><?= esc(basename($datei)) ?></span>
+            <?php if ($mB): ?><span class="mut"><?= (int) $mB ?> × <?= (int) $mH ?> px</span><?php endif; ?>
+            <span class="mut"><?= esc(\App\Libraries\Dateien::groesse((int) $bytes)) ?></span>
+            <span class="mut"><?= esc(strtoupper(pathinfo($datei, PATHINFO_EXTENSION))) ?></span>
+            <?php if ($begleit): ?><span class="mut">KI-Bild<?= isset($begleit['modell']) ? ' · ' . esc($begleit['modell']) : '' ?><?= isset($begleit['prompt']) ? ' · „' . esc(mb_substr($begleit['prompt'], 0, 120)) . '“' : '' ?><?= isset($begleit['anweisung']) ? ' · Anweisung „' . esc(mb_substr($begleit['anweisung'], 0, 120)) . '“' : '' ?></span><?php endif; ?>
+          </div>
         </div>
       <?php else: ?>
         <div class="leer"><p class="mut">Diese Datei lässt sich hier nicht anzeigen. Du kannst sie herunterladen oder ersetzen, indem du eine gleichnamige Datei hochlädst.</p></div>
@@ -176,5 +182,8 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
 <?php endif; ?>
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
+<?php if ($art === 'bild'): ?><script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
+<script>window.swBildZoom(document.getElementById('bild-buehne'), document.getElementById('bild-vorschau'), document.getElementById('bild-ansicht'));
+document.querySelectorAll('#bild-ansicht [data-kopieren]').forEach(function (k) { k.addEventListener('click', function () { navigator.clipboard.writeText(k.dataset.kopieren).then(function () { k.classList.add('ok'); setTimeout(function () { k.classList.remove('ok'); }, 1200); }); }); });</script><?php endif; ?>
 </body>
 </html>

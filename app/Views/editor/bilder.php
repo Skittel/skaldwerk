@@ -167,7 +167,7 @@ $bl = ['Auftrag', 'Beispiele'];
         <span class="bl-titel bl-vorschau-name" id="bl-vorschau-name"></span>
         <div class="ki-werkzeuge-rechts">
           <button type="button" class="ikon" data-zoom="aus" data-tipp="Verkleinern" aria-label="Verkleinern"><?= $ikon('zoomaus') ?></button>
-          <button type="button" class="bl-zoom-wert" id="bl-zoom-wert" data-tipp="Auf 100 % setzen">100 %</button>
+          <button type="button" class="bl-zoom-wert" id="bl-zoom-wert" data-zoom-wert data-tipp="Auf 100 % setzen">100 %</button>
           <button type="button" class="ikon" data-zoom="ein" data-tipp="Vergrößern" aria-label="Vergrößern"><?= $ikon('zoomein') ?></button>
           <button type="button" class="ikon" data-zoom="original" data-tipp="Originalgröße (100 %)" aria-label="Originalgröße"><?= $ikon('original') ?></button>
           <button type="button" class="ikon" data-zoom="einpassen" data-tipp="Einpassen" aria-label="Einpassen"><?= $ikon('einpassen') ?></button>
@@ -199,6 +199,7 @@ $bl = ['Auftrag', 'Beispiele'];
 <style>body{overflow:hidden}</style>
 <script src="/assets/spalten.js?v=<?= filemtime(FCPATH . 'assets/spalten.js') ?>"></script>
 <script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
+<script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
 <script src="/assets/bilder.js?v=<?= filemtime(FCPATH . 'assets/bilder.js') ?>"></script>
 </body>
 </html>

@@ -46,7 +46,7 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
         </div>
       <?php endif; ?>
       <div id="ki-liste">
-        <?php foreach ($laeufe as $l): ?><?= view('editor/_ki_lauf', ['l' => $l, 'webseite' => $webseite, 'rechte' => $rechte]) ?><?php endforeach; ?>
+        <?php foreach ($laeufe as $l): ?><?= view('editor/_ki_lauf', ['l' => $l, 'webseite' => $webseite, 'rechte' => $rechte, 'arbeitsordner' => $arbeitsordner]) ?><?php endforeach; ?>
       </div>
     </div>
     <button type="button" class="ki-neuester" id="ki-neuester" hidden>↓ Zum neuesten Auftrag</button>
@@ -55,11 +55,20 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
       <form method="post" action="/ki/starten" id="ki-form" class="ki-form-neu">
         <?= csrf_field() ?>
         <input type="hidden" name="quelle" value="assistent">
+        <div class="ki-referenzen" id="ki-referenzen" data-max="<?= (int) $maxBilder ?>"<?= $referenzen === [] ? ' hidden' : '' ?>>
+          <div class="ki-ref-liste" id="ki-ref-liste">
+            <?php foreach ($referenzen as $r): ?>
+              <span class="ki-ref" data-pfad="<?= esc($r['pfad'], 'attr') ?>"><input type="hidden" name="bilder[]" value="<?= esc($r['pfad'], 'attr') ?>"><img src="/datei/laden?pfad=<?= rawurlencode($r['pfad']) ?>" alt=""><b><?= (int) $r['nummer'] ?></b><span class="ki-ref-name" title="<?= esc('/' . $r['pfad'], 'attr') ?>"><?= esc($r['name']) ?></span><button type="button" class="ki-ref-weg" data-tipp="Bild aus dem Auftrag entfernen" aria-label="Bild <?= (int) $r['nummer'] ?> entfernen">×</button></span>
+            <?php endforeach; ?>
+          </div>
+          <div class="ki-ref-fuss"><span class="mut" id="ki-ref-text"></span><button type="button" class="le-link" id="ki-ref-alle">Alle entfernen</button></div>
+        </div>
         <div class="ki-feld">
-          <textarea name="prompt" id="ki-prompt" rows="3" placeholder="Was möchten Sie an Ihrer Website ändern oder erstellen?" maxlength="20000"<?= $darfKi ? '' : ' disabled' ?>><?= esc($vorgabe) ?></textarea>
+          <textarea name="prompt" id="ki-prompt" rows="3" placeholder="Was möchten Sie an Ihrer Website ändern oder erstellen?" data-platzhalter="Was möchten Sie an Ihrer Website ändern oder erstellen?" data-platzhalter-bilder="Wie möchten Sie dieses Bild auf Ihrer Website verwenden?" data-platzhalter-mehrere="Wie möchten Sie diese Bilder auf Ihrer Website verwenden?" maxlength="20000"<?= $darfKi ? '' : ' disabled' ?>><?= esc($vorgabe) ?></textarea>
           <button type="button" class="ikon ki-gross" id="ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern"><?= $ikon('gross') ?></button>
         </div>
         <div class="ki-fuss">
+          <button type="button" class="tipps-knopf" id="ki-bilder-knopf" data-tipp="Bilder aus der Website auswählen" aria-label="Bilder aus der Website auswählen"<?= $darfKi ? '' : ' disabled' ?>><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="m21 16-5-5-9 9"/></svg></button>
           <a class="tipps-knopf" href="/tipps" data-tipp="Tipps zur Verwendung des KI-Assistenten" aria-label="Tipps zur Verwendung des KI-Assistenten"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6"/><path d="M10 21h4"/><path d="M8 13a6 6 0 1 1 8 0c-1 1-1.5 2-1.5 3h-5c0-1-.5-2-1.5-3Z"/></svg></a>
           <?php if (count($stufen) > 1): ?>
             <label class="ki-stufe">Modell <select name="stufe"<?= $darfKi ? '' : ' disabled' ?>><?php foreach ($stufen as $s): ?><option value="<?= esc($s, 'attr') ?>"><?= $s === 'gruendlich' ? 'Gründlich' : 'Standard' ?></option><?php endforeach; ?></select></label>
@@ -120,9 +129,19 @@ $ikon = static fn (string $n): string => '<svg viewBox="0 0 24 24" width="16" he
   </section>
 
   <dialog id="bild-gross" class="bild-gross"><img alt=""><form method="dialog"><button class="knopf klein">Schließen</button></form></dialog>
+  <dialog id="dialog-bilder" class="bl-dialog dialog-bilder">
+    <div class="dialog-bilder-kopf"><h4>Bilder aus der Website auswählen</h4>
+      <label class="bl-suche"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg><input type="search" id="dialog-bilder-suche" placeholder="Suchen …" aria-label="Bilder suchen"></label>
+      <a class="le-link" href="/bilder" data-tipp="Zur Bilderverwaltung: hochladen, erstellen, bearbeiten">Bilderverwaltung</a>
+    </div>
+    <div class="bl-galerie-flaeche dialog-bilder-galerie" id="dialog-bilder-galerie"><div class="bk-leer">Lädt …</div></div>
+    <div class="dialog-bilder-fuss"><span class="mut" id="dialog-bilder-text">Klicken Sie auf Bilder, um sie auszuwählen.</span><button type="button" class="knopf klein still" id="dialog-bilder-abbrechen">Abbrechen</button><button type="button" class="knopf klein primaer" id="dialog-bilder-ok" disabled>Hinzufügen</button></div>
+  </dialog>
 </main>
 <style>body{overflow:hidden}</style>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
+<script src="/assets/spalten.js?v=<?= filemtime(FCPATH . 'assets/spalten.js') ?>"></script>
+<script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
 <script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>
 </body>
 </html>

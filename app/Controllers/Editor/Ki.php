@@ -18,12 +18,15 @@ use CodeIgniter\I18n\Time;
 class Ki extends Editor
 {
     private const SEITE = 20;
+    /** Höchstzahl an Bildern, die einem Auftrag beigegeben werden können (Stefan, 20.12.2026) */
+    public const MAX_BILDER = 12;
 
     public function index(): string
     {
         $laeufe = $this->laeufeAb(null);
 
         return view('editor/ki', $this->ansicht() + [
+            'arbeitsordner' => $this->dateien->voll(''),
             'laeufe'   => $laeufe['zeilen'],
             'weitere'  => $laeufe['weitere'],
             'gewaehlt' => (string) $this->request->getGet('lauf'),
@@ -31,7 +34,32 @@ class Ki extends Editor
             'limit'    => Kosten::limitStand($this->webseite),
             'vorgabe'  => mb_substr(trim((string) $this->request->getGet('prompt')), 0, 20000), // aus der Tipps-Seite (20.12.2026)
             'ansichten' => Vorschauseite::ANSICHTEN,
+            // aus der Bilderverwaltung übergebene Bilder (?bilder=a,b) – nur geprüfte Dateien der Webseite
+            'referenzen' => $this->referenzen(array_filter(explode(',', (string) $this->request->getGet('bilder')))),
+            'maxBilder'  => self::MAX_BILDER,
         ]);
+    }
+
+    /**
+     * Bildreferenzen prüfen: normalisierter Pfad, vorhandene Bilddatei dieser Webseite, keine Doppelten,
+     * höchstens MAX_BILDER. Liefert [nummer, pfad, name, breite, hoehe] in der übergebenen Reihenfolge.
+     */
+    private function referenzen(array $roh): array
+    {
+        $erg = [];
+        foreach ($roh as $r) {
+            $p = \App\Libraries\Dateien::normalisieren((string) $r);
+            if ($p === null || $p === '' || ! \App\Libraries\Dateien::istBild($p) || ! is_file($this->dateien->voll($p)) || isset($erg[$p])) {
+                continue;
+            }
+            [$b, $h] = \App\Libraries\Bild\Galerie::masse($this->dateien->voll($p), $p);
+            $erg[$p] = ['nummer' => count($erg) + 1, 'pfad' => $p, 'name' => basename($p), 'breite' => $b, 'hoehe' => $h];
+            if (count($erg) >= self::MAX_BILDER) {
+                break;
+            }
+        }
+
+        return array_values($erg);
     }
 
     /** Ältere Läufe als HTML-Stück (vor = created_at des bisher ältesten Eintrags) */
@@ -41,7 +69,7 @@ class Ki extends Editor
         $erg = $this->laeufeAb($vor !== '' ? $vor : null);
         $html = '';
         foreach ($erg['zeilen'] as $l) {
-            $html .= view('editor/_ki_lauf', ['l' => $l, 'webseite' => $this->webseite, 'rechte' => SitzungModel::rechte($this->sitzung)]);
+            $html .= view('editor/_ki_lauf', ['l' => $l, 'webseite' => $this->webseite, 'rechte' => SitzungModel::rechte($this->sitzung), 'arbeitsordner' => $this->dateien->voll('')]);
         }
 
         return $this->response->setHeader('Cache-Control', 'no-store')->setHeader('X-Weitere', $erg['weitere'] ? '1' : '0')->setBody($html);
@@ -55,7 +83,7 @@ class Ki extends Editor
             return $this->response->setStatusCode(404)->setBody('');
         }
 
-        return $this->response->setHeader('Cache-Control', 'no-store')->setBody(view('editor/_ki_lauf', ['l' => $l, 'webseite' => $this->webseite, 'rechte' => SitzungModel::rechte($this->sitzung)]));
+        return $this->response->setHeader('Cache-Control', 'no-store')->setBody(view('editor/_ki_lauf', ['l' => $l, 'webseite' => $this->webseite, 'rechte' => SitzungModel::rechte($this->sitzung), 'arbeitsordner' => $this->dateien->voll('')]));
     }
 
     /** Verbrauchsstand für die Kopfzeile des Assistenten */
@@ -107,10 +135,23 @@ class Ki extends Editor
         }
         // Herkunft nur zur Anzeige im Auftragsverlauf (Editor-Seitenspalte oder Assistent)
         $quelle = (string) $this->request->getPost('quelle') === 'editor' ? 'editor' : 'assistent';
+        // Bildreferenzen getrennt vom Text: geprüfte Pfade der Webseite, nummeriert in Auswahlreihenfolge
+        $roh = (array) ($this->request->getPost('bilder') ?? []);
+        if (count($roh) > self::MAX_BILDER) {
+            return $this->weiter('Höchstens ' . self::MAX_BILDER . ' Bilder je Auftrag.', 'fehler');
+        }
+        $referenzen = $this->referenzen($roh);
+        if (count($referenzen) < count(array_unique(array_map('strval', $roh)))) {
+            return $this->weiter('Mindestens ein ausgewähltes Bild gibt es nicht mehr. Bitte die Bildauswahl prüfen.', 'fehler');
+        }
+        $parameter = ['sitzung_id' => $this->sitzung['id'], 'quelle' => $quelle];
+        if ($referenzen !== []) {
+            $parameter['bild_referenzen'] = $referenzen;
+        }
         $id = 'k_' . bin2hex(random_bytes(10));
         db_connect()->table('ki_laeufe')->insert([
             'id' => $id, 'webseite_id' => $this->webseite['id'], 'art' => 'text', 'status' => 'wartet', 'stufe' => $stufe, 'prompt' => $prompt,
-            'parameter' => json_encode(['sitzung_id' => $this->sitzung['id'], 'quelle' => $quelle]), 'akteur_typ' => 'sitzung', 'akteur_id' => $this->sitzung['benutzer_id'], 'akteur_name' => $this->sitzung['benutzer_name'],
+            'parameter' => json_encode($parameter, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'akteur_typ' => 'sitzung', 'akteur_id' => $this->sitzung['benutzer_id'], 'akteur_name' => $this->sitzung['benutzer_name'],
             'created_at' => Time::now()->toDateTimeString(),
         ]);
 

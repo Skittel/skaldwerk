@@ -7,7 +7,7 @@
   var kostenCent = JSON.parse(seite.dataset.kosten || '{}');
   var daten = JSON.parse(($('bl-daten') || {}).textContent || '[]');
   var startInfo = JSON.parse(($('bl-info') || {}).textContent || 'null');
-  var sendet = false, aktuellerPfad = null, zoom = 1, natB = 0, natH = 0;
+  var sendet = false, aktuellerPfad = null, zoomer = null;
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]; }); }
   function euro(cent) { return (cent / 100).toLocaleString('de-DE', {style: 'currency', currency: 'EUR'}); }
@@ -39,7 +39,7 @@
   function verwenden(pfade) { if (!pfade.length) return; location.href = '/ki?bilder=' + encodeURIComponent(pfade.join(',')); }
 
   // ---------- Spalten, Galerie ----------
-  window.swSpalten(seite, $('bl-griff'), 'sw-bl-b', function () { if (!$('bl-vorschau-ansicht').hidden) einpassen(); });
+  window.swSpalten(seite, $('bl-griff'), 'sw-bl-b', function () { if (zoomer && !$('bl-vorschau-ansicht').hidden) einpassen(); });
   var galerie = window.swGalerie($('bl-galerie'), {
     auswahl: true, aktionen: true,
     oeffnen: bearbeitenOeffnen,
@@ -300,7 +300,7 @@
     var fb = $('bl-form-bearbeiten');
     if (fb) {
       var an = $('bl-anweisung'), startB = $('bl-bearbeiten-start');
-      function pruefen() { startB.disabled = !darfKi || sendet || an.value.trim().length < 3; }
+      var pruefen = function () { startB.disabled = !darfKi || sendet || an.value.trim().length < 3; };
       an.addEventListener('input', pruefen); pruefen();
       fb.querySelectorAll('[data-vorschlag]').forEach(function (v) { v.addEventListener('click', function () { an.value = (an.value.trim() ? an.value.replace(/\s*$/, '') + ' ' : '') + v.dataset.vorschlag + '.'; pruefen(); an.focus(); }); });
       fb.querySelectorAll('input[name="ersetzen"]').forEach(function (r) { r.addEventListener('change', function () { fb.querySelector('.bl-ersetzen-hinweis').hidden = fb.querySelector('input[name="ersetzen"]:checked').value !== '1'; }); });
@@ -317,7 +317,7 @@
         });
       });
       var fa = $('bl-form-ableiten'), br = fa.querySelector('[name="breite"]'), hz = $('bl-ableiten-hoehe');
-      function hoeheZeigen() { var w = parseInt(br.value, 10); hz.textContent = info.breite && w > 0 ? '→ ' + Math.round(w * info.hoehe / info.breite) + ' px hoch' : ''; }
+      var hoeheZeigen = function () { var w = parseInt(br.value, 10); hz.textContent = info.breite && w > 0 ? '→ ' + Math.round(w * info.hoehe / info.breite) + ' px hoch' : ''; };
       br.addEventListener('input', hoeheZeigen); hoeheZeigen();
       fa.addEventListener('submit', function (e) {
         e.preventDefault(); var k = fa.querySelector('button[type="submit"]'); k.disabled = true;
@@ -328,33 +328,18 @@
     var eu = inhalt.querySelector('[data-entwurf-uebernehmen]'); if (eu) eu.addEventListener('click', function () { aktion({art: 'uebernehmen', pfad: info.pfad}).then(function (d) { if (d && d.ok) bearbeitenOeffnen(d.pfad); }); });
   }
 
-  // ---------- Große Vorschau ----------
+  // ---------- Große Vorschau (gemeinsame Komponente bildzoom.js) ----------
   var bild = $('bl-vorschau-bild'), buehne = $('bl-buehne');
+  zoomer = window.swBildZoom(buehne, bild, $('bl-vorschau-ansicht'));
+  function einpassen() { zoomer.einpassen(); }
   function vorschauZeigen(info) {
     $('bl-vorschau-name').textContent = '/' + info.pfad;
     $('bl-download').href = '/datei/laden?pfad=' + encodeURIComponent(info.pfad) + '&download=1';
     bild.classList.toggle('schach', /\.(png|webp|gif|svg|avif)$/i.test(info.pfad));
-    natB = info.breite || 0; natH = info.hoehe || 0;
-    bild.onload = function () { natB = bild.naturalWidth || natB; natH = bild.naturalHeight || natH; einpassen(); };
-    bild.src = '/datei/laden?pfad=' + encodeURIComponent(info.pfad) + '&t=' + Date.now();
-    if (bild.complete && bild.naturalWidth) bild.onload();
+    zoomer.laden('/datei/laden?pfad=' + encodeURIComponent(info.pfad) + '&t=' + Date.now(), info.breite || 0, info.hoehe || 0);
   }
-  function zoomSetzen(z) { zoom = Math.max(0.05, Math.min(8, z)); if (natB) { bild.style.width = Math.round(natB * zoom) + 'px'; bild.style.height = Math.round(natH * zoom) + 'px'; } $('bl-zoom-wert').textContent = Math.round(zoom * 100) + ' %'; }
-  function einpassen() { if (!natB || !natH) return; var pb = buehne.clientWidth - 48, ph = buehne.clientHeight - 48; zoomSetzen(Math.min(1, pb / natB, ph / natH)); }
-  document.querySelectorAll('[data-zoom]').forEach(function (k) { k.addEventListener('click', function () {
-    var a = k.dataset.zoom; if (a === 'ein') zoomSetzen(zoom * 1.25); else if (a === 'aus') zoomSetzen(zoom / 1.25); else if (a === 'original') zoomSetzen(1); else einpassen();
-  }); });
-  $('bl-zoom-wert').addEventListener('click', function () { zoomSetzen(1); });
-  buehne.addEventListener('wheel', function (e) { if (!e.ctrlKey) return; e.preventDefault(); zoomSetzen(zoom * (e.deltaY < 0 ? 1.1 : 1 / 1.1)); }, {passive: false});
-  (function () { // Verschieben bei vergrößertem Bild
-    var aktiv = false, sx = 0, sy = 0, sl = 0, st = 0;
-    buehne.addEventListener('pointerdown', function (e) { if (e.button !== 0) return; aktiv = true; sx = e.clientX; sy = e.clientY; sl = buehne.scrollLeft; st = buehne.scrollTop; buehne.setPointerCapture(e.pointerId); buehne.classList.add('greift'); });
-    buehne.addEventListener('pointermove', function (e) { if (!aktiv) return; buehne.scrollLeft = sl - (e.clientX - sx); buehne.scrollTop = st - (e.clientY - sy); });
-    ['pointerup', 'pointercancel'].forEach(function (ev) { buehne.addEventListener(ev, function () { aktiv = false; buehne.classList.remove('greift'); }); });
-  })();
   $('bl-vorschau-verwenden').addEventListener('click', function () { if (aktuellerPfad) verwenden([aktuellerPfad]); });
   $('bl-vorschau-mehr').addEventListener('click', function () { if (aktuellerPfad) menueZeigen(aktuellerPfad, this); });
-  if (window.ResizeObserver) new ResizeObserver(function () { if (!$('bl-vorschau-ansicht').hidden) einpassen(); }).observe(buehne);
 
   // ---------- Varianten (Entwürfe) ----------
   function variantenZeigen() { variantenRendern(); zeigen('bl-erstellen', 'bl-varianten-ansicht'); }
