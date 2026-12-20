@@ -28,6 +28,7 @@ $herkunft = match (true) {
     $l['art'] === 'bild' && ($p['aktion'] ?? '') === 'bearbeiten' => ['bildbearbeitung', 'Bildbearbeitung'],
     $l['art'] === 'bild'                                            => ['bild', 'Bildgenerierung'],
     ($l['akteur_typ'] ?? '') === 'zugang'                            => ['api', 'API-Zugang'],
+    ($p['modus'] ?? '') === 'fragen'                                 => ['frage', 'Frage'], // Fragenmodus (Auftrag 20.12.2026, §19): nichts geändert
     ($p['quelle'] ?? '') === 'editor'                                => ['editor', 'Editor'],
     default                                                          => ['assistent', 'KI-Assistent'],
 };
@@ -44,6 +45,8 @@ $ikon = static fn (string $n, int $g = 16): string => '<svg viewBox="0 0 24 24" 
     'stopp'          => '<circle cx="12" cy="12" r="9"/><path d="M9 9h6v6H9z"/>',
     'kopie'          => '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>',
     'verlauf'        => '<path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/>',
+    'frage'          => '<circle cx="12" cy="12" r="9"/><path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7"/><path d="M12 17h.01"/>',
+    'kontext'        => '<path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h7"/>',
 ][$n] . '</svg>';
 [$status, $statusText] = match ($l['status']) {
     'fertig'      => ['fertig', 'Abgeschlossen'],
@@ -66,12 +69,23 @@ $wurzel       = isset($arbeitsordner) ? (string) $arbeitsordner : null; // volle
 $vorhanden    = static fn (string $pfad): bool => $wurzel === null ? true : is_file($wurzel . '/' . $pfad);
 $refVorhanden = array_values(array_filter(array_map(static fn ($r) => ['pfad' => (string) ($r['pfad'] ?? ''), 'name' => (string) ($r['name'] ?? basename((string) ($r['pfad'] ?? ''))), 'breite' => $r['breite'] ?? null, 'hoehe' => $r['hoehe'] ?? null], $referenzen), static fn ($r) => $r['pfad'] !== '' && $vorhanden($r['pfad'])));
 $refJson      = $refVorhanden === [] ? '' : json_encode($refVorhanden, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+// Kontext des Auftrags (§20) als Text: Datei, Bereich oder Dateiliste; leer bei ganzem Projekt
+$kx     = (array) ($p['kontext'] ?? []);
+$kxArt  = (string) ($kx['art'] ?? 'projekt');
+$kxText = match ($kxArt) {
+    'auswahl' => '/' . (string) ($kx['datei'] ?? '') . ' · Zeile ' . (int) ($kx['von'] ?? 0) . '–' . (int) ($kx['bis'] ?? 0),
+    'datei', 'offene', 'dateien' => implode(', ', array_map(static fn ($d) => '/' . $d, (array) ($kx['dateien'] ?? []))),
+    default => '',
+};
+$kxJson = $kxArt === 'projekt' || $kxText === '' ? '' : json_encode(['art' => $kxArt === 'auswahl' ? 'dateien' : $kxArt, 'dateien' => array_values((array) ($kx['dateien'] ?? []))], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+$istFrage = ($p['modus'] ?? '') === 'fragen';
 $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) => ['pfad' => (string) ($r['pfad'] ?? ''), 'name' => (string) ($r['name'] ?? basename((string) ($r['pfad'] ?? ''))), 'breite' => $r['breite'] ?? null, 'hoehe' => $r['hoehe'] ?? null], $referenzen), static fn ($r) => $r['pfad'] !== '' && $vorhanden($r['pfad']))), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 ?>
 <article class="lauf-eintrag <?= $status ?>" id="lauf-<?= esc($l['id'], 'attr') ?>" data-id="<?= esc($l['id'], 'attr') ?>" data-zeit="<?= esc($l['created_at'], 'attr') ?>">
   <div class="le-auftrag">
     <div class="le-meta"><strong><?= esc($l['akteur_name'] ?: 'Unbekannt') ?></strong> · <?= $zeit($l['created_at']) ?><span class="le-herkunft" data-tipp="Herkunft: <?= esc($herkunft[1], 'attr') ?>"><?= $ikon($herkunft[0], 14) ?> <?= esc($herkunft[1]) ?></span></div>
     <div class="le-blase"><div class="le-text lang"><?= esc(preg_replace("/\n{3,}/", "\n\n", $promptText)) ?></div><button type="button" class="le-mehr" hidden>Mehr anzeigen</button></div>
+    <?php if ($kxText !== ''): ?><div class="le-kontext" data-tipp="<?= $istFrage ? 'Die Frage bezog sich auf diesen Kontext' : 'Nur dieser Kontext durfte geändert werden' ?>"><?= $ikon('kontext', 13) ?> <?= esc($kxText) ?></div><?php endif; ?>
     <?php if ($referenzen !== []): ?>
       <div class="le-referenzen" aria-label="Beigegebene Bilder">
         <?php foreach ($referenzen as $r): $rp = (string) ($r['pfad'] ?? ''); $da = $rp !== '' && $vorhanden($rp); ?>
@@ -102,7 +116,7 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
         <span class="le-status <?= $status ?>"><?= $ikon(['fertig' => 'haken', 'fehler' => 'warnung', 'abgebrochen' => 'stopp'][$status] ?? 'uhr', 14) ?> <?= esc($statusText) ?></span>
         <span class="mut">·</span><span data-tipp="Tatsächliche Kosten dieses Auftrags"><?= esc(Kosten::euro((float) $l['kosten_vk_cent'])) ?></span>
         <span class="mut">·</span><button type="button" class="le-link" data-details>Details</button>
-        <?php if ($uebernehmbar): ?><span class="mut">·</span><button type="button" class="le-link" data-uebernehmen data-prompt="<?= esc((string) $l['prompt'], 'attr') ?>"<?= $refJson !== '' ? ' data-bilder="' . esc($refJson, 'attr') . '"' : '' ?> data-tipp="Auftragstext ins Eingabefeld übernehmen – startet nichts">Auftrag übernehmen</button><?php endif; ?>
+        <?php if ($uebernehmbar): ?><span class="mut">·</span><button type="button" class="le-link" data-uebernehmen data-prompt="<?= esc((string) $l['prompt'], 'attr') ?>" data-modus="<?= $istFrage ? 'fragen' : 'bearbeiten' ?>"<?= $kxJson !== '' ? ' data-kontext="' . esc($kxJson, 'attr') . '"' : '' ?><?= $refJson !== '' ? ' data-bilder="' . esc($refJson, 'attr') . '"' : '' ?> data-tipp="Auftragstext ins Eingabefeld übernehmen – startet nichts">Auftrag übernehmen</button><?php endif; ?>
         <?php if (! empty($l['schnappschuss_kennung'])): ?><span class="mut">·</span><a class="le-link" href="/verlauf#s<?= (int) $l['schnappschuss_nachher'] ?>" data-tipp="Zum Eintrag im Verlauf"><?= $ikon('verlauf', 13) ?> <?= esc($l['schnappschuss_kennung']) ?></a><?php endif; ?>
       </div>
       <div class="le-details" hidden>
@@ -110,7 +124,9 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
           <dt>Kennung</dt><dd><code><?= esc($l['id']) ?></code> <button type="button" class="ikon kopieren klein" data-kopieren="<?= esc($l['id'], 'attr') ?>" data-tipp="Kennung kopieren" aria-label="Kennung kopieren"><?= $ikon('kopie', 13) ?></button></dd>
           <dt>Benutzer</dt><dd><?= esc($l['akteur_name'] ?: '–') ?> <span class="mut">(<?= esc($l['akteur_typ']) ?>)</span></dd>
           <dt>Zeitpunkt</dt><dd><?= $zeit($l['created_at']) ?></dd>
-          <dt>Auftragstyp</dt><dd><?= esc($herkunft[1]) ?></dd>
+          <dt>Auftragstyp</dt><dd><?= esc($herkunft[1]) ?><?= $istFrage && ($p['quelle'] ?? '') === 'editor' ? ' <span class="mut">(aus dem Editor)</span>' : '' ?></dd>
+          <dt>Betriebsart</dt><dd><?= $istFrage ? 'Fragen – nur Lesewerkzeuge, keine Änderungen' : 'Bearbeiten' ?></dd>
+          <?php if ($kxText !== ''): ?><dt>Kontext</dt><dd><?= esc($kxText) ?></dd><?php endif; ?>
           <dt>Modell</dt><dd><?= esc($l['modell'] ?: '–') ?> <span class="mut">(Stufe <?= esc($l['stufe']) ?>)</span></dd>
           <dt>Token</dt><dd><?= number_format((int) $l['token_ein'], 0, ',', '.') ?> ein · <?= number_format((int) $l['token_aus'], 0, ',', '.') ?> aus<?= (int) $l['token_cache'] > 0 ? ' · ' . number_format((int) $l['token_cache'], 0, ',', '.') . ' aus dem Cache' : '' ?></dd>
           <dt>Kosten</dt><dd><?= esc(Kosten::euro((float) $l['kosten_vk_cent'])) ?></dd>

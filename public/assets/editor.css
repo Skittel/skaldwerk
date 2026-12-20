@@ -943,3 +943,90 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .tipp-tasten th,.tipp-tasten td{text-align:left;padding:.3rem .7rem .3rem 0;border-bottom:1px solid var(--line);vertical-align:top}
 .tipp-tasten th{font-weight:600;color:var(--mut);font-size:.8rem;text-transform:uppercase;letter-spacing:.04em}
 .tipp-tasten kbd{font:inherit;font-size:.85rem;white-space:nowrap;padding:1px 6px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:#fff}
+
+/* ===== Phase 2 (20.12.2026): Werkzeugbereich Vorschau | KI-Assistent | Beides | Suche, KI-Komponente kompakt, Kontext-Chips ===== */
+.raum.ed .seite{display:flex;flex-direction:column;min-height:0}
+.raum.ed .seite-leiste{display:flex;align-items:center;gap:8px;padding:5px 8px 5px 10px;min-height:40px;border-bottom:1px solid var(--ka-linie,#E5E9EF);background:#fff}
+.raum.ed .seite-leiste .umschalter.klein{flex:none}
+.raum.ed .seite-zu{margin-left:auto;width:28px;height:28px;color:var(--nav-ink)}
+.seite-koerper{flex:1;min-height:0;display:grid;grid-template-rows:minmax(0,var(--h1,55fr)) 6px minmax(0,var(--h2,45fr))}
+.seite.w-vorschau .seite-koerper{grid-template-rows:minmax(0,1fr) 0 0}
+.seite.w-ki .seite-koerper,.seite.w-suche .seite-koerper{grid-template-rows:0 0 minmax(0,1fr)}
+.seite.w-vorschau .seite-ki-block,.seite.w-vorschau .griff-h,.seite.w-ki .seite-vorschau-block,.seite.w-ki .griff-h,.seite.w-suche .seite-vorschau-block,.seite.w-suche .griff-h,.seite.w-suche .seite-ki-block,.seite:not(.w-suche) .seite-suche-block{display:none}
+.seite.w-suche .seite-suche-block{display:flex;grid-row:3}
+.seite-vorschau-block{display:flex;flex-direction:column;min-height:0;background:var(--ka-flaeche,#F5F7FA)}
+.vorschau-leiste{display:flex;align-items:center;gap:8px;padding:4px 8px;background:#fff;border-bottom:1px solid var(--ka-linie,#E5E9EF);flex:none;min-height:36px}
+.vorschau-leiste .ki-werkzeuge-rechts{margin-left:auto;display:flex;align-items:center;gap:2px}
+.vorschau-leiste .ikon{width:28px;height:28px}
+.vorschau-leiste .ikon:disabled{opacity:.35}
+.raum.ed .seite-vorschau{flex:1;min-height:0;padding:8px}
+.griff-h{height:6px;background:var(--line);cursor:row-resize;position:relative;touch-action:none}
+.griff-h::after{content:"";position:absolute;inset:-3px 0}
+.griff-h:hover,.seite.zieht .griff-h{background:var(--akzent2)}
+.seite.zieht iframe{pointer-events:none}
+.seite-ki-block,.seite-suche-block{min-height:0;display:flex;flex-direction:column;background:#fff;border-top:1px solid var(--ka-linie,#E5E9EF)}
+.seite.w-ki .seite-ki-block{border-top:0}
+.seite-ki-block .ki-assistent{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.raum.ed .seite-ki,.raum.ed .ki-datei,.raum.ed .ki-stand{display:none}
+.raum.ed.ki-sperre .ed-status{background:#FFF4E5;color:#B45309}
+
+/* KI-Komponente: Kopfzeile mit Betriebsart und Kontext */
+.ki-kopfzeile{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ki-modus{flex:none}
+.ki-modus button[data-modus="fragen"].aktiv{color:#7b2fb5}
+.ki-kontext{display:flex;align-items:center;gap:4px;flex:1;min-width:0;flex-wrap:wrap}
+.ki-kontext-chips{display:inline-flex;align-items:center;gap:4px;flex-wrap:wrap;min-width:0}
+.ki-chip{display:inline-flex;align-items:center;gap:2px;max-width:16rem;padding:2px 4px 2px 8px;border-radius:999px;background:var(--nav-aktiv-bg,#D5F5F1);color:var(--nav-aktiv-ink,#076B63);font-size:12.5px;font-weight:600;line-height:1.4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;border:0;font-family:inherit}
+.ki-chip.ganz{padding-right:8px;background:var(--ka-flaeche,#F5F7FA);color:var(--ka-text);font-weight:500}
+.ki-chip.still{padding-right:8px;background:none;color:var(--ka-sek);font-weight:400;font-style:italic}
+.ki-chip.veraltet{background:#FFF4E5;color:#B45309}
+.ki-chip.mehr,.ki-chip.aktion{cursor:pointer;background:#fff;border:1px dashed #B9EBE6;padding-right:8px}
+.ki-chip.mehr:hover,.ki-chip.aktion:hover{background:var(--nav-hover-bg)}
+.ki-chip-weg{border:0;background:none;color:inherit;font:inherit;font-size:14px;line-height:1;width:18px;height:18px;border-radius:50%;cursor:pointer;padding:0;display:inline-flex;align-items:center;justify-content:center;opacity:.75}
+.ki-chip-weg:hover{opacity:1;background:rgba(7,107,99,.15)}
+.modus-fragen .ki-chip:not(.ganz):not(.still):not(.veraltet){background:#F1E6FB;color:#5B21B6}
+.modus-fragen .ki-chip-weg:hover{background:rgba(91,33,182,.15)}
+.ki-kontext-wahl{position:relative;flex:none}
+.ki-kontext-knopf{display:inline-flex;align-items:center;gap:3px;font:inherit;font-size:12.5px;padding:3px 6px 3px 8px;border:1px solid var(--ka-linie,#E5E9EF);border-radius:999px;background:#fff;color:var(--ka-sek);cursor:pointer}
+.ki-kontext-knopf:hover,.ki-kontext-knopf[aria-expanded="true"]{background:var(--nav-hover-bg);color:var(--nav-hover-ink);border-color:#B9EBE6}
+.ki-kontext-menue{position:absolute;right:0;bottom:calc(100% + 6px);z-index:40;min-width:14rem;padding:4px;background:#fff;border:1px solid var(--ka-linie,#E5E9EF);border-radius:8px;box-shadow:0 8px 24px rgba(16,35,63,.16);display:flex;flex-direction:column}
+.ki-kontext-menue[hidden]{display:none}
+.ki-kontext-menue button{text-align:left;font:inherit;font-size:13px;padding:6px 10px;border:0;background:none;border-radius:6px;color:var(--ka-text);cursor:pointer}
+.ki-kontext-menue button:hover{background:var(--nav-hover-bg);color:var(--nav-hover-ink)}
+.ki-kontext-menue button.aktiv{font-weight:600;color:var(--nav-aktiv-ink)}
+.ki-kontext-menue button:disabled{opacity:.4;cursor:default;background:none}
+.ki-kontext-hinweis{font-size:12px;margin:-4px 0 8px}
+.ki-kontext-dialog{width:min(36rem,92vw)}
+.ki-kontext-dialog h3{margin:0 0 .3rem;font-size:1.05rem}
+.ki-kontext-dialog>input{display:block;width:100%;font:inherit;font-size:13.5px;padding:6px 10px;border:1px solid #D0D5DD;border-radius:6px;margin:.4rem 0}
+.ki-kontext-liste{max-height:50vh;overflow:auto;border:1px solid var(--ka-linie,#E5E9EF);border-radius:6px;padding:4px}
+.ki-kontext-eintrag{display:flex;align-items:center;gap:8px;padding:4px 8px;border-radius:5px;font-size:13.5px;cursor:pointer}
+.ki-kontext-eintrag:hover{background:var(--nav-hover-bg)}
+.ki-kontext-eintrag small{color:var(--ka-sek);margin-left:auto;font-size:12px}
+.ki-kontext-dialog menu{display:flex;align-items:center;gap:8px;margin:.8rem 0 0;padding:0}
+.ki-kontext-dialog menu .mut{flex:1;font-size:12.5px}
+.le-kontext{display:inline-flex;align-items:center;gap:4px;margin-top:4px;font-size:12px;color:var(--ka-sek);max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.le-herkunft:empty{display:none}
+
+/* Kompakte Darstellung im Editor (§18) */
+.ki-assistent.kompakt{font-size:13.5px}
+.ki-assistent.kompakt .ki-verlauf{padding:10px 12px}
+.ki-assistent.kompakt .lauf-eintrag{margin-bottom:16px}
+.ki-assistent.kompakt .le-blase{padding:8px 10px;border-radius:10px 10px 4px 10px}
+.ki-assistent.kompakt .le-antwort{margin-top:10px;max-width:100%}
+.ki-assistent.kompakt .le-meta{font-size:12px;margin-bottom:5px}
+.ki-assistent.kompakt .ki-eingabe{padding:8px 10px 10px}
+.ki-assistent.kompakt .ki-feld textarea{min-height:64px;padding:10px 40px 10px 12px;font-size:14px;border-radius:10px}
+.ki-assistent.kompakt .ki-feld .ki-gross{top:6px;right:6px}
+.ki-assistent.kompakt .ki-fuss{gap:6px;margin-top:8px}
+.ki-assistent.kompakt .ki-start{padding:.4rem .7rem;font-size:13px}
+.ki-assistent.kompakt .ki-mitte{min-width:0}
+.ki-assistent.kompakt .menue-verbrauch summary{font-size:12px;padding:3px 6px}
+.ki-assistent.kompakt .ki-balken{min-width:60px}
+.ki-assistent.kompakt .ki-willkommen{margin:3vh auto 16px;max-width:30rem}
+.ki-assistent.kompakt .ki-willkommen h3{font-size:15px}
+.ki-assistent.kompakt .ki-willkommen p{font-size:13.5px}
+.ki-assistent.kompakt .ki-kopfzeile{margin-bottom:6px}
+.ki-assistent.kompakt .ki-neuester{bottom:calc(var(--ki-eingabe-h,150px) + 8px)}
+.ki-assistent [hidden]{display:none!important}
+@media (max-width:1500px){.ki-assistent.kompakt .ki-stufe{display:none}}

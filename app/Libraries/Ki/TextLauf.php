@@ -8,6 +8,7 @@ use Anthropic\Client;
 use Anthropic\Core\Exceptions\APIStatusException;
 use Anthropic\Messages\ToolUseBlock;
 use App\Libraries\Arbeitsstand;
+use App\Libraries\Dateien;
 use App\Libraries\Protokoll;
 use CodeIgniter\I18n\Time;
 use Throwable;
@@ -25,6 +26,13 @@ final class TextLauf
     private array $zaehler;
     private float $start;
     private string $modell;
+    /** Betriebsart (Auftrag 20.12.2026, §19): bearbeiten | fragen */
+    private string $modus = 'bearbeiten';
+    /** Kontext (§20): art projekt|datei|auswahl|offene|dateien, dateien[], bei auswahl datei/von/bis/text */
+    private array $kontext = [];
+    private Dateien $dateien;
+    /** Ursprünglicher Inhalt der Datei mit markiertem Bereich (für die Umfangsprüfung nach dem Lauf) */
+    private ?string $auswahlOriginal = null;
 
     public function __construct(private string $laufId)
     {
@@ -46,6 +54,15 @@ final class TextLauf
             db_connect()->table('ki_laeufe')->where('id', $this->laufId)->update(['kosten_ek_cent' => $this->zaehler['kosten_ek_cent'], 'kosten_vk_cent' => $this->zaehler['kosten_vk_cent']]);
         });
         $this->werkzeuge->bildStufe = (string) $this->lauf['stufe'];
+        $this->dateien = new Dateien($this->arbeit);
+        $param = (array) json_decode((string) ($this->lauf['parameter'] ?? '{}'), true);
+        $this->modus   = ($param['modus'] ?? 'bearbeiten') === 'fragen' ? 'fragen' : 'bearbeiten';
+        $this->kontext = (array) ($param['kontext'] ?? []);
+        $this->werkzeuge->nurLesen   = $this->modus === 'fragen';
+        $this->werkzeuge->schreibbar = $this->modus === 'fragen' ? [] : $this->umfang();
+        if (($this->kontext['art'] ?? '') === 'auswahl' && is_file($this->dateien->voll((string) $this->kontext['datei']))) {
+            $this->auswahlOriginal = $this->dateien->lesen((string) $this->kontext['datei']);
+        }
         $this->start     = microtime(true);
         $cfgKi           = config('Ki');
         $this->modell    = $this->lauf['stufe'] === 'gruendlich' ? $cfgKi->anthropic['modellGruendlich'] : $cfgKi->anthropic['modellStandard'];
@@ -68,7 +85,16 @@ final class TextLauf
             log_message('error', 'KI-Lauf ' . $this->laufId . ': ' . $e->getMessage() . "\n" . $e->getTraceAsString());
         }
 
-        // Schnappschuss, wenn sich etwas geändert hat
+        // Umfang nachprüfen (§20): bei markiertem Quellcode darf nur der Bereich geändert sein, sonst wird die Datei zurückgesetzt
+        $umfangHinweis = $this->auswahlNachpruefen();
+        if ($this->werkzeuge->abgewiesen !== []) {
+            $umfangHinweis .= ($umfangHinweis !== '' ? "\n" : '') . 'Nicht ausgeführt, weil außerhalb des gewählten Kontexts: ' . implode(', ', array_map(static fn ($p) => '/' . $p, array_keys($this->werkzeuge->abgewiesen))) . '.';
+        }
+        if ($umfangHinweis !== '') {
+            $hinweis = ($hinweis !== null ? $hinweis . "\n" : '') . $umfangHinweis;
+        }
+
+        // Schnappschuss, wenn sich etwas geändert hat (im Fragenmodus nie – es gibt keine Schreibwerkzeuge)
         $nachher = null;
         $dateien = array_keys($this->werkzeuge->geaendert);
         if ($dateien !== []) {
@@ -92,6 +118,7 @@ final class TextLauf
             'kosten_ek_cent' => $this->zaehler['kosten_ek_cent'], 'kosten_vk_cent' => $this->zaehler['kosten_vk_cent'], 'faktor' => $this->webseite['faktor'],
             'dauer_s' => $dauer, 'dateien' => json_encode($dateien, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES), 'ergebnis' => $ergebnis,
             'prompt' => mb_substr($this->lauf['prompt'], 0, 10000), 'schnappschuss_vorher' => $vorher ?: null, 'schnappschuss_nachher' => $nachher,
+            'modus' => $this->modus, 'kontext' => $this->kontext === [] ? null : json_encode(array_diff_key($this->kontext, ['text' => 1]), JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
         ]);
     }
 
@@ -105,9 +132,12 @@ final class TextLauf
             'role'    => 'user',
             'content' => [
                 ['type' => 'text', 'text' => "Aktuelle Dateien der Webseite:\n" . $this->werkzeuge->liste()],
-                ['type' => 'text', 'text' => "Auftrag:\n" . $this->lauf['prompt']],
             ],
         ]];
+        foreach ($this->kontextBloecke() as $block) {
+            $messages[0]['content'][] = ['type' => 'text', 'text' => $block];
+        }
+        $messages[0]['content'][] = ['type' => 'text', 'text' => ($this->modus === 'fragen' ? "Frage:\n" : "Auftrag:\n") . $this->lauf['prompt']];
         // Vom Nutzer in der Bilderverwaltung ausgewählte Bilder (Stefan, 20.12.2026): nur Pfade und Maße,
         // keine Bilddaten – das Modell arbeitet mit den Dateien der Webseite, nicht mit dem Bildinhalt.
         $referenzen = (array) ((((array) json_decode((string) ($this->lauf['parameter'] ?? '{}'), true))['bild_referenzen']) ?? []);
@@ -118,7 +148,7 @@ final class TextLauf
             }
             $messages[0]['content'][] = ['type' => 'text', 'text' => "Vom Nutzer ausgewählte Bilder (vorhandene Dateien dieser Webseite):\n" . implode("\n", $zeilen) . "\n\nWenn der Auftrag von „Bild 1“, „Bild 2“ … spricht, sind genau diese Dateien gemeint. Binde sie über ihre Pfade ein; lade und erzeuge dafür keine neuen Bilder. Den Bildinhalt kennst du nicht – richte dich nach Dateiname und Auftrag."];
         }
-        $tools   = Werkzeuge::definitionen();
+        $tools   = Werkzeuge::definitionen($this->modus === 'fragen'); // Fragenmodus: nur Lesewerkzeuge (§19)
         if (! empty($cfgKi->internet['an'])) {
             // Server-Werkzeuge bei Anthropic: Suche und Seitenabruf laufen dort, nicht hier
             $tools[] = ['type' => 'web_search_20260209', 'name' => 'web_search', 'maxUses' => (int) $cfgKi->internet['maxSuchen']];
@@ -222,6 +252,18 @@ final class TextLauf
         $w = $this->webseite;
         $stil = trim((string) ($w['stilprofil'] ?? ''));
 
+        if ($this->modus === 'fragen') {
+            return "Du bist Webentwickler und berätst die Person, die eine kleine statische Webseite pflegt. Du beantwortest Fragen zur Webseite und zu ihrem Quellcode.\n\n"
+                . "Webseite: " . '„' . "{$w['name']}" . '“' . ", Kennung {$w['kennung']}, Sprache der Inhalte: " . ($w['sprache'] ?: 'de') . ".\n\n"
+                . "Regeln:\n"
+                . "- Du hast nur Lesewerkzeuge (dateien_auflisten, datei_lesen, bild_ansehen) und kannst nichts ändern. Lies die Dateien, die für die Frage nötig sind, nicht mehr.\n"
+                . "- Dateipfade beginnen mit / und meinen die Wurzel der Webseite; in den Werkzeugen gibst du sie ohne führenden / an.\n"
+                . "- Gemeinsame Teile (Kopf, Fuß) liegen in teile/ und werden per <!--#include virtual=\"/teile/kopf.html\" --> eingebunden; Skaldwerk setzt das beim Ausliefern zusammen.\n"
+                . "- Antworte konkret mit Dateipfaden und Zeilen- oder Selektorangaben, wo das hilft. Erfinde nichts; was du nicht aus den Dateien oder dem Internet weißt, sagst du offen.\n"
+                . "- Wenn eine Änderung sinnvoll wäre, beschreibe sie so, dass die Person sie selbst umsetzen oder als Auftrag im Bearbeiten-Modus geben kann.\n\n"
+                . "Antworte auf Deutsch, knapp und gut gegliedert. Aufzählungen mit - und kurze Codeausschnitte in `Backticks` sind erlaubt, längere Codeblöcke nicht.";
+        }
+
         return "Du bist Webentwickler und Redakteur für eine kleine statische Webseite und arbeitest direkt in ihren Dateien.\n\n"
             . "Webseite: „{$w['name']}“, Kennung {$w['kennung']}, Sprache der Inhalte: " . ($w['sprache'] ?: 'de') . ".\n"
             . ($stil !== '' ? "Stilprofil der Webseite (einhalten):\n{$stil}\n\n" : '')
@@ -239,6 +281,80 @@ final class TextLauf
             . "- Bilder: bild_erzeugen für neue Fotos und Grafiken, medium_herunterladen für vorhandene aus dem Netz (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
             . "- Arbeite zügig: nicht mehr Dateien lesen als nötig, keine Zwischenberichte.\n\n"
             . "Antworte am Ende auf Deutsch in wenigen Sätzen: was geändert wurde, welche Dateien betroffen sind, offene Platzhalter oder Fragen. Kein Markdown, keine Codeblöcke in der Antwort.";
+    }
+
+    /** Änderbare Pfade laut Kontext (§20); null = ganzes Projekt */
+    private function umfang(): ?array
+    {
+        return match ($this->kontext['art'] ?? 'projekt') {
+            'datei', 'offene', 'dateien' => array_values(array_map('strval', (array) ($this->kontext['dateien'] ?? []))),
+            'auswahl' => [(string) ($this->kontext['datei'] ?? '')],
+            default   => null,
+        };
+    }
+
+    /**
+     * Kontextblöcke für die erste Nachricht: welche Dateien gemeint sind, was geändert werden darf,
+     * bei markiertem Quellcode der Bereich selbst (mit Zeilennummern zur Orientierung).
+     * @return string[]
+     */
+    private function kontextBloecke(): array
+    {
+        $art = $this->kontext['art'] ?? 'projekt';
+        $bloecke = [];
+        if ($this->modus === 'fragen') {
+            $bloecke[] = 'Modus: Frage. Du beantwortest die Frage und änderst nichts; es stehen nur Lesewerkzeuge bereit.';
+        }
+        $pfade = array_map(static fn ($p) => '/' . $p, (array) ($this->kontext['dateien'] ?? []));
+        if ($art === 'datei' || $art === 'offene' || $art === 'dateien') {
+            $bloecke[] = ($this->modus === 'fragen' ? 'Die Frage bezieht sich auf: ' : 'Kontext des Auftrags: ') . implode(', ', $pfade) . '.'
+                . ($this->modus === 'fragen' ? ' Andere Dateien darfst du zum Verständnis lesen.' : ' Nur diese Dateien darfst du ändern; andere Dateien darfst du lesen. Verlangt die Aufgabe Änderungen an weiteren Dateien, führe sie nicht aus, sondern nenne sie am Ende und schlage vor, den Kontext zu erweitern.');
+        } elseif ($art === 'auswahl') {
+            $datei = (string) ($this->kontext['datei'] ?? '');
+            $von   = (int) ($this->kontext['von'] ?? 1);
+            $zeilen = explode("\n", (string) ($this->kontext['text'] ?? ''));
+            $nummeriert = implode("\n", array_map(static fn ($z, $i) => str_pad((string) ($von + $i), 4, ' ', STR_PAD_LEFT) . '  ' . $z, $zeilen, array_keys($zeilen)));
+            $bloecke[] = "Markierter Quellcode in /{$datei}, Zeilen {$von}–" . (int) ($this->kontext['bis'] ?? $von) . " (Zeilennummern nur zur Orientierung, sie stehen nicht in der Datei):\n" . $nummeriert
+                . ($this->modus === 'fragen' ? "\n\nDie Frage bezieht sich auf diesen Bereich; den Rest der Datei und andere Dateien darfst du zum Verständnis lesen." : "\n\nNur dieser Bereich darf geändert werden: lies die Datei, dann datei_ersetzen mit genau dem markierten Text (oder einem Teil davon) als \"alt\". Alles außerhalb des Bereichs bleibt unverändert; Änderungen außerhalb werden verworfen. Braucht die Aufgabe mehr, nenne es am Ende und schlage vor, den Kontext zu erweitern.");
+        }
+
+        return $bloecke;
+    }
+
+    /**
+     * Nach dem Lauf: Bei markiertem Quellcode muss alles vor und nach dem Bereich unverändert sein.
+     * Sonst wird die Datei auf den Stand vor dem Lauf zurückgesetzt (keine ungeprüfte Übernahme, §20).
+     */
+    private function auswahlNachpruefen(): string
+    {
+        if ($this->auswahlOriginal === null || ($this->kontext['art'] ?? '') !== 'auswahl') {
+            return '';
+        }
+        $datei = (string) $this->kontext['datei'];
+        if (! isset($this->werkzeuge->geaendert[$datei])) {
+            return '';
+        }
+        if (! is_file($this->dateien->voll($datei))) {
+            $this->dateien->schreiben($datei, $this->auswahlOriginal);
+
+            return "/{$datei} wurde gelöscht, obwohl nur der markierte Bereich geändert werden durfte; die Datei wurde wiederhergestellt.";
+        }
+        $neu    = $this->dateien->lesen($datei);
+        $zeilen = explode("\n", $this->auswahlOriginal);
+        $von    = max(1, (int) ($this->kontext['von'] ?? 1));
+        $bis    = min(count($zeilen), max($von, (int) ($this->kontext['bis'] ?? $von)));
+        $vorher = implode("\n", array_slice($zeilen, 0, $von - 1));
+        $nachher = implode("\n", array_slice($zeilen, $bis));
+        $okVor  = $von === 1 || str_starts_with($neu, $vorher . "\n");
+        $okNach = $bis === count($zeilen) || str_ends_with($neu, "\n" . $nachher);
+        if ($okVor && $okNach && strlen($neu) >= strlen($vorher) + strlen($nachher)) {
+            return '';
+        }
+        $this->dateien->schreiben($datei, $this->auswahlOriginal);
+        unset($this->werkzeuge->geaendert[$datei]);
+        $this->zaehler['dateien'] = array_keys($this->werkzeuge->geaendert);
+
+        return "Die Änderungen in /{$datei} gingen über den markierten Bereich (Zeilen {$von}–{$bis}) hinaus und wurden verworfen; die Datei ist unverändert. Für größere Änderungen bitte den Kontext erweitern.";
     }
 
     private function verbuchen(\Anthropic\Messages\Usage $u): void

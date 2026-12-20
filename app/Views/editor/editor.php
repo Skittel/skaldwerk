@@ -43,7 +43,7 @@ $ansichten  = \App\Controllers\Editor\Vorschauseite::ANSICHTEN;
 $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 ?>
 <div class="raum ed" id="raum"
-  data-schreiben="<?= $schreiben ? '1' : '0' ?>" data-hochladen="<?= $hochladen ? '1' : '0' ?>" data-ki="<?= $darfKi && $haelt && ! $kiAktiv ? '1' : '0' ?>"
+  data-schreiben="<?= $schreiben ? '1' : '0' ?>" data-hochladen="<?= $hochladen ? '1' : '0' ?>" data-ki="<?= $darfKi ? '1' : '0' ?>"
   data-haelt="<?= $haelt ? '1' : '0' ?>" data-ki-aktiv="<?= $kiAktiv ? '1' : '0' ?>"
   data-webseite="<?= esc($webseite['kennung'], 'attr') ?>" data-benutzer="<?= esc((string) $sitzung['benutzer_id'], 'attr') ?>"
   data-vorschau="<?= esc((string) ($vorschauUrl ?? ''), 'attr') ?>" data-lesehinweis="<?= esc($lesehinweis, 'attr') ?>"
@@ -134,32 +134,47 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 
   <aside class="seite" id="seite" aria-label="Werkzeuge">
     <div class="seite-leiste">
-      <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#seite-geraet">
-        <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>" data-tipp="<?= esc($name) ?> · <?= $b ?> × <?= $h ?>"><?= esc($name) ?></button><?php endforeach; ?>
+      <nav class="umschalter klein" id="seite-werkzeuge" aria-label="Werkzeugbereich">
+        <button type="button" data-werkzeug="vorschau" aria-pressed="false">Vorschau</button>
+        <button type="button" data-werkzeug="ki" aria-pressed="false">KI-Assistent</button>
+        <button type="button" data-werkzeug="beides" class="aktiv" aria-pressed="true">Beides</button>
+        <button type="button" data-werkzeug="suche" aria-pressed="false">Suche</button>
       </nav>
-      <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
-      <div class="ki-werkzeuge-rechts">
-        <button type="button" class="ikon" id="seite-neu-laden" data-tipp="Vorschau aktualisieren" aria-label="Vorschau aktualisieren"><?= $ikon('neu-laden') ?></button>
-        <a class="ikon" id="seite-gross" data-gross="/vorschau?ansicht={a}" href="/vorschau?ansicht=desktop" target="skaldwerk-vorschau" data-tipp="Vorschau in neuem Tab öffnen" aria-label="Vorschau in neuem Tab öffnen"><?= $ikon('tab') ?></a>
-      </div>
+      <button type="button" class="ikon seite-zu" data-befehl="seite" data-tipp="Werkzeugbereich ausblenden" aria-label="Werkzeugbereich ausblenden"><?= $ikon('zu') ?></button>
     </div>
-    <div class="seite-vorschau rahmen-platz">
-      <?php if ($vorschauUrl): ?>
-        <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
-      <?php else: ?>
-        <p class="mut" style="padding:1rem">Keine Vorschau verfügbar.</p>
-      <?php endif; ?>
+    <div class="seite-koerper" id="seite-koerper">
+      <section class="seite-vorschau-block" id="seite-vorschau-block" aria-label="Vorschau">
+        <div class="vorschau-leiste">
+          <nav class="umschalter klein" aria-label="Ansicht" data-umschalter="#seite-geraet">
+            <?php foreach ($ansichten as $k => [$b, $h, $name]): ?><button type="button" data-b="<?= $b ?>" data-h="<?= $h ?>" data-ansicht="<?= $k ?>" class="<?= $k === 'desktop' ? 'aktiv' : '' ?>" data-tipp="<?= esc($name) ?> · <?= $b ?> × <?= $h ?>"><?= esc($name) ?></button><?php endforeach; ?>
+          </nav>
+          <span class="mut klein rahmen-zeit" id="zeit-seite"></span>
+          <div class="ki-werkzeuge-rechts">
+            <button type="button" class="ikon" id="seite-diese" data-tipp="Bearbeitete Seite in der Vorschau anzeigen" aria-label="Bearbeitete Seite in der Vorschau anzeigen" disabled><?= $ikon('seite') ?></button>
+            <button type="button" class="ikon" id="seite-neu-laden" data-tipp="Vorschau aktualisieren" aria-label="Vorschau aktualisieren"><?= $ikon('neu-laden') ?></button>
+            <a class="ikon" id="seite-gross" data-gross="/vorschau?ansicht={a}" href="/vorschau?ansicht=desktop" target="skaldwerk-vorschau" data-tipp="Vorschau in neuem Tab öffnen" aria-label="Vorschau in neuem Tab öffnen"><?= $ikon('tab') ?></a>
+          </div>
+        </div>
+        <div class="seite-vorschau rahmen-platz">
+          <?php if ($vorschauUrl): ?>
+            <div class="geraet-auto" id="seite-geraet" style="--b:1280px;--h:800px"><iframe id="seite-rahmen" src="<?= esc($vorschauUrl, 'attr') ?>" width="1280" height="800" title="Vorschau" data-zeit="zeit-seite"></iframe></div>
+          <?php else: ?>
+            <p class="mut" style="padding:1rem">Keine Vorschau verfügbar.</p>
+          <?php endif; ?>
+        </div>
+      </section>
+      <div class="griff-h" id="seite-griff" role="separator" aria-orientation="horizontal" title="Höhe ziehen · Doppelklick: Vorgabe"></div>
+      <section class="seite-ki-block" id="seite-ki-block" aria-label="KI-Assistent">
+        <?php if ($darfKi): ?>
+          <?= view('editor/_ki_assistent', ['kompakt' => true, 'quelle' => 'editor', 'laeufe' => $laeufe, 'weitere' => $weitere, 'stufen' => $stufen, 'limit' => $limit, 'vorgabe' => $vorgabe, 'referenzen' => $referenzen, 'maxBilder' => $maxBilder, 'kiStand' => $kiStand, 'haelt' => $haelt, 'kiAktiv' => $kiAktiv, 'rechte' => $rechte, 'sperre' => $sperre, 'webseite' => $webseite, 'arbeitsordner' => $arbeitsordner]) ?>
+        <?php else: ?>
+          <p class="mut klein" style="padding:1rem">Für KI-Aufträge fehlt dieser Sitzung das Recht.</p>
+        <?php endif; ?>
+      </section>
+      <section class="seite-suche-block" id="seite-suche-block" aria-label="Suche" hidden>
+        <p class="mut" style="padding:1rem">Die projektweite Textsuche und die Farbanalyse folgen in Phase 3 des Umbaus.</p>
+      </section>
     </div>
-    <?php if ($darfKi): ?>
-    <div class="seite-ki">
-      <form method="post" action="/ki/starten" class="ki-datei" id="ki-datei"><?= csrf_field() ?><input type="hidden" name="stufe" value="standard"><input type="hidden" name="quelle" value="editor">
-        <textarea name="prompt" id="ki-datei-prompt" rows="3" required minlength="3" aria-label="Auftrag an die KI zu dieser Datei" placeholder="Was möchten Sie ändern oder erstellen? (Strg + Enter startet)"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>></textarea>
-        <button class="knopf primaer" type="submit" data-tipp="Strg + Enter"<?= $haelt && ! $kiAktiv ? '' : ' disabled' ?>><?= $ikon('sparkles', 15) ?> Auftrag starten</button>
-      </form>
-      <div class="ki-stand" id="ki-stand" hidden></div>
-      <?php if ($kiAktiv): ?><p class="mut klein">Ein KI-Auftrag wird gerade bearbeitet – <a href="/ki">zum KI-Assistenten</a>.</p><?php elseif (! $haelt): ?><p class="mut klein">Zum Starten bitte zuerst „<?= esc($knopfText) ?>“ auswählen.</p><?php endif; ?>
-    </div>
-    <?php endif; ?>
   </aside>
 </div>
 
@@ -203,6 +218,8 @@ $daten = ['baum' => $baum, 'datei' => $datei, 'start' => $start];
 <script src="/assets/farben.js?v=<?= filemtime(FCPATH . 'assets/farben.js') ?>"></script>
 <script src="/assets/bildzoom.js?v=<?= filemtime(FCPATH . 'assets/bildzoom.js') ?>"></script>
 <script src="/assets/rahmen.js?v=<?= filemtime(FCPATH . 'assets/rahmen.js') ?>"></script>
+<script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
+<script src="/assets/ki.js?v=<?= filemtime(FCPATH . 'assets/ki.js') ?>"></script>
 <script src="/assets/editor.js?v=<?= filemtime(FCPATH . 'assets/editor.js') ?>"></script>
 </body>
 </html>

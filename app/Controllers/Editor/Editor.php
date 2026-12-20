@@ -7,6 +7,7 @@ namespace App\Controllers\Editor;
 use App\Libraries\Arbeitsstand;
 use App\Libraries\Dateien;
 use App\Libraries\Hostweiche;
+use App\Libraries\Ki\Kosten;
 use App\Libraries\Protokoll;
 use App\Libraries\Sperre;
 use App\Models\SitzungModel;
@@ -24,7 +25,7 @@ class Editor extends EditorBasis
         }
         $start = $datei !== '' ? DateiAktionen::dateiDaten($this->dateien, $datei) : null;
 
-        return view('editor/editor', $this->ansicht() + [
+        return view('editor/editor', $this->ansicht() + $this->assistentDaten() + [
             'baum'  => $this->dateien->baum(),
             'datei' => $datei,
             'start' => $start,
@@ -60,6 +61,82 @@ class Editor extends EditorBasis
     }
 
     /** Gemeinsame Daten für Kopf und Schale */
+    /** Einträge je Seite im KI-Auftragsverlauf */
+    protected const KI_SEITE = 20;
+    /** Höchstzahl an Bildern, die einem Auftrag beigegeben werden können (Stefan, 20.12.2026) */
+    public const KI_MAX_BILDER = 12;
+
+    /**
+     * Daten für die wiederverwendbare Komponente editor/_ki_assistent (Auftrag 20.12.2026, §18):
+     * dieselben für den eigenständigen Assistenten (/ki) und den Werkzeugbereich des Editors.
+     */
+    protected function assistentDaten(): array
+    {
+        $laeufe = $this->laeufeAb(null);
+
+        return [
+            'arbeitsordner' => $this->dateien->voll(''),
+            'laeufe'     => $laeufe['zeilen'],
+            'weitere'    => $laeufe['weitere'],
+            'stufen'     => $this->stufen(),
+            'limit'      => Kosten::limitStand($this->webseite),
+            'vorgabe'    => mb_substr(trim((string) $this->request->getGet('prompt')), 0, 20000), // aus der Tipps-Seite (20.12.2026)
+            // aus der Bilderverwaltung übergebene Bilder (?bilder=a,b) – nur geprüfte Dateien der Webseite
+            'referenzen' => $this->referenzen(array_filter(explode(',', (string) $this->request->getGet('bilder')))),
+            'maxBilder'  => self::KI_MAX_BILDER,
+            'kiStand'    => Ki::standDaten($this->webseite),
+        ];
+    }
+
+    /** @return string[] erlaubte Modellstufen dieser Sitzung in der Reihenfolge von SitzungModel::STUFEN */
+    protected function stufen(): array
+    {
+        return array_values(array_intersect(SitzungModel::STUFEN, (array) json_decode((string) $this->sitzung['ki_modelle'], true) ?: ['standard']));
+    }
+
+    /**
+     * Bildreferenzen prüfen: normalisierter Pfad, vorhandene Bilddatei dieser Webseite, keine Doppelten,
+     * höchstens KI_MAX_BILDER. Liefert [nummer, pfad, name, breite, hoehe] in der übergebenen Reihenfolge.
+     */
+    protected function referenzen(array $roh): array
+    {
+        $erg = [];
+        foreach ($roh as $r) {
+            $p = Dateien::normalisieren((string) $r);
+            if ($p === null || $p === '' || ! Dateien::istBild($p) || ! is_file($this->dateien->voll($p)) || isset($erg[$p])) {
+                continue;
+            }
+            [$b, $h] = \App\Libraries\Bild\Galerie::masse($this->dateien->voll($p), $p);
+            $erg[$p] = ['nummer' => count($erg) + 1, 'pfad' => $p, 'name' => basename($p), 'breite' => $b, 'hoehe' => $h];
+            if (count($erg) >= self::KI_MAX_BILDER) {
+                break;
+            }
+        }
+
+        return array_values($erg);
+    }
+
+    /** Neueste Läufe (alle Zustände), ältere zuerst; mit Schnappschuss-Kennung und Zusammenfassung */
+    protected function laeufeAb(?string $vor): array
+    {
+        $q = db_connect()->table('ki_laeufe l')->select('l.*, s.kennung AS schnappschuss_kennung, s.zusammenfassung AS zusammenfassung')
+            ->join('schnappschuesse s', 's.id = l.schnappschuss_nachher', 'left')->where('l.webseite_id', $this->webseite['id']);
+        if ($vor !== null) {
+            $q->where('l.created_at <', $vor);
+        }
+        $zeilen = $q->orderBy('l.created_at', 'DESC')->orderBy('l.id', 'DESC')->limit(self::KI_SEITE + 1)->get()->getResultArray();
+        $weitere = count($zeilen) > self::KI_SEITE;
+        $zeilen = array_slice($zeilen, 0, self::KI_SEITE);
+
+        return ['zeilen' => array_reverse($zeilen), 'weitere' => $weitere];
+    }
+
+    protected function laufZeile(string $id): ?array
+    {
+        return db_connect()->table('ki_laeufe l')->select('l.*, s.kennung AS schnappschuss_kennung, s.zusammenfassung AS zusammenfassung')
+            ->join('schnappschuesse s', 's.id = l.schnappschuss_nachher', 'left')->where('l.id', $id)->where('l.webseite_id', $this->webseite['id'])->get()->getRowArray();
+    }
+
     protected function ansicht(): array
     {
         $sperre   = (new Sperre())->lesen((int) $this->webseite['id']);

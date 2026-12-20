@@ -397,8 +397,8 @@
         if (KANN.schreiben) e.push({text: 'Umbenennen', aktion: () => umbenennenInline(z), kuerzel: 'F2'}, {text: 'Duplizieren', aktion: () => duplizieren(pfad)}, {text: 'Verschieben …', aktion: () => verschiebenDialog(pfad, false)});
         e.push({text: 'Pfad kopieren', aktion: () => kopieren('/' + pfad)}, {text: 'Herunterladen', aktion: () => { location.href = '/datei/laden?pfad=' + encodeURIComponent(pfad) + '&download=1'; }});
         if (typ === 'bild' || typ === 'svg') e.push({trenner: true}, {text: 'In Bilderverwaltung öffnen', aktion: () => { location.href = '/bilder?bild=' + encodeURIComponent(pfad); }});
-        if (typ === 'bild' && KANN.ki) e.push({text: 'Auf Website verwenden (KI)', aktion: () => { location.href = '/ki?bilder=' + encodeURIComponent(pfad); }});
-        if (KANN.ki && typ !== 'bild') e.push({trenner: true}, {text: 'Mit KI bearbeiten', aktion: () => Seite.kiVorbelegen('In der Datei /' + pfad + ': ')});
+        if (typ === 'bild' && KANN.ki) e.push({text: 'Auf Website verwenden (KI)', aktion: () => Seite.ki({bilder: [{pfad, name: nameVon(pfad)}]})});
+        if (KANN.ki && typ !== 'bild') e.push({trenner: true}, {text: 'Mit KI bearbeiten', aktion: () => Seite.ki({modus: 'bearbeiten', kontext: {art: 'dateien', dateien: [pfad]}})}, {text: 'KI fragen …', aktion: () => Seite.ki({modus: 'fragen', kontext: {art: 'dateien', dateien: [pfad]}})});
         e.push({text: 'Versionsverlauf', aktion: () => { location.href = '/verlauf'; }});
         if (KANN.schreiben) e.push({trenner: true}, {text: 'Löschen', gefahr: true, aktion: () => loeschen(pfad, false), kuerzel: 'Entf'});
       }
@@ -623,6 +623,7 @@
     const wrap = $('ed-code'), leer = $('ed-leer'), bilder = $('ed-bilder');
     const einstellungen = Object.assign({umbruch: false, dunkel: false, schrift: 13, leerzeichen: false}, Speicher.lese(KEY + '-code', {}));
     const merken = () => Speicher.schreibe(KEY + '-code', einstellungen);
+    let gesperrt = false; // während eines Bearbeiten-Laufs der KI: Code schreibgeschützt (§33)
     const leerDoc = CodeMirror.Doc('', 'text/plain');
     let cm = null;
     const befehle = {
@@ -649,11 +650,11 @@
       cm = CodeMirror(wrap, {
         value: leerDoc, lineNumbers: true, lineWrapping: einstellungen.umbruch, styleActiveLine: true, matchBrackets: true, matchTags: {bothTags: true},
         foldGutter: true, gutters: ['CodeMirror-linenumbers', 'sw-inc', 'CodeMirror-foldgutter'], indentUnit: 2, tabSize: 2, indentWithTabs: false,
-        readOnly: !KANN.schreiben, cursorBlinkRate: 530, theme: einstellungen.dunkel ? 'sw-dunkel' : 'sw-hell', keyMap: 'sublime', extraKeys: tasten,
+        readOnly: gesperrt || !KANN.schreiben, cursorBlinkRate: 530, theme: einstellungen.dunkel ? 'sw-dunkel' : 'sw-hell', keyMap: 'sublime', extraKeys: tasten,
         highlightSelectionMatches: {annotateScrollbar: true, minChars: 2, trim: true}, scrollbarStyle: 'native', viewportMargin: 20, dragDrop: false, placeholder: ''
       });
       cm.on('change', (c, aenderung) => { const t = Tabs.aktiv(); if (!t || c.getDoc() !== t.doc) return; Tabs.markieren(t); Status.aktualisieren(); Einblendungen.geplant(t); Farben.geplant(t); Suche.geplant(); });
-      cm.on('cursorActivity', () => Status.cursor());
+      cm.on('cursorActivity', () => { Status.cursor(); Seite.kiAktualisieren(); });
       cm.on('contextmenu', (c, e) => { const t = Tabs.aktiv(); if (!t) return; e.preventDefault(); kontext(e.clientX, e.clientY); });
       cm.on('mousedown', (c, e) => { if ((e.ctrlKey || e.metaKey) && e.button === 0) { const pos = c.coordsChar({left: e.clientX, top: e.clientY}); const ziel = Einblendungen.verweisAn(pos); if (ziel) { e.preventDefault(); e.codemirrorIgnore = true; Einblendungen.oeffnen(ziel); } } });
       raum.classList.toggle('dunkel', einstellungen.dunkel);
@@ -673,7 +674,13 @@
       if (KANN.schreiben) e.push({trenner: true}, {text: 'Zeile duplizieren', aktion: () => befehle.duplizieren(cm), kuerzel: 'Strg+D'}, {text: 'Kommentar umschalten', aktion: () => befehle.kommentar(cm), kuerzel: 'Strg+Q'}, {text: 'Formatieren', aktion: () => Format.anwenden()});
       const ziel = Einblendungen.verweisAn(cm.coordsChar({left: x, top: y}));
       if (ziel) e.push({trenner: true}, {text: 'Verweis öffnen: ' + ziel, aktion: () => Einblendungen.oeffnen(ziel), kuerzel: 'Strg+Klick'});
-      if (KANN.ki) e.push({trenner: true}, {text: 'Mit KI bearbeiten', aktion: () => Seite.kiVorbelegen('In der Datei /' + t.pfad + (hatAuswahl ? ' (Zeilen ' + (cm.getCursor('from').line + 1) + '–' + (cm.getCursor('to').line + 1) + ')' : '') + ': ')});
+      if (KANN.ki) { // §21: Aktionen zur Markierung – nur vorbelegen, nie starten
+        e.push({trenner: true});
+        if (hatAuswahl) {
+          const k = (modus, text) => () => Seite.ki({modus, kontext: 'auswahl', text});
+          e.push({text: 'Mit KI bearbeiten', aktion: k('bearbeiten', '')}, {text: 'Code erklären', aktion: k('fragen', 'Erkläre mir den markierten Quellcode.')}, {text: 'Fehler analysieren', aktion: k('fragen', 'Analysiere den markierten Quellcode auf Fehler und erkläre, was ich ändern sollte.')}, {text: 'Verbesserungsvorschläge', aktion: k('fragen', 'Welche Verbesserungen schlägst du für den markierten Quellcode vor?')}, {text: 'Code optimieren', aktion: k('bearbeiten', 'Optimiere den markierten Quellcode, ohne sein Verhalten zu ändern.')}, {text: 'Kommentare ergänzen', aktion: k('bearbeiten', 'Ergänze hilfreiche Kommentare im markierten Quellcode.')});
+        } else e.push({text: 'Mit KI bearbeiten', aktion: () => Seite.ki({modus: 'bearbeiten', kontext: 'datei'})}, {text: 'KI zu dieser Datei fragen …', aktion: () => Seite.ki({modus: 'fragen', kontext: 'datei'})});
+      }
       Menue.zeigen(x, y, e);
     };
     const zeigen = t => {
@@ -683,7 +690,7 @@
         wrap.hidden = false; bilder.querySelectorAll('.bild-ansicht,.ed-binaer').forEach(b => { b.hidden = true; });
         if (cm.getDoc() !== t.doc) cm.swapDoc(t.doc);
         cm.setOption('mode', modusVon(t.pfad));
-        cm.setOption('readOnly', !KANN.schreiben);
+        cm.setOption('readOnly', gesperrt || !KANN.schreiben);
         cm.refresh();
         Einblendungen.aktualisieren(t); Farben.aktualisieren(t); Suche.neuesDokument();
         setTimeout(() => cm.refresh(), 30);
@@ -717,7 +724,8 @@
       if (einstellungen.leerzeichen) { wsOverlay = {token: s => { if (s.match(/^ +/)) return 'ws-leer'; if (s.match(/^\t+/)) return 'ws-tab'; s.match(/^[^ \t]+/); return null; }}; cm.addOverlay(wsOverlay); }
       raum.classList.toggle('zeigt-leerzeichen', einstellungen.leerzeichen);
     };
-    return {init, cm: () => cm, zeigen, leer: leerZeigen, springe, zeileDialog, umbruch, dunkel, schrift, leerzeichen, fokus: () => { if (cm && !wrap.hidden) cm.focus(); }, einstellungen: () => einstellungen, befehle};
+    const sperren = an => { gesperrt = !!an; if (cm) cm.setOption('readOnly', gesperrt || !KANN.schreiben); raum.classList.toggle('ki-sperre', gesperrt); document.querySelectorAll('[data-befehl="speichern"],[data-befehl="alle-speichern"],[data-befehl="formatieren"]').forEach(b => { b.disabled = gesperrt; }); Status.aktualisieren(); };
+    return {init, cm: () => cm, zeigen, leer: leerZeigen, springe, zeileDialog, umbruch, dunkel, schrift, leerzeichen, sperren, gesperrt: () => gesperrt, fokus: () => { if (cm && !wrap.hidden) cm.focus(); }, einstellungen: () => einstellungen, befehle};
   })();
 
   // ---- Bild- und Binäransicht in einem Tab (gemeinsamer Zoom wie in der Bilderverwaltung) ----
@@ -736,7 +744,7 @@
         '<button type="button" class="ikon" data-kopieren="/' + esc(t.pfad) + '" data-tipp="Dateipfad kopieren" aria-label="Dateipfad kopieren">' + zIkon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/>') + '</button>' +
         '<a class="ikon" href="/datei/laden?pfad=' + encodeURIComponent(t.pfad) + '&download=1" data-tipp="Bild herunterladen" aria-label="Bild herunterladen">' + zIkon('<path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/>') + '</a>' +
         '<a class="knopf klein" href="/bilder?bild=' + encodeURIComponent(t.pfad) + '" data-tipp="Mit KI bearbeiten, Größe und Format ändern, umbenennen">In Bilderverwaltung öffnen</a>' +
-        (KANN.ki ? '<a class="knopf klein primaer" href="/ki?bilder=' + encodeURIComponent(t.pfad) + '" data-tipp="Dieses Bild dem nächsten KI-Auftrag beigeben">' + zIkon('<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>') + ' Auf Website verwenden</a>' : '') +
+        (KANN.ki ? '<button type="button" class="knopf klein primaer" data-ki-bild="' + esc(t.pfad) + '" data-tipp="Dieses Bild dem nächsten KI-Auftrag beigeben">' + zIkon('<path d="M12 3c.6 3.6 2.4 5.4 6 6-3.6.6-5.4 2.4-6 6-.6-3.6-2.4-5.4-6-6 3.6-.6 5.4-2.4 6-6Z"/>') + ' Auf Website verwenden</button>' : '') +
         '</div></div>' +
         '<div class="bl-buehne"><div class="bl-leinwand"><img class="' + (schach ? 'schach' : '') + '" src="/datei/laden?pfad=' + encodeURIComponent(t.pfad) + '&v=' + encodeURIComponent((t.sha || '').slice(0, 8)) + '" alt="' + esc(t.pfad) + '" draggable="false"' + (t.masse && t.masse[0] ? ' data-breite="' + t.masse[0] + '" data-hoehe="' + t.masse[1] + '"' : '') + '></div></div>' +
         '<div class="bild-werkzeuge bild-zeile"><span>' + esc(t.name) + '</span>' + (t.masse && t.masse[0] ? '<span class="mut">' + t.masse[0] + ' × ' + t.masse[1] + ' px</span>' : '') + '<span class="mut">' + esc(groesse(t.bytes || 0)) + '</span><span class="mut">' + esc(e.toUpperCase()) + '</span>' +
@@ -744,6 +752,7 @@
       bilder.appendChild(el);
       const img = el.querySelector('img'), buehne = el.querySelector('.bl-buehne');
       if (window.swBildZoom) el.swZoom = window.swBildZoom(buehne, img, el, {speicher: 'sw-bl-zoom'});
+      const kiKnopf = el.querySelector('[data-ki-bild]'); if (kiKnopf) kiKnopf.addEventListener('click', () => Seite.ki({bilder: [{pfad: t.pfad, name: t.name}]}));
       el.querySelectorAll('[data-kopieren]').forEach(k => k.addEventListener('click', () => navigator.clipboard.writeText(k.dataset.kopieren).then(() => { k.classList.add('ok'); setTimeout(() => k.classList.remove('ok'), 1200); })));
       return el;
     };
@@ -781,7 +790,7 @@
       t.bytesAnzeige = new Blob([Code.cm().getValue()]).size;
       cursor();
       const n = Tabs.dirty().length;
-      links.textContent = !KANN.schreiben ? D.lesehinweis : Tabs.istDirty(t) ? 'Ungespeicherte Änderungen – Strg + S speichert.' + (n > 1 ? ' (' + n + ' Dateien geändert)' : '') : (n ? n + (n === 1 ? ' andere Datei' : ' andere Dateien') + ' mit ungespeicherten Änderungen.' : 'Gespeichert.');
+      links.textContent = Code.gesperrt() ? 'KI arbeitet – Dateien sind bis zum Ende des Auftrags schreibgeschützt.' : !KANN.schreiben ? D.lesehinweis : Tabs.istDirty(t) ? 'Ungespeicherte Änderungen – Strg + S speichert.' + (n > 1 ? ' (' + n + ' Dateien geändert)' : '') : (n ? n + (n === 1 ? ' andere Datei' : ' andere Dateien') + ' mit ungespeicherten Änderungen.' : 'Gespeichert.');
       document.querySelectorAll('[data-befehl="rueckgaengig"],[data-befehl="wiederholen"]').forEach(k => { const h = Code.cm().historySize(); k.disabled = k.dataset.befehl === 'rueckgaengig' ? h.undo === 0 : h.redo === 0; });
     };
     return {aktualisieren, cursor};
@@ -1080,6 +1089,7 @@
     let laeuft = false;
     const datei = async t => {
       if (!t || t.art !== 'text' || !t.doc || !KANN.schreiben) return false;
+      if (Code.gesperrt()) { melden('Während des KI-Auftrags ist Speichern nicht möglich.', 'fehler'); return false; }
       if (!Tabs.istDirty(t)) { melden('Keine Änderung in ' + t.name + '.', 'ok'); return true; }
       if (laeuft) return false; laeuft = true;
       const inhalt = t.doc.getValue();
@@ -1167,53 +1177,72 @@
     return {dateien};
   })();
 
-  // ---- Werkzeugbereich rechts: Vorschau (Gerät, aktualisieren, neuer Tab) und KI-Auftrag zur Datei (Phase 1; Phase 2 bringt den Umschalter) ----
+  // ---- Werkzeugbereich rechts (§15–§17): Vorschau | KI-Assistent | Beides | Suche; Teilung ziehbar; KI-Komponente aus ki.js ----
   const Seite = (() => {
-    const rahmen = $('seite-rahmen'), neuLaden = $('seite-neu-laden'), gross = $('seite-gross'), kiForm = $('ki-datei'), stand = $('ki-stand'), prompt = $('ki-datei-prompt');
-    let aktuelleDatei = null, vorschauPfad = '';
-    const vorschauUrl = () => (D.vorschau || '') + vorschauPfad;
-    const datei = t => { // HTML-Seite im Tab → Vorschau zeigt diese Seite
-      aktuelleDatei = t ? t.pfad : null;
-      const e = t ? endung(t.pfad) : '';
-      const neu = t && (e === 'html' || e === 'htm') && !t.pfad.startsWith('teile/') ? t.pfad : vorschauPfad;
-      if (neu !== vorschauPfad && rahmen) { vorschauPfad = neu; rahmen.src = vorschauUrl(); }
-      if (gross) { const a = gross.dataset.gross + (vorschauPfad ? '&pfad=' + encodeURIComponent(vorschauPfad) : ''); gross.dataset.grossMit = a; const aktiv = document.querySelector('[data-umschalter="#seite-geraet"] button.aktiv'); gross.href = a.replace('{a}', aktiv ? aktiv.dataset.ansicht : 'desktop'); }
+    const seite = $('seite'), rahmen = $('seite-rahmen'), neuLaden = $('seite-neu-laden'), gross = $('seite-gross'), diese = $('seite-diese'), griffH = $('seite-griff'), koerper = $('seite-koerper');
+    let vorschauPfad = '', aktuellerTab = null, ki = null, kiTimer = null;
+    const ANSICHTEN = ['vorschau', 'ki', 'beides', 'suche'];
+    let ansicht = Speicher.lese(KEY + '-werkzeug') || 'beides'; if (!ANSICHTEN.includes(ansicht)) ansicht = 'beides';
+    let hoehe = parseFloat(Speicher.lese(KEY + '-h1')) || 55;
+    const hoeheAnwenden = () => { seite.style.setProperty('--h1', hoehe + 'fr'); seite.style.setProperty('--h2', (100 - hoehe) + 'fr'); if (window.swRahmenPassen) requestAnimationFrame(window.swRahmenPassen); };
+    const ansichtSetzen = (a, merken) => {
+      ansicht = a; ANSICHTEN.forEach(x => seite.classList.toggle('w-' + x, x === a));
+      document.querySelectorAll('#seite-werkzeuge [data-werkzeug]').forEach(b => { const an = b.dataset.werkzeug === a; b.classList.toggle('aktiv', an); b.setAttribute('aria-pressed', an ? 'true' : 'false'); });
+      const su = $('seite-suche-block'); if (su) su.hidden = a !== 'suche';
+      if (merken !== false) Speicher.schreibe(KEY + '-werkzeug', a);
+      hoeheAnwenden(); if (ki) requestAnimationFrame(() => { ki.eingabe(); ki.kuerzen(); });
     };
+    document.querySelectorAll('#seite-werkzeuge [data-werkzeug]').forEach(b => b.addEventListener('click', () => ansichtSetzen(b.dataset.werkzeug)));
+    // Teilung ziehen („Beides“): Vorschau mindestens 160 px, Assistent mindestens 220 px; Doppelklick: 55/45
+    if (griffH) {
+      griffH.addEventListener('pointerdown', e => {
+        e.preventDefault(); griffH.setPointerCapture(e.pointerId); raum.classList.add('zieht'); seite.classList.add('zieht');
+        const r = koerper.getBoundingClientRect();
+        const bewegen = ev => { const ges = r.height - 6; const px = Math.max(160, Math.min(ges - 220, ev.clientY - r.top)); hoehe = Math.round(px / ges * 1000) / 10; hoeheAnwenden(); };
+        const ende = () => { griffH.removeEventListener('pointermove', bewegen); griffH.removeEventListener('pointerup', ende); raum.classList.remove('zieht'); seite.classList.remove('zieht'); Speicher.schreibe(KEY + '-h1', String(hoehe)); if (ki) ki.eingabe(); };
+        griffH.addEventListener('pointermove', bewegen); griffH.addEventListener('pointerup', ende);
+      });
+      griffH.addEventListener('dblclick', () => { hoehe = 55; Speicher.weg(KEY + '-h1'); hoeheAnwenden(); });
+    }
+    // Vorschau (§16): bleibt auf der zuletzt gezeigten Seite; „Diese Seite“ schaltet auf die bearbeitete HTML-Seite um
+    const vorschauUrl = () => (D.vorschau || '') + vorschauPfad;
+    const istSeite = t => !!(t && t.art === 'text' && /^html?$/.test(endung(t.pfad)) && !t.pfad.startsWith('teile/'));
+    const grossLink = () => { if (!gross) return; const a = gross.dataset.gross + (vorschauPfad ? '&pfad=' + encodeURIComponent(vorschauPfad) : ''); const aktiv = document.querySelector('[data-umschalter="#seite-geraet"] button.aktiv'); gross.href = a.replace('{a}', aktiv ? aktiv.dataset.ansicht : 'desktop'); };
+    const zeigeSeite = pfad => { if (!rahmen) return; vorschauPfad = pfad; rahmen.src = vorschauUrl(); grossLink(); };
+    const datei = t => {
+      aktuellerTab = t || null;
+      if (diese) { diese.disabled = !istSeite(t); diese.dataset.tipp = istSeite(t) ? 'Vorschau auf /' + t.pfad + ' umschalten' : 'Bearbeitete Seite in der Vorschau anzeigen (nur bei HTML-Seiten)'; }
+      kiAktualisieren();
+    };
+    if (diese) diese.addEventListener('click', () => { if (!istSeite(aktuellerTab)) return; zeigeSeite(aktuellerTab.pfad); if (ansicht === 'ki' || ansicht === 'suche') ansichtSetzen('beides'); });
     const aktualisieren = () => { if (!rahmen) return; try { rahmen.contentWindow.location.reload(); } catch (e) { rahmen.src = rahmen.src; } };
     if (neuLaden) neuLaden.addEventListener('click', aktualisieren);
-    if (gross) gross.addEventListener('click', () => { const aktiv = document.querySelector('[data-umschalter="#seite-geraet"] button.aktiv'); gross.href = (gross.dataset.grossMit || gross.dataset.gross).replace('{a}', aktiv ? aktiv.dataset.ansicht : 'desktop'); });
-    const kiVorbelegen = text => { if (!prompt || prompt.disabled) { melden('KI-Aufträge sind gerade nicht möglich.', 'fehler'); return; } Layout.seite(true); prompt.value = text; prompt.focus(); prompt.setSelectionRange(prompt.value.length, prompt.value.length); };
-    const kiFokus = () => { if (prompt && !prompt.disabled) { Layout.seite(true); prompt.focus(); } };
-    if (kiForm && stand && prompt) {
-      prompt.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') { e.preventDefault(); kiForm.requestSubmit(); } e.stopPropagation(); });
-      kiForm.addEventListener('submit', async e => {
-        e.preventDefault();
-        if (prompt.value.trim().length < 3) { prompt.focus(); return; }
-        if (!(await Speichern.vorher('Die KI arbeitet auf dem gespeicherten Stand.'))) return;
-        const knopf = kiForm.querySelector('button[type=submit]'); knopf.disabled = true; stand.hidden = false; stand.innerHTML = '<span class="puls"></span> Auftrag wird gestartet …';
-        // Dateikontext mitgeben, wenn die Person ihn nicht selbst genannt hat
-        const fd = new FormData(kiForm);
-        if (aktuelleDatei && !/^In der Datei \//.test(prompt.value) && !prompt.value.includes('/' + aktuelleDatei)) fd.set('prompt', 'In der Datei /' + aktuelleDatei + ': ' + prompt.value);
-        const {r, d} = await api.post('/ki/starten', fd);
-        if (!r || !r.ok || !d.lauf) { stand.innerHTML = '<span class="fehler">' + esc(d.meldung || 'Start fehlgeschlagen.') + '</span>'; knopf.disabled = false; return; }
-        prompt.value = '';
-        const tick = async () => {
-          const s = await fetch('/ki/status/' + encodeURIComponent(d.lauf), {cache: 'no-store'}).then(x => x.json()).catch(() => null);
-          if (!s) { setTimeout(tick, 5000); return; }
-          if (s.ergebnis === null) { stand.innerHTML = '<span class="puls"></span> <strong>' + esc(s.letzte_aktion || s.status) + '</strong> <span class="mut">' + (s.dauer_s ? s.dauer_s + ' s · ' : '') + esc(s.kosten_vk || '') + '</span>'; setTimeout(tick, 4000); return; }
-          let html = '<strong>' + ({fertig: 'Fertig', fehler: 'Fehler', abgebrochen: 'Abgebrochen'}[s.status] || esc(s.status)) + '</strong> <span class="mut">' + s.dauer_s + ' s · ' + esc(s.kosten_vk || '') + '</span>';
-          if (s.quellen && Object.keys(s.quellen).length) html += '<div class="medien-warnung">Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</div>';
-          html += '<div class="antwort">' + esc(s.ergebnis || '') + '</div>';
-          if (s.dateien && s.dateien.length) html += '<div class="mut klein">Geändert: ' + s.dateien.map(p => '<a href="/dateien?datei=' + encodeURIComponent(p) + '" data-tab="' + esc(p) + '">' + esc(p) + '</a>').join(', ') + '</div>';
-          stand.innerHTML = html; knopf.disabled = false;
-          stand.querySelectorAll('a[data-tab]').forEach(a => a.addEventListener('click', ev => { ev.preventDefault(); Tabs.oeffnen(a.dataset.tab); }));
-          await Baum.laden(); await Tabs.nachKi(s.dateien || []); aktualisieren();
-        };
-        setTimeout(tick, 2000);
-      });
-    }
-    const projektsuche = () => melden('Die Projektsuche kommt in Phase 3 des Umbaus.', 'ok');
-    return {datei, aktualisieren, kiVorbelegen, kiFokus, projektsuche};
+    if (gross) gross.addEventListener('click', grossLink);
+    // KI-Assistent (§18–§20): die gemeinsame Komponente bekommt den Editorzustand als Kontextquelle
+    const kontextQuelle = () => {
+      const t = Tabs.aktiv(), cm = Code.cm();
+      const d = t && t.art === 'text' ? t.pfad : null; let auswahl = null;
+      if (d && cm && cm.somethingSelected()) { const von = cm.getCursor('from'), bis = cm.getCursor('to'); let bz = bis.line; if (bis.ch === 0 && bz > von.line) bz--; auswahl = {datei: d, von: von.line + 1, bis: bz + 1, gen: t.doc.changeGeneration(), zeichen: cm.getSelection().length}; }
+      return {datei: d, sha: t ? t.sha : null, auswahl, offene: Tabs.alle().filter(x => x.art === 'text').map(x => ({pfad: x.pfad, sha: x.sha}))};
+    };
+    const wurzel = $('ki-assistent');
+    if (wurzel && window.swKiAssistent) ki = window.swKiAssistent(wurzel, {
+      kontext: kontextQuelle,
+      pruefeAuswahl: a => { const t = Tabs.finden(a.datei); return !!(t && t.doc && t.doc.isClean(a.gen)); },
+      vorStart: modus => Speichern.vorher(modus === 'fragen' ? 'Die KI liest den gespeicherten Stand.' : 'Die KI arbeitet auf dem gespeicherten Stand.'),
+      gestartet: (lauf, modus) => { if (modus !== 'fragen') Code.sperren(true); },
+      fertig: async (s, modus) => { if (modus !== 'fragen') Code.sperren(false); await Baum.laden(); await Tabs.nachKi(s.dateien || []); if (s.dateien && s.dateien.length) aktualisieren(); },
+      dateiliste: () => Promise.resolve(Baum.dateien().filter(d => !d.system).map(d => ({pfad: d.pfad, name: d.name}))),
+      oeffnen: pfad => Tabs.oeffnen(pfad),
+    });
+    const kiAktualisieren = () => { if (!ki) return; clearTimeout(kiTimer); kiTimer = setTimeout(() => ki.aktualisieren(), 150); };
+    const kiZeigen = () => { Layout.seite(true); if (ansicht === 'vorschau' || ansicht === 'suche') ansichtSetzen('beides'); };
+    const kiAuftrag = v => { if (!ki) { melden('Der KI-Assistent ist hier nicht verfügbar.', 'fehler'); return; } kiZeigen(); ki.vorbelegen(v); }; // §21: nur vorbelegen
+    const kiFokus = () => { if (!ki) return; kiZeigen(); ki.fokus(); };
+    const kiVorbelegen = text => kiAuftrag({text});
+    const projektsuche = () => { Layout.seite(true); ansichtSetzen('suche'); melden('Die Projektsuche kommt in Phase 3 des Umbaus.', 'ok'); };
+    ansichtSetzen(ansicht, false);
+    return {datei, aktualisieren, kiVorbelegen, kiFokus, ki: kiAuftrag, kiAktualisieren, projektsuche, ansicht: ansichtSetzen};
   })();
 
   // ---- Schnellauswahl (Strg + P): Datei nach Name oder Pfad öffnen ----

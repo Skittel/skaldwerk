@@ -25,6 +25,15 @@ final class Werkzeuge
     /** Herkunft heruntergeladener Medien: Pfad → URL (für das Protokoll) */
     public array $quellen = [];
 
+    /** Lesende Werkzeuge – im Fragenmodus (Auftrag 20.12.2026, §19) die einzigen */
+    public const LESEND = ['dateien_auflisten', 'datei_lesen', 'bild_ansehen'];
+    /** Fragenmodus: kein schreibendes Werkzeug wird ausgeführt, auch wenn das Modell es versucht */
+    public bool $nurLesen = false;
+    /** Änderungsumfang (§20): erlaubte Pfade relativ zur Wurzel, null = ganzes Projekt */
+    public ?array $schreibbar = null;
+    /** Abgewiesene Schreibversuche außerhalb des Umfangs: Pfad → Werkzeug */
+    public array $abgewiesen = [];
+
     public function __construct(private Arbeitsstand $arbeit, private array $webseite = [], ?callable $kostenMelden = null)
     {
         $this->dateien = new Dateien($arbeit);
@@ -35,11 +44,11 @@ final class Werkzeuge
     }
 
     /** Werkzeugdefinitionen im SDK-Format (camelCase inputSchema) */
-    public static function definitionen(): array
+    public static function definitionen(bool $nurLesen = false): array
     {
         $pfad = ['type' => 'string', 'description' => 'Pfad relativ zur Wurzel der Webseite, z. B. "index.html" oder "css/stil.css". Kein führender Schrägstrich, kein "..".'];
 
-        return [
+        $alle = [
             ['name' => 'dateien_auflisten', 'description' => 'Listet alle Dateien der Webseite mit Größe in Bytes.', 'inputSchema' => ['type' => 'object', 'properties' => new \stdClass(), 'required' => []]],
             ['name' => 'datei_lesen', 'description' => 'Liest eine Textdatei vollständig. Für Bilder und andere Binärdateien kommt nur Typ und Größe zurück.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
             ['name' => 'datei_schreiben', 'description' => 'Legt eine Textdatei an oder ersetzt ihren gesamten Inhalt. Für kleine Änderungen an großen Dateien lieber datei_ersetzen verwenden.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'inhalt' => ['type' => 'string', 'description' => 'Vollständiger neuer Inhalt']], 'required' => ['pfad', 'inhalt']]],
@@ -51,6 +60,45 @@ final class Werkzeuge
             ['name' => 'medium_herunterladen', 'description' => 'Lädt ein öffentlich erreichbares Bild, Video, Audio, PDF oder eine Schriftdatei von einer http(s)-Adresse in die Webseite – etwa von der bisherigen Webseite des Kunden. Keine HTML-Seiten (dafür web_fetch). Ob ein Medium verwendet werden darf, entscheidet die Person, die den Auftrag gibt.', 'inputSchema' => ['type' => 'object', 'properties' => ['url' => ['type' => 'string', 'description' => 'Vollständige Adresse der Datei'], 'pfad' => ['type' => 'string', 'description' => 'Zielpfad in der Webseite, z. B. bilder/logo.png; fehlt die Endung, wird sie aus dem Dateityp ergänzt']], 'required' => ['url', 'pfad']]],
             ['name' => 'bild_ansehen', 'description' => 'Zeigt dir ein Bild der Webseite, damit du es beschreiben (Alt-Text) oder prüfen kannst.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
         ];
+
+        return $nurLesen ? array_values(array_filter($alle, static fn (array $d): bool => in_array($d['name'], self::LESEND, true))) : $alle;
+    }
+
+    /**
+     * Pfade, die ein schreibendes Werkzeug anlegen, ändern oder löschen würde (für die Umfangsprüfung).
+     * @return string[]
+     */
+    private function schreibziele(string $name, array $input): array
+    {
+        return match ($name) {
+            'datei_schreiben', 'datei_ersetzen', 'datei_loeschen', 'bild_bearbeiten', 'medium_herunterladen' => [$this->pfad((string) ($input['pfad'] ?? ''))],
+            'datei_umbenennen' => [$this->pfad((string) ($input['von'] ?? '')), $this->pfad((string) ($input['nach'] ?? ''))],
+            'bild_erzeugen'    => ['bilder/' . Bilder::name((string) ($input['dateiname'] ?? '')) . '.webp'],
+            default             => [],
+        };
+    }
+
+    /** Schreibschutz und Änderungsumfang prüfen; liefert die Fehlerantwort für das Modell oder null */
+    private function schreibenErlaubt(string $name, array $input): ?array
+    {
+        if (in_array($name, self::LESEND, true)) {
+            return null;
+        }
+        if ($this->nurLesen) {
+            return ['FEHLER: Im Fragenmodus sind keine Änderungen möglich (' . $name . ' steht nicht zur Verfügung). Beschreibe die nötige Änderung in deiner Antwort.', true];
+        }
+        if ($this->schreibbar === null) {
+            return null;
+        }
+        foreach ($this->schreibziele($name, $input) as $ziel) {
+            if (! in_array($ziel, $this->schreibbar, true)) {
+                $this->abgewiesen[$ziel] = $name;
+
+                return ['FEHLER: ' . $ziel . ' liegt außerhalb des gewählten Kontexts und darf in diesem Auftrag nicht geändert oder angelegt werden. Änderbar sind nur: ' . implode(', ', $this->schreibbar) . '. Führe die Änderung nicht aus; nenne sie am Ende deiner Antwort und schlage vor, den Kontext zu erweitern.', true];
+            }
+        }
+
+        return null;
     }
 
     /** Textliche Dateiliste für den Startkontext */
@@ -79,6 +127,9 @@ final class Werkzeuge
         $this->aufrufe++;
 
         try {
+            if (($sperre = $this->schreibenErlaubt($name, $input)) !== null) {
+                return $sperre;
+            }
             switch ($name) {
                 case 'dateien_auflisten':
                     return [$this->liste(), false];

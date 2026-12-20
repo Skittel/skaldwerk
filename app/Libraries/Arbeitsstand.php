@@ -332,7 +332,9 @@ final class Arbeitsstand
     /** Läuft gerade ein KI-Lauf? */
     public function kiLaufAktiv(): bool
     {
-        return db_connect()->table('ki_laeufe')->where('webseite_id', $this->webseite['id'])->whereIn('status', ['wartet', 'laeuft'])->countAllResults() > 0;
+        // Fragen-Läufe (Auftrag 20.12.2026, §19) haben nur Lesewerkzeuge und sperren den Editor nicht
+        return db_connect()->table('ki_laeufe')->where('webseite_id', $this->webseite['id'])->whereIn('status', ['wartet', 'laeuft'])
+            ->where("COALESCE(JSON_UNQUOTE(JSON_EXTRACT(parameter, '$.modus')), '') <> 'fragen'", null, false)->countAllResults() > 0;
     }
 
     /** Arbeitsordner auf einen Schnappschuss zurücksetzen (Rückgängig); liefert den neuen Schnappschuss. */
