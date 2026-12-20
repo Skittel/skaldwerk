@@ -42,7 +42,7 @@ form.inline{display:inline}
 .baum-liste summary::-webkit-details-marker{display:none}
 .baum-liste summary .sym{display:inline-block;width:1em;transition:transform .15s}
 .baum-liste details[open]>summary .sym{transform:rotate(90deg)}
-.baum-liste a.datei{display:block;padding:.22rem .5rem;border-radius:.3rem;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.baum-liste a.datei{display:block;flex:1;min-width:0;padding:.22rem .5rem;border-radius:.3rem;text-decoration:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .baum-liste a.datei:hover{background:var(--bg)}
 .baum-liste a.datei.aktiv{background:var(--ink);color:#fff}
 .blatt{display:flex;flex-direction:column;min-height:0;min-width:0}
@@ -310,3 +310,20 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .tipps-inhalt .tipp h3{margin:0 0 .5rem;font-size:1.2rem}
 .tipps-inhalt .tipp p{margin:0 0 .6rem;line-height:1.55}
 @media (max-width:800px){.tipps-seite{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr)}.tipps-liste{border-right:0;border-bottom:1px solid var(--line);max-height:40vh}}
+
+/* Dateileiste als Icons, Aktionen beim Überfahren (20.12.2026) */
+.ikon-knopf{padding:.28rem .45rem;line-height:0;display:inline-flex;align-items:center}
+.ikon-knopf svg{display:block}
+.datei-zeile{display:flex;align-items:center;gap:.1rem;border-radius:.3rem}
+.datei-zeile:hover{background:var(--bg)}
+.datei-zeile:hover a.datei{background:transparent}
+.datei-zeile.aktiv{background:var(--ink)}
+.datei-zeile.aktiv a.datei{background:transparent;color:#fff}
+.datei-aktionen{display:none;align-items:center;gap:.05rem;padding-right:.2rem}
+.datei-zeile:hover .datei-aktionen,.datei-zeile:focus-within .datei-aktionen{display:inline-flex}
+.ikon{display:inline-flex;align-items:center;justify-content:center;width:1.55rem;height:1.55rem;border:0;border-radius:.3rem;background:none;color:var(--mut);cursor:pointer;padding:0;line-height:0}
+.ikon:hover{background:rgba(0,0,0,.07);color:var(--ink)}
+.ikon.warnung:hover{color:var(--akzent)}
+.datei-zeile.aktiv .ikon{color:rgba(255,255,255,.75)}
+.datei-zeile.aktiv .ikon:hover{background:rgba(255,255,255,.15);color:#fff}
+.baum-liste details>.datei-zeile{margin-left:.9rem}

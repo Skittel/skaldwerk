@@ -6,7 +6,16 @@ $schreiben = $haelt && ! $kiAktiv && in_array('bearbeiten', $rechte, true);
 $hochladen = $haelt && ! $kiAktiv && in_array('hochladen', $rechte, true);
 // Verschieben mit der Maus (Stefan, 20.12.2026): Dateien und Ordner sind ziehbar, Ordner und die Wurzel nehmen sie an
 $zieh = $schreiben ? ' draggable="true"' : '';
-$baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen, $zieh, $schreiben): void {
+// Kleine Strich-Icons (Stefan, 20.12.2026: Leiste und Dateiaktionen als Icons)
+$ikon = static fn (string $name): string => '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' . [
+    'download' => '<path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/>',
+    'upload'   => '<path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 21h14"/>',
+    'loeschen' => '<path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="m6 6 1 14h10l1-14"/><path d="M10 11v6M14 11v6"/>',
+    'neu'      => '<path d="M14 3H6a1 1 0 0 0-1 1v16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8z"/><path d="M14 3v5h5"/><path d="M12 12v6M9 15h6"/>',
+    'zip-ab'   => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 10v6"/><path d="m9.5 13.5 2.5 2.5 2.5-2.5"/>',
+    'zip-auf'  => '<rect x="3" y="3" width="18" height="4" rx="1"/><path d="M5 7v13h14V7"/><path d="M12 16v-6"/><path d="m9.5 12.5 2.5-2.5 2.5 2.5"/>',
+][$name] . '</svg>';
+$baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) use (&$baumZeichnen, $zieh, $schreiben, $ikon): void {
     foreach ($knoten as $k) {
         if ($k['typ'] === 'ordner') {
             $offen = $aktiv !== '' && str_starts_with($aktiv, $k['pfad'] . '/');
@@ -14,7 +23,11 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
             $baumZeichnen($k['kinder'], $aktiv, $tiefe + 1);
             echo '</details>';
         } else {
-            echo '<a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '"', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '" href="/dateien?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>';
+            // Beim Überfahren erscheinen rechts Herunterladen und Löschen (Stefan, 20.12.2026)
+            echo '<div class="datei-zeile', $k['pfad'] === $aktiv ? ' aktiv' : '', '"><a class="datei', $k['pfad'] === $aktiv ? ' aktiv' : '', '"', $zieh, ' data-pfad="', esc($k['pfad'], 'attr'), '" href="/dateien?datei=', rawurlencode($k['pfad']), '" title="', esc(\App\Libraries\Dateien::groesse((int) $k['bytes']), 'attr'), '">', esc($k['name']), '</a>',
+                '<span class="datei-aktionen"><a class="ikon" href="/datei/laden?pfad=', rawurlencode($k['pfad']), '&amp;download=1" title="', esc($k['name'], 'attr'), ' herunterladen" aria-label="Herunterladen">', $ikon('download'), '</a>',
+                $schreiben ? '<button type="button" class="ikon warnung" data-loeschen="' . esc($k['pfad'], 'attr') . '" title="' . esc($k['name'], 'attr') . ' löschen" aria-label="Löschen">' . $ikon('loeschen') . '</button>' : '',
+                '</span></div>';
         }
     }
 };
@@ -24,29 +37,23 @@ $baumZeichnen = static function (array $knoten, string $aktiv, int $tiefe = 0) u
   <aside class="baum">
     <div class="baum-kopf">
       <strong>Dateien</strong>
-      <a class="knopf klein still" href="/arbeitsstand.zip" title="Alle Dateien als ZIP herunterladen">ZIP ↓</a>
+      <?php // Leiste nur mit Icons (Stefan, 20.12.2026); „Grafik mit KI“ entfällt, Herunterladen/Löschen stehen an der Datei ?>
       <?php if ($schreiben): ?>
-        <button type="button" class="knopf klein" data-dialog="neu" title="Neue leere Textdatei anlegen">Neue Datei</button>
-      <?php endif; ?>
-      <?php if ($haelt && ! $kiAktiv && in_array('ki', $rechte, true)): ?>
-        <a class="knopf klein" href="/bilder" title="Grafik oder Foto mit KI erzeugen – auf der Seite „Bilder“">Grafik mit KI</a>
+        <button type="button" class="knopf klein ikon-knopf" data-dialog="neu" title="Neue leere Textdatei anlegen" aria-label="Neue Datei"><?= $ikon('neu') ?></button>
       <?php endif; ?>
       <?php if ($hochladen): ?>
-        <button type="button" class="knopf klein" data-dialog="hochladen">Hochladen</button>
-        <button type="button" class="knopf klein" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen">ZIP ↑</button>
+        <button type="button" class="knopf klein ikon-knopf" data-dialog="hochladen" title="Dateien hochladen" aria-label="Hochladen"><?= $ikon('upload') ?></button>
       <?php endif; ?>
-      <?php if ($datei !== ''): // Knöpfe zur geöffneten Datei stehen bei den anderen (Stefan, 20.12.2026) ?>
-        <span class="trenner"></span>
-        <a class="knopf klein still" href="/datei/laden?pfad=<?= rawurlencode($datei) ?>&amp;download=1" title="<?= esc($datei, 'attr') ?> herunterladen">Herunterladen</a>
-        <?php if ($schreiben): ?>
-          <form method="post" action="/datei/loeschen" class="inline" onsubmit="return confirm('<?= esc($datei, 'js') ?> löschen? Der vorige Stand bleibt im Verlauf.')"><?= csrf_field() ?><input type="hidden" name="pfad" value="<?= esc($datei, 'attr') ?>"><button class="knopf klein warnung" type="submit">Löschen</button></form>
-        <?php endif; ?>
+      <a class="knopf klein ikon-knopf" href="/arbeitsstand.zip" title="Alle Dateien als ZIP herunterladen" aria-label="ZIP herunterladen"><?= $ikon('zip-ab') ?></a>
+      <?php if ($hochladen): ?>
+        <button type="button" class="knopf klein ikon-knopf" data-dialog="zip" title="Ganzen Arbeitsstand durch ein ZIP ersetzen" aria-label="ZIP hochladen"><?= $ikon('zip-auf') ?></button>
       <?php endif; ?>
     </div>
     <nav class="baum-liste"<?= $schreiben ? ' data-ziel=""' : '' ?>>
       <?php if ($baum === []): ?><p class="mut">Noch keine Dateien.</p><?php else: $baumZeichnen($baum, $datei); endif; ?>
     </nav>
     <?php if ($schreiben && $baum !== []): ?><div class="baum-fuss">Doppelklick auf einen Namen benennt um. Ziehen verschiebt in einen Ordner, auf die Liste ziehen legt in die Wurzel. Dateien vom Rechner hierher ziehen lädt sie hoch.</div><?php endif; ?>
+    <?php if ($schreiben): ?><form method="post" action="/datei/loeschen" id="form-loeschen" hidden><?= csrf_field() ?><input type="hidden" name="pfad"></form><?php endif; ?>
     <?php if ($schreiben): ?><form method="post" action="/datei/umbenennen" id="form-verschieben" hidden><?= csrf_field() ?><input type="hidden" name="von"><input type="hidden" name="nach"></form><?php endif; ?>
   </aside>
 

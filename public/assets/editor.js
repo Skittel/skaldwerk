@@ -72,6 +72,14 @@
     });
   }
 
+  // Löschen über das Icon an der Datei, mit Sicherheitsabfrage (Stefan, 20.12.2026)
+  const loeschForm = document.getElementById('form-loeschen');
+  if (loeschForm) document.querySelectorAll('[data-loeschen]').forEach(b => b.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const pfad = b.dataset.loeschen;
+    if (confirm('„' + pfad + '“ löschen? Der vorige Stand bleibt im Verlauf.')) { loeschForm.querySelector('[name=pfad]').value = pfad; loeschForm.submit(); }
+  }));
+
   // Editor (20.12.2026): Textarea über einer hervorgehobenen Kopie (highlight.js), Zeilennummern, Strg+S, Hinweis bei ungespeicherten Änderungen
   const form = document.getElementById('editorform'); if (!form) return;
   const ta = form.querySelector('textarea'), hl = form.querySelector('pre.hl'), code = hl.querySelector('code'), zeilen = form.querySelector('.zeilen'), zustand = document.getElementById('editor-zustand');
