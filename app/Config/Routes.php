@@ -70,6 +70,8 @@ switch ($weiche->art) {
             $r->get('arbeitsstand.zip', 'Editor\DateiAktionen::herunterladen');
             $r->post('arbeitsstand/ersetzen', 'Editor\DateiAktionen::ersetzen');
             $r->get('verbrauch', 'Editor\Verbrauch::index');
+            $r->get('verbrauch/auftraege', 'Editor\Verbrauch::auftraege'); // einzelne Aufträge nachladen (UI-Auftrag Phase 7)
+            $r->get('verbrauch/csv', 'Editor\Verbrauch::csv');
             $r->get('tipps', 'Editor\Tipps::index'); // nicht offensichtliche Tipps mit KI-Sätzen (Stefan, 20.12.2026)
             $r->post('verlauf/wiederherstellen', 'Editor\VerlaufSeite::wiederherstellen'); // ganz oder je Datei (§33, §34), Rückgängig (§32)
             $r->get('vorschauen', 'Editor\Vorschauen::index');

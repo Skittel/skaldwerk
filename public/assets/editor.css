@@ -1588,3 +1588,55 @@ body:has(.az-seite){background:var(--sw-bg)}
 .hinweis.api{background:#E6F7F5;border-color:#BFECE6;color:#0B5A53}
 .hinweis.api form{margin-left:auto}
 @media (max-width:760px){.az-daten{grid-template-columns:1fr}}
+
+/* ---- KI-Verbrauch (UI-Auftrag Phase 7, 20.12.2026, §53–§58) ---- */
+.vb-seite{background:var(--sw-bg)}
+body:has(.vb-seite){background:var(--sw-bg)}
+.vb-kennzahlen{display:grid;grid-template-columns:repeat(4,1fr);gap:16px}
+.vb-kpi{gap:4px}
+.vb-kpi h3{margin:0;font-size:13px;color:var(--sw-sek);font-weight:600}
+.vb-wert{margin:2px 0;font-size:28px;font-weight:600;color:var(--sw-kopf);letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.vb-wert.rot{color:var(--sw-fehler)}
+.vb-balken{display:flex;flex-direction:column;gap:6px;margin:-8px 0 0}
+.vb-hinweis{max-width:90ch;margin:0}
+.vb-kopfzeile{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.vb-kopfzeile h3{margin:0}
+.vb-diagramm{margin:0;position:relative;overflow-x:auto}
+.vb-svg{display:block;max-width:100%;height:auto;font:12px system-ui,sans-serif}
+.vb-raster{stroke:var(--sw-linie);stroke-width:1}
+.vb-achse{fill:var(--sw-sek);font-size:11px}
+.vb-balkenform{fill:#2F4A6E;transition:opacity .15s}
+.vb-saeule.aktuell .vb-balkenform{fill:var(--sw-primaer)}
+.vb-saeule:hover .vb-balkenform,.vb-saeule:focus .vb-balkenform{opacity:.8}
+.vb-saeule{outline:none;cursor:default}
+.vb-saeule:focus-visible .vb-balkenform{stroke:var(--sw-kopf);stroke-width:2}
+.vb-treffer{fill:transparent}
+.vb-wertlabel{fill:var(--sw-text);font-size:11px;font-variant-numeric:tabular-nums}
+.vb-legende{display:inline-block;width:10px;height:10px;border-radius:2px;background:#2F4A6E;vertical-align:-1px;margin:0 2px 0 8px}
+.vb-legende.aktuell{background:var(--sw-primaer);margin-left:0}
+.vb-tipp{position:absolute;transform:translate(-50%,-100%);background:var(--sw-kopf);color:#fff;font-size:12px;padding:6px 9px;border-radius:6px;white-space:nowrap;pointer-events:none;z-index:5}
+.vb-monate tr.aktuell td{font-weight:600}
+.vb-reiter{display:flex;gap:4px;background:var(--sw-bg);padding:3px;border-radius:8px}
+.vb-reiter button{font:inherit;font-size:13px;border:0;background:none;padding:5px 12px;border-radius:6px;color:var(--sw-sek);cursor:pointer}
+.vb-reiter button.aktiv{background:#fff;color:var(--sw-kopf);box-shadow:var(--sw-schatten);font-weight:600}
+.vb-filter{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:4px 0 10px}
+.vb-filter select,.vb-filter input[type=search],.vb-filter input[type=date]{font:inherit;font-size:13px;padding:5px 8px;border:1px solid var(--sw-linie);border-radius:6px;background:#fff;color:var(--sw-text)}
+.vb-filter input[type=search]{min-width:160px}
+.vb-kostenfrei{display:inline-flex;align-items:center;gap:5px;font-size:13px;color:var(--sw-sek)}
+.vb-csv{margin-left:auto}
+.vb-auftraege tr[data-link]{cursor:pointer}
+.vb-auftraege tr[data-link]:hover td{background:var(--sw-hover)}
+.vb-auftraege tr.kostenfrei td{color:var(--sw-sek)}
+.vb-auftraege tr.fehler .vb-titel::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--sw-fehler);margin-right:6px;vertical-align:1px}
+.vb-person{display:block}
+.vb-titel a{color:inherit;text-decoration:none}
+.vb-titel a:hover{text-decoration:underline}
+.vb-technik summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px}
+.vb-technik summary::-webkit-details-marker{display:none}
+.vb-technik summary::before{content:"▸";color:var(--sw-sek);font-size:12px}
+.vb-technik[open] summary::before{content:"▾"}
+.vb-technik summary h3{margin:0;display:inline}
+.vb-dl{grid-template-columns:1fr 1fr;margin-top:12px}
+.sw-status.klein{font-size:11px;padding:1px 6px;margin-left:4px}
+tr.vb-leer td{padding:0}
+@media (max-width:1000px){.vb-kennzahlen{grid-template-columns:1fr 1fr}.vb-dl{grid-template-columns:1fr}}
