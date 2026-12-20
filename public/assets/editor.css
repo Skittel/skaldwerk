@@ -653,7 +653,7 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .le-ref b{position:absolute;left:4px;top:4px}
 .le-ref.fehlt{width:72px;height:54px;display:inline-flex;align-items:center;justify-content:center;background:var(--ka-flaeche);color:var(--ka-sek);font-size:11px}
 .le-ref.fehlt b{position:absolute;left:4px;top:4px;background:var(--ka-sek);color:#fff}
-.dialog-bilder{width:min(1100px,94vw);max-width:none;height:min(760px,90vh);display:flex;flex-direction:column;padding:0;overflow:hidden}
+.dialog-bilder{width:min(1100px,94vw);max-width:none;height:min(760px,90vh);flex-direction:column;padding:0;overflow:hidden} /* kein display hier: geschlossen muss der Browser-Standard display:none gelten */
 .dialog-bilder[open]{display:flex}
 .dialog-bilder-kopf{display:flex;align-items:center;gap:14px;padding:14px 18px;border-bottom:1px solid var(--ka-linie)}
 .dialog-bilder-kopf h4{margin:0;flex:1}
