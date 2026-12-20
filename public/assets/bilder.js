@@ -312,7 +312,7 @@
   // Schnellaktionen (§7): nur, was das Bearbeitungsmodell leisten kann – gleiche Abmessungen, kein transparenter Hintergrund.
   // „…“ am Ende markiert eine Stelle, die der Nutzer ergänzt; sie wird nach dem Einfügen markiert.
   var SCHNELL = [
-    ['Motiv freistellen', 'Entferne den Hintergrund, ersetze ihn durch eine gleichmäßige weiße Fläche und erhalte das Hauptmotiv möglichst unverändert.', 'Das Ergebnis erhält einen einfarbigen Hintergrund, keine Transparenz'],
+    ['Weißer Hintergrund', 'Ersetze den Hintergrund durch eine gleichmäßige, rein weiße Fläche und erhalte das Hauptmotiv möglichst unverändert.', 'Ersetzt den Hintergrund durch eine weiße Fläche. Das Bild erhält keine Transparenz.'],
     ['Hintergrund ändern', 'Ersetze den bisherigen Hintergrund durch …', 'Nach dem Einfügen beschreiben Sie den neuen Hintergrund'],
     ['Aufhellen', 'Helle das Bild auf und erhalte natürliche Farben und Kontraste.', null],
     ['Farben anpassen', 'Passe die Farben des Bildes wie folgt an: …', 'Nach dem Einfügen beschreiben Sie die gewünschten Farben'],
