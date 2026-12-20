@@ -72,22 +72,22 @@
       'vorschauen' => '<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9"/><path d="M16 3.1a4 4 0 0 1 0 7.8"/>',
       'zugaenge'   => '<circle cx="8" cy="15" r="4"/><path d="m10.9 12.1 9.1-9.1"/><path d="m16 7 3 3"/><path d="m13 10 2 2"/>',
   ][$n] . '</svg>';
-  $navEintraege = [
-      ['/', 'start', 'Start', true],
-      ['/vorschau', 'vorschau', 'Vorschau', true],
-      ['/ki', 'ki', 'KI', in_array('ki', $rechte, true)],
-      ['/bilder', 'bilder', 'Bilder', true],
-      ['/dateien', 'editor', 'Dateien', true],
-      ['/verlauf', 'verlauf', 'Verlauf', true],
-      ['/verbrauch', 'verbrauch', 'Verbrauch', true],
-      ['/tipps', 'tipps', 'Tipps', true],
-      ['/vorschauen', 'vorschauen', 'Kundenvorschau', in_array('vorschau_kunde', $rechte, true)],
-      ['/zugaenge', 'zugaenge', 'Zugänge', in_array('api_zugang', $rechte, true)],
+  $navEintraege = [ // href, Schlüssel, Text, sichtbar, Tooltip (Stefan, 20.12.2026)
+      ['/', 'start', 'Start', true, 'Willkommensseite mit Vorschau, Kennzahlen und den letzten Änderungen'],
+      ['/vorschau', 'vorschau', 'Vorschau', true, 'Arbeitsstand in Desktop-, Tablet- und Handygröße ansehen'],
+      ['/ki', 'ki', 'KI', in_array('ki', $rechte, true), 'Der KI einen Auftrag in eigenen Worten geben'],
+      ['/bilder', 'bilder', 'Bilder', true, 'Bilder der Webseite ansehen, mit KI erzeugen oder bearbeiten'],
+      ['/dateien', 'editor', 'Dateien', true, 'Alle Dateien der Webseite, Editor für Text und Code'],
+      ['/verlauf', 'verlauf', 'Verlauf', true, 'Jede Änderung mit Zusammenfassung, jeder frühere Stand wiederherstellbar'],
+      ['/verbrauch', 'verbrauch', 'Verbrauch', true, 'KI-Kosten dieses Monats und das Monatslimit'],
+      ['/tipps', 'tipps', 'Tipps', true, 'Was in dieser Umgebung anders läuft, mit Sätzen zum Kopieren für die KI'],
+      ['/vorschauen', 'vorschauen', 'Kundenvorschau', in_array('vorschau_kunde', $rechte, true), 'Vorschau-Links für Kundinnen und Kunden anlegen und widerrufen'],
+      ['/zugaenge', 'zugaenge', 'Zugänge', in_array('api_zugang', $rechte, true), 'API-Zugänge für Werkzeuge und Dienste verwalten'],
   ]; ?>
   <nav class="haupt" aria-label="Bereiche">
     <?php // Reihenfolge für Menschen, die vor allem mit der KI arbeiten (Stefan, 20.12.2026) ?>
-    <?php foreach ($navEintraege as [$href, $key, $text, $zeigen]): if (! $zeigen) { continue; } ?>
-      <a href="<?= $href ?>" class="<?= ($seite ?? '') === $key ? 'aktiv' : '' ?>"><?= $navIkon($key) ?><span><?= esc($text) ?></span></a>
+    <?php foreach ($navEintraege as [$href, $key, $text, $zeigen, $tipp]): if (! $zeigen) { continue; } ?>
+      <a href="<?= $href ?>" class="<?= ($seite ?? '') === $key ? 'aktiv' : '' ?>" title="<?= esc($tipp, 'attr') ?>"><?= $navIkon($key) ?><span><?= esc($text) ?></span></a>
     <?php endforeach; ?>
   </nav>
   <?php if ($onlineKnopf !== null): ?>

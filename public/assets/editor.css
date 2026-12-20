@@ -10,10 +10,12 @@ a{color:inherit}
 .marke{width:1.9rem;height:1.9rem;border-radius:.45rem;background:var(--ink);color:#fff;display:grid;place-items:center;text-decoration:none;font-weight:700;letter-spacing:.02em}
 .mut{color:var(--mut);font-weight:400}
 .haupt{display:flex;gap:.1rem;align-self:flex-start;max-width:100%;padding:.18rem;background:var(--bg);border:1px solid var(--line);border-radius:.55rem}
-.haupt a{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem}
+.haupt a{display:inline-flex;align-items:center;gap:.4rem;padding:.3rem .7rem;border-radius:.4rem;text-decoration:none;color:var(--mut);font-size:.92rem;box-shadow:inset 0 0 0 1px transparent;transition:box-shadow .12s,color .12s,background .12s}
 .haupt a svg{flex-shrink:0;opacity:.8}
 .haupt a.aktiv svg{opacity:1;color:#0bc5b3}
-.haupt a:hover{color:var(--ink)}
+.haupt a:hover{color:var(--ink);background:var(--flaeche);box-shadow:inset 0 0 0 1px #0bc5b3}
+.haupt a:hover svg{color:#0bc5b3;opacity:1}
+.haupt a.aktiv:hover{box-shadow:inset 0 0 0 1px #0bc5b3,0 1px 2px rgba(0,0,0,.08)}
 .haupt a.aktiv{background:var(--flaeche);color:var(--ink);font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .rechts{margin-left:auto;display:flex;gap:.5rem;align-items:center}
 .wer{color:var(--mut);font-size:.9rem}
