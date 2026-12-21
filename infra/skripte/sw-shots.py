@@ -2,7 +2,8 @@
 """Skaldwerk-Screenshots: meldet sich über eine Einmal-URL an und fotografiert Editor-Seiten.
 Aufruf: sw-shots.py <job.json> <zielordner>; job: {"anmelden": url, "basis": "https://x.skaldwerk.site",
 "seiten": [{"name":..., "pfad":..., "dunkel":bool, "warte":ms, "klick": selector, "maske": [css, ...]}], "viewport": {"width","height"}}
-maske: Elemente (z. B. Vorschau-URLs, Token) werden vor der Aufnahme unkenntlich gemacht."""
+maske: Elemente (z. B. Vorschau-URLs, Token) werden vor der Aufnahme unkenntlich gemacht.
+schritte: [{"art":"klick|frameklick|tippen|taste|js", "sel":..., "text":..., "taste":..., "code":..., "warte":ms}] vor der Aufnahme."""
 import json, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -33,6 +34,16 @@ def main():
                 if s.get("klick"):
                     pg.click(s["klick"], timeout=5000); pg.wait_for_load_state("networkidle"); pg.wait_for_timeout(600)
                 pg.wait_for_timeout(int(s.get("warte", 800)))
+                for st in s.get("schritte", []):
+                    art = st.get("art")
+                    if art == "klick": pg.click(st["sel"], timeout=8000)
+                    elif art == "frameklick":
+                        fr = pg.frame_locator(st.get("frame", "iframe")).first
+                        fr.locator(st["sel"]).first.click(timeout=8000)
+                    elif art == "tippen": pg.fill(st["sel"], st["text"])
+                    elif art == "taste": pg.keyboard.press(st["taste"])
+                    elif art == "js": pg.evaluate(st["code"])
+                    pg.wait_for_timeout(int(st.get("warte", 500)))
                 for sel in s.get("maske", []):
                     pg.evaluate("(sel) => document.querySelectorAll(sel).forEach(e => { e.style.filter = 'blur(7px)'; e.style.userSelect = 'none'; })", sel)
                 art = job.get("format", "png")
