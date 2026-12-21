@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Skaldwerk-Screenshots: meldet sich über eine Einmal-URL an und fotografiert Editor-Seiten.
 Aufruf: sw-shots.py <job.json> <zielordner>; job: {"anmelden": url, "basis": "https://x.skaldwerk.site",
-"seiten": [{"name":..., "pfad":..., "dunkel":bool, "warte":ms, "klick": selector}], "viewport": {"width","height"}}"""
+"seiten": [{"name":..., "pfad":..., "dunkel":bool, "warte":ms, "klick": selector, "maske": [css, ...]}], "viewport": {"width","height"}}
+maske: Elemente (z. B. Vorschau-URLs, Token) werden vor der Aufnahme unkenntlich gemacht."""
 import json, sys, time
 from playwright.sync_api import sync_playwright
 
@@ -32,6 +33,8 @@ def main():
                 if s.get("klick"):
                     pg.click(s["klick"], timeout=5000); pg.wait_for_load_state("networkidle"); pg.wait_for_timeout(600)
                 pg.wait_for_timeout(int(s.get("warte", 800)))
+                for sel in s.get("maske", []):
+                    pg.evaluate("(sel) => document.querySelectorAll(sel).forEach(e => { e.style.filter = 'blur(7px)'; e.style.userSelect = 'none'; })", sel)
                 art = job.get("format", "png")
                 datei = f"{ziel}/{s['name']}.{art}"
                 pg.screenshot(path=datei, full_page=bool(s.get("ganz")), type=art, **({"quality": int(job.get("qualitaet", 85))} if art == "jpeg" else {}))
