@@ -6,7 +6,7 @@
  * ?ansicht=flexibel|desktop|tablet|mobil|vergleich und ?geraet=<key> überschreiben den gemerkten Zustand, ?pfad= die Startseite.
  */
 ?>
-<main class="vorschau-neu" aria-label="Vorschau">
+<main class="vorschau-neu" aria-label="Visueller Editor">
   <?php if ($vorschauUrl): ?>
     <div id="vorschau" class="vs"
       data-url="<?= esc($vorschauUrl, 'attr') ?>" data-pfad="<?= esc($pfad, 'attr') ?>" data-kennung="<?= esc($webseite['kennung'], 'attr') ?>"

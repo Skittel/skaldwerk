@@ -87,9 +87,9 @@
   <?php $navEintraege = [ // href, Schlüssel, Text, sichtbar, Tooltip (Auftrag Stefan, 20.12.2026: Reihenfolge und Namen)
       ['/', 'start', 'Start', true, 'Übersicht und aktuelle Informationen zu Ihrer Website'],
       ['/ki', 'ki', 'KI-Assistent', in_array('ki', $rechte, true), 'Ihre Website mit eigenen Worten erstellen und bearbeiten'],
+      ['/vorschau', 'vorschau', 'Visueller Editor', true, 'Ihre Website ansehen und einzelne Elemente direkt oder mit KI bearbeiten'], // Stefan, 22.12.2026: „Vorschau“ heißt jetzt Visueller Editor und steht vor Bilder; die reine Vorschau (ohne Bearbeiten) ist der Link oben rechts
       ['/bilder', 'bilder', 'Bilder', true, 'Bilder verwalten, hochladen und mit KI erstellen'],
       ['/dateien', 'editor', 'Editor', true, 'Dateien verwalten und Quellcode bearbeiten'],
-      ['/vorschau', 'vorschau', 'Vorschau', true, 'Den aktuellen Arbeitsstand Ihrer Website ansehen'],
       ['/verlauf', 'verlauf', 'Verlauf', true, 'Bisherige Änderungen ansehen und frühere Arbeitsstände wiederherstellen'],
       ['/vorschauen', 'vorschauen', 'Kundenvorschau', in_array('vorschau_kunde', $rechte, true), 'Eine Vorschau Ihrer Website für Kunden bereitstellen'],
   ]; ?>

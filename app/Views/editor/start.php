@@ -12,7 +12,7 @@ $karten  = [ // href, Icon, Titel, Text, sichtbar (§65) – gleiche Rechte wie 
     ['/ki', 'ki', 'KI-Assistent', 'Beschreiben Sie in eigenen Worten, was an Ihrer Website erstellt oder geändert werden soll.', in_array('ki', $rechte, true)],
     ['/bilder', 'bilder', 'Bilder', 'Erstellen, bearbeiten und verwalten Sie Bilder für Ihre Website.', true],
     ['/dateien', 'editor', 'Editor', 'Bearbeiten Sie Dateien, HTML, CSS und JavaScript direkt.', true],
-    ['/vorschau', 'vorschau', 'Vorschau & Bearbeitung', 'Prüfen Sie Ihre Website auf verschiedenen Geräten und ändern Sie einzelne Elemente direkt mit der KI.', true],
+    ['/vorschau', 'vorschau', 'Visueller Editor', 'Sehen Sie Ihre Website auf verschiedenen Geräten und ändern Sie einzelne Elemente direkt oder mit der KI.', true],
     ['/verlauf', 'verlauf', 'Verlauf', 'Vergleichen Sie Änderungen und stellen Sie frühere Arbeitsstände wieder her.', true],
     ['/vorschauen', 'vorschauen', 'Kundenvorschau', 'Teilen Sie den aktuellen Arbeitsstand über einen zeitlich begrenzten Link.', in_array('vorschau_kunde', $rechte, true)],
 ];
@@ -55,13 +55,13 @@ $monatName = Format::monatsname((int) date('n'));
   <section class="st-geraete" aria-label="Aktueller Arbeitsstand auf drei Bildschirmgrößen">
     <div class="st-geraete-reihe" id="st-geraete">
     <?php foreach (['desktop', 'tablet', 'mobil'] as $k): [$b, $h, $name] = $ansichten[$k]; ?>
-      <a class="st-geraet st-<?= $k ?>" href="/vorschau?ansicht=<?= $k ?>" data-tipp="<?= esc($name . ' · ' . $b . ' × ' . $h . ' – in der Vorschau öffnen', 'attr') ?>" aria-label="<?= esc($name . '-Ansicht in der Vorschau öffnen', 'attr') ?>">
+      <a class="st-geraet st-<?= $k ?>" href="/vorschau?ansicht=<?= $k ?>" data-tipp="<?= esc($name . ' · ' . $b . ' × ' . $h . ' – im Visuellen Editor öffnen', 'attr') ?>" aria-label="<?= esc($name . '-Ansicht in der Vorschau öffnen', 'attr') ?>">
         <span class="vs-geraet vs-<?= $k ?>" style="--b:<?= $b ?>px;--h:<?= $h ?>px"><iframe src="<?= esc($vorschauUrl, 'attr') ?>" width="<?= $b ?>" height="<?= $h ?>" tabindex="-1" aria-hidden="true" loading="eager" title="<?= esc($name) ?>" sandbox="allow-same-origin"></iframe><span class="st-lupe" aria-hidden="true"><?= Ikonen::svg('lupe', 22) ?></span></span>
         <span class="st-geraet-name"><?= Ikonen::svg($k, 15) ?> <?= esc($name) ?> <span class="mut">· <?= $b ?> × <?= $h ?></span></span>
       </a>
     <?php endforeach; ?>
     </div>
-    <p class="st-stand mut klein">Arbeitsstand vom <?= esc(Format::datum($zahlen['geaendert_am'], true, $sprache)) ?> · Klick öffnet die Vorschau in der jeweiligen Ansicht</p>
+    <p class="st-stand mut klein">Arbeitsstand vom <?= esc(Format::datum($zahlen['geaendert_am'], true, $sprache)) ?> · Klick öffnet den Visuellen Editor in der jeweiligen Ansicht</p>
   </section>
   <?php endif; ?>
 
@@ -74,7 +74,7 @@ $monatName = Format::monatsname((int) date('n'));
           <div class="sw-karte st-karte st-karte-vorschau st-karte-doppel">
             <span class="st-ikon"><?= Ikonen::svg($ikon, 20) ?></span>
             <span class="st-karte-text"><strong><?= esc($titel) ?></strong><span class="mut"><?= esc($text) ?></span>
-              <span class="st-karte-links"><a class="knopf klein" href="/vorschau">Vorschau öffnen</a><?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/vorschau?ki=1" data-tipp="Öffnet die Vorschau und startet die Elementauswahl – es wird noch kein KI-Auftrag ausgelöst"><?= Ikonen::svg('cursor-ki', 14) ?> Mit KI bearbeiten</a><?php endif; ?></span>
+              <span class="st-karte-links"><a class="knopf klein" href="/vorschau">Visuellen Editor öffnen</a><?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/vorschau?ki=1" data-tipp="Öffnet die Vorschau und startet die Elementauswahl – es wird noch kein KI-Auftrag ausgelöst"><?= Ikonen::svg('cursor-ki', 14) ?> Mit KI bearbeiten</a><?php endif; ?></span>
             </span>
           </div>
           <?php else: ?>
