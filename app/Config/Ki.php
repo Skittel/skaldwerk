@@ -56,6 +56,12 @@ class Ki extends BaseConfig
     /** Größte Mediendatei, die medium_herunterladen übernimmt (Bytes) */
     public int $maxMediumBytes = 30 * 1024 * 1024;
 
+    /**
+     * Website-Übernahme (webseite_uebernehmen, Stefan 22.12.2026): Grenzen je Lauf. maxBytes und maxDateien
+     * entsprechen den Paketgrenzen des Arbeitsstands (Vertrag 3.2); maxSekunden liegt unter maxSekunden des Laufs.
+     */
+    public array $uebernahme = ['maxSeiten' => 500, 'maxDateien' => 5000, 'maxBytes' => 200 * 1024 * 1024, 'maxDateiBytes' => 30 * 1024 * 1024, 'maxSekunden' => 600];
+
     /** Websuche kostet extra (USD je 1.000 Suchen); der Seitenabruf nur die Token. Stand 20.12.2026. */
     public float $suchePreisUsdJe1000 = 10.0;
 

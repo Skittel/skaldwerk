@@ -80,3 +80,17 @@ KI-Auftrag (nicht KI-Lauf), Auftrag starten, KI-Assistent, Editor (nicht Dateien
 Arbeitsstand/Version (nicht Schnappschuss), KI-Verbrauch, Bezeichnung (nicht Kommentar), Vorschaulink erstellen,
 Für heute aktivieren, Übergabestand (nicht „Stand für Kuratoron“), Aufbewahrungsdauer. Technische Namen bleiben unverändert.
 Aktivieren/Deaktivieren (umkehrbar) und Widerrufen (endgültig) werden sauber getrennt.
+
+## 7. Website-Übernahme (seit 22.12.2026)
+
+Eine bestehende Website wird so kopiert, wie der Browser sie bekommt – unabhängig vom CMS dahinter (WordPress, TYPO3, Joomla, Baukästen, statische Seiten). Das Verfahren liegt in `app/Libraries/Uebernahme.php` und läuft vollständig auf dem Skaldwerk-Server, ohne fremde Dienste:
+
+1. **Abruf** mit dem eigenen curl-Abruf (`Ki\Abruf::abrufen`): nur öffentliche Adressen, DNS gepinnt, Grenzen je Datei (30 MB), gesamt (200 MB, 5.000 Dateien, 500 Seiten) und Zeit (600 s); Grenzen in `Config\Ki::$uebernahme`. Weist der Server die Skaldwerk-Kennung ab (403/406/429), wird die Startseite einmal mit üblicher Browserkennung geholt und das im Bericht vermerkt.
+2. **Pfadabbildung**: eigene Hosts (mit und ohne www) ab Wurzel, fremde unter `extern/<host>/`; Verzeichnisadressen werden `…/index.html`, Seiten ohne .html-Endung bekommen sie, Dateien ohne oder mit verbotener Endung die zum Content-Type; Abfrageparameter werden als `.q-<hash>` vor der Endung eingebaut (`style.q-1a2b3c4d.css`), alle Segmente so bereinigt, dass `Dateien::normalisieren` sie annimmt.
+3. **Umschreiben** am Ende in HTML und CSS: nur Verweise, deren Ziel übernommen wurde, zeigen auf den relativen Projektpfad; alles andere bleibt byteidentisch (kein DOM-Parsen, kein Neuformatieren; Kommentare und Skriptinhalte werden nicht angefasst). Links auf nicht übernommene Seiten derselben Website werden absolut auf das Original gesetzt. Fremde CSS, Schriften, Bilder werden übernommen (Kopie ohne fremde Server), fremde Skripte und iframes bleiben extern und stehen im Bericht.
+
+Umfang `seite` (eine Seite mit allem, was sie braucht) oder `website` (alle verlinkten Seiten derselben Website bis `max_seiten`; Links mit Abfrageparametern wie Suche oder Kommentare werden nicht als Seiten übernommen). Server-Funktionen (Formulare, Suche, Login) werden absichtlich nicht nachgebildet – Skaldwerk ist statisch; der Bericht nennt die Zahl der Formulare.
+
+Zugänge: KI-Werkzeug `webseite_uebernehmen` (ein Aufruf, keine Modellaufrufe je Seite, kein Abruflimit; Fortschritt im Zähler des Laufs; nur im Kontext „ganzes Projekt“; `ersetzen=true` sichert den bisherigen Stand als Schnappschuss und leert ihn) und `php spark uebernahme:testen <kennung> <url> [--umfang=website] [--max-seiten=N] [--behalten]` für Betreiber. Erster Nachweis 22.12.2026: Startseite einer WordPress-Website, 226 Dateien, 25 MB, 25 s; Chromium-Aufnahmen von Original und Kopie byteidentisch.
+
+Noch offen (Stufe 2): Browser-Mitschnitt mit Playwright für Seiten, die Inhalte erst per JavaScript nachladen; Playwright und Chromium liegen dafür bereits unter `/opt/skaldwerk/sonde` (venv, Dienstnutzer www-data).

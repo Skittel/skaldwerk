@@ -7,6 +7,7 @@ namespace App\Libraries\Ki;
 use App\Libraries\Arbeitsstand;
 use App\Libraries\Bild\Bilder;
 use App\Libraries\Dateien;
+use App\Libraries\Uebernahme;
 use RuntimeException;
 
 /** Dateiwerkzeuge für das Textmodell: arbeiten ausschließlich im Arbeitsordner der Webseite. */
@@ -34,6 +35,15 @@ final class Werkzeuge
     /** Abgewiesene Schreibversuche außerhalb des Umfangs: Pfad → Werkzeug */
     public array $abgewiesen = [];
 
+    /** Wer den Lauf ausgelöst hat (für Schnappschüsse der Website-Übernahme) */
+    public array $akteur = ['typ' => 'system', 'id' => '', 'name' => 'KI'];
+
+    /** @var callable|null fn(string $meldung): void – Zwischenstand lang laufender Werkzeuge */
+    public $fortschrittMelden;
+
+    /** @var callable|null fn(): bool – true, wenn der Lauf abgebrochen werden soll */
+    public $abbruchPruefen;
+
     public function __construct(private Arbeitsstand $arbeit, private array $webseite = [], ?callable $kostenMelden = null)
     {
         $this->dateien = new Dateien($arbeit);
@@ -59,6 +69,12 @@ final class Werkzeuge
             ['name' => 'bild_bearbeiten', 'description' => 'Verändert ein vorhandenes Bild nach einer Anweisung (z. B. "Himmel blauer", "Person entfernen"). Ergebnis ersetzt das Bild als WebP.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'anweisung' => ['type' => 'string']], 'required' => ['pfad', 'anweisung']]],
             ['name' => 'medium_herunterladen', 'description' => 'Lädt ein öffentlich erreichbares Bild, Video, Audio, PDF oder eine Schriftdatei von einer http(s)-Adresse in die Webseite – etwa von der bisherigen Webseite des Kunden. Keine HTML-Seiten (dafür web_fetch). Ob ein Medium verwendet werden darf, entscheidet die Person, die den Auftrag gibt.', 'inputSchema' => ['type' => 'object', 'properties' => ['url' => ['type' => 'string', 'description' => 'Vollständige Adresse der Datei'], 'pfad' => ['type' => 'string', 'description' => 'Zielpfad in der Webseite, z. B. bilder/logo.png; fehlt die Endung, wird sie aus dem Dateityp ergänzt']], 'required' => ['url', 'pfad']]],
             ['name' => 'bild_ansehen', 'description' => 'Zeigt dir ein Bild der Webseite, damit du es beschreiben (Alt-Text) oder prüfen kannst.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
+            ['name' => 'webseite_uebernehmen', 'description' => 'Kopiert eine bestehende Website (beliebiges CMS) so, wie der Browser sie bekommt: HTML, CSS, JavaScript, Bilder, Schriften und Dokumente, unverändert und vollständig – die einzige richtige Methode, wenn eine Kopie, Übernahme oder ein Umzug einer vorhandenen Website verlangt ist. Verweise auf übernommene Dateien werden auf die Kopie umgeschrieben, alles andere bleibt wörtlich. Formulare und andere Server-Funktionen bleiben Anzeige ohne Funktion (statische Kopie). Fremde CSS, Schriften und Bilder landen unter extern/<host>/, fremde Skripte bleiben extern. Läuft ohne Modellaufrufe und ohne Abruflimit; „website“ kann Minuten dauern. Ergebnis ist ein Bericht mit Zahlen, nicht übernommenen Adressen und Fehlern. Ob die Website übernommen werden darf, entscheidet die Person, die den Auftrag gibt (meist ihre eigene Website beim Umzug); die Quelle wird im Protokoll vermerkt.', 'inputSchema' => ['type' => 'object', 'properties' => [
+                'url'        => ['type' => 'string', 'description' => 'Adresse der Startseite, z. B. https://www.beispiel.de/'],
+                'umfang'     => ['type' => 'string', 'enum' => ['seite', 'website'], 'description' => 'seite: nur diese eine Seite mit allem, was sie braucht (Standard); website: alle verlinkten Seiten derselben Website bis max_seiten'],
+                'max_seiten' => ['type' => 'integer', 'description' => 'Höchstzahl Seiten bei umfang=website (Standard 200)'],
+                'ersetzen'   => ['type' => 'boolean', 'description' => 'true (Standard): bisherigen Arbeitsstand vorher sichern und leeren, damit die Kopie exakt ist; false: Dateien hinzufügen'],
+            ], 'required' => ['url']]],
         ];
 
         return $nurLesen ? array_values(array_filter($alle, static fn (array $d): bool => in_array($d['name'], self::LESEND, true))) : $alle;
@@ -268,6 +284,9 @@ final class Werkzeuge
 
                     return [$pfad . ' gespeichert (' . $erg['typ'] . ', ' . Dateien::groesse(strlen($erg['bytes'])) . $masse . ') aus ' . $erg['url'] . '. Quelle wird im Protokoll des Laufs vermerkt.', false];
 
+                case 'webseite_uebernehmen':
+                    return $this->webseiteUebernehmen($input);
+
                 case 'bild_ansehen':
                     $pfad = $this->pfad($input['pfad'] ?? '');
                     if (! is_file($this->dateien->voll($pfad)) || ! Dateien::istBild($pfad)) {
@@ -292,6 +311,70 @@ final class Werkzeuge
         } catch (RuntimeException $e) {
             return ['FEHLER: ' . $e->getMessage(), true];
         }
+    }
+
+    /**
+     * Website-Übernahme (Stefan, 22.12.2026): ganze Kopie ohne Modellaufrufe je Seite. Nur im ganzen Projekt
+     * erlaubt (kein eingeschränkter Kontext), weil sie viele Dateien anlegt und bei ersetzen=true alles leert.
+     *
+     * @return array{0: string, 1: bool}
+     */
+    private function webseiteUebernehmen(array $input): array
+    {
+        if ($this->schreibbar !== null) {
+            return ['FEHLER: Die Website-Übernahme ist nur im Kontext „ganzes Projekt“ möglich, nicht bei eingeschränktem Änderungsumfang.', true];
+        }
+        $url      = trim((string) ($input['url'] ?? ''));
+        $umfang   = ($input['umfang'] ?? 'seite') === 'website' ? Uebernahme::UMFANG_WEBSITE : Uebernahme::UMFANG_SEITE;
+        $ersetzen = ! isset($input['ersetzen']) || filter_var($input['ersetzen'], FILTER_VALIDATE_BOOLEAN);
+        $maxSeiten = isset($input['max_seiten']) ? (int) $input['max_seiten'] : null;
+        if ($url === '') {
+            return ['FEHLER: url fehlt.', true];
+        }
+        $grenzen = (array) config('Ki')->uebernahme;
+        $host    = strtolower((string) parse_url(preg_match('#^[a-z][a-z0-9+.-]*://#i', $url) ? $url : 'https://' . $url, PHP_URL_HOST));
+
+        $u = new Uebernahme($this->dateien, $grenzen, function (string $m): void {
+            if ($this->fortschrittMelden !== null) {
+                ($this->fortschrittMelden)($m);
+            }
+        }, fn (): bool => $this->abbruchPruefen !== null && ($this->abbruchPruefen)());
+
+        $vorher = null;
+        if ($ersetzen) {
+            // Vorher-Zustand sichern und leeren – auch die Dateien, die dadurch verschwinden, zählen als geändert
+            foreach ($this->alleDateien($this->dateien->baum()) as $p) {
+                $this->geaendert[$p] = true;
+            }
+            $vorher = Uebernahme::leeren($this->arbeit, $this->dateien, $this->akteur, 'Vor Übernahme von ' . $host);
+        }
+        $bericht = $u->ausfuehren($url, $umfang, $maxSeiten);
+        foreach ($u->geschrieben as $p) {
+            $this->geaendert[$p] = true;
+        }
+        $this->quellen['uebernahme:' . $host] = (string) $bericht['url'];
+        $text = Uebernahme::berichtText($bericht);
+        if ($vorher !== null) {
+            $text .= "\nDer vorherige Arbeitsstand ist als Schnappschuss gesichert und im Verlauf wiederherstellbar.";
+        }
+        $text .= "\nPrüfe das Ergebnis mit dateien_auflisten; die Startseite liegt in index.html. Berichte der Person die Zahlen und die Hinweise aus diesem Bericht.";
+
+        return [$text, false];
+    }
+
+    /** @return string[] alle Dateipfade eines Baums von Dateien::baum() */
+    private function alleDateien(array $knoten): array
+    {
+        $aus = [];
+        foreach ($knoten as $k) {
+            if ($k['typ'] === 'ordner') {
+                array_push($aus, ...$this->alleDateien($k['kinder']));
+            } else {
+                $aus[] = $k['pfad'];
+            }
+        }
+
+        return $aus;
     }
 
     private function kosten(float $ekCent, string $was): void
