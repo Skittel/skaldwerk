@@ -170,6 +170,41 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertNull(Uebernahme::mitschnittRolle('xhr', 'application/json', false), 'fremde Daten nicht');
     }
 
+    public function testWurzelrelativInJavascript(): void
+    {
+        $js = 'var a = "https://www.beispiel.de/wp-content/x.js", b = \'http://beispiel.de/bild.png\', c = "//www.beispiel.de/f.woff2";'
+            . ' var cfg = {"assets":"https:\\/\\/www.beispiel.de\\/wp-content\\/plugins\\/", "ajax":"https:\\/\\/beispiel.de\\/wp-admin\\/admin-ajax.php"};'
+            . ' var fremd = "https://cdn.beispiel.de/x.js", sub = "https://api.beispiel.de/", origin = "https://www.beispiel.de", mail = "a@beispiel.de/x";';
+        $neu = $this->u->wurzelrelativ($js, $n);
+        $this->assertSame(5, $n);
+        $this->assertStringContainsString('var a = "/wp-content/x.js", b = \'/bild.png\', c = "/f.woff2";', $neu);
+        $this->assertStringContainsString('{"assets":"\\/wp-content\\/plugins\\/", "ajax":"\\/wp-admin\\/admin-ajax.php"}', $neu);
+        $this->assertStringContainsString('fremd = "https://cdn.beispiel.de/x.js", sub = "https://api.beispiel.de/", origin = "https://www.beispiel.de", mail = "a@beispiel.de/x"', $neu, 'fremde Hosts, Origin ohne Pfad und Mail bleiben');
+        $this->assertSame('x', $this->u->wurzelrelativ('x', $n));
+        $this->assertSame(0, $n);
+    }
+
+    public function testInlineSkripteWurzelrelativ(): void
+    {
+        $html = '<html><head><script type="application/ld+json">{"@id":"https:\\/\\/www.beispiel.de\\/#website"}</script>'
+            . '<script>var u = "https://www.beispiel.de/wp-content/a.js";</script>'
+            . '<script type="text/javascript">var v = "https://www.beispiel.de/b.js";</script>'
+            . '<script type="text/template"><img src="https://www.beispiel.de/t.png"></script>'
+            . '<script type="module">import x from "https://www.beispiel.de/m.js";</script></head>'
+            . '<body><a href="https://www.beispiel.de/seite/">bleibt</a></body></html>';
+        $neu = $this->u->skripteWurzelrelativ($html, $n);
+        $this->assertSame(3, $n);
+        $this->assertStringContainsString('{"@id":"https:\\/\\/www.beispiel.de\\/#website"}', $neu, 'JSON-LD unverändert');
+        $this->assertStringContainsString('var u = "/wp-content/a.js"', $neu);
+        $this->assertStringContainsString('var v = "/b.js"', $neu);
+        $this->assertStringContainsString('<img src="https://www.beispiel.de/t.png">', $neu, 'Template unverändert');
+        $this->assertStringContainsString('import x from "/m.js"', $neu);
+        $this->assertStringContainsString('<a href="https://www.beispiel.de/seite/">', $neu, 'Attribute außerhalb von Skripten unverändert');
+        $this->assertTrue(Uebernahme::istSkript('application/javascript', 'x.axd'));
+        $this->assertTrue(Uebernahme::istSkript('text/plain', 'x.mjs'));
+        $this->assertFalse(Uebernahme::istSkript('application/json', 'x.json'));
+    }
+
     public function testCssScanner(): void
     {
         $css = '@import "basis.css"; .a{background:url(../bilder/a.png)} .b{background:url("data:image/png;base64,AA")} @font-face{src:url(\'schrift.woff2?v=2\') format("woff2")}';

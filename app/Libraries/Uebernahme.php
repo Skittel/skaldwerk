@@ -123,7 +123,7 @@ final class Uebernahme
         $this->umfang  = $umfang === self::UMFANG_WEBSITE ? self::UMFANG_WEBSITE : self::UMFANG_SEITE;
         $this->maxSeiten = $this->umfang === self::UMFANG_SEITE ? 1 : max(1, min((int) ($maxSeiten ?? $this->grenzen['maxSeiten']), (int) $this->grenzen['maxSeiten']));
         $this->bericht = ['url' => '', 'umfang' => $this->umfang, 'seiten' => 0, 'dateien' => 0, 'bytes' => 0, 'extern_dateien' => 0, 'fehler' => [], 'extern_skripte' => [], 'extern_rahmen' => [], 'nicht_geholt' => [], 'links_original' => 0, 'links_parameter' => 0, 'formulare' => 0, 'abbruch' => null, 'browser_ua' => false, 'dauer_s' => 0,
-            'mitschnitt_seiten' => 0, 'mitschnitt_dateien' => 0, 'mitschnitt_bytes' => 0, 'mitschnitt_fehler' => []];
+            'mitschnitt_seiten' => 0, 'mitschnitt_dateien' => 0, 'mitschnitt_bytes' => 0, 'mitschnitt_fehler' => [], 'js_adressen' => 0, 'js_dateien' => 0];
         $mitBrowser = $browser && (int) ($this->grenzen['mitschnittSeiten'] ?? 0) > 0;
         if ($mitBrowser && ($this->sonde === null || ! is_file((string) ($this->sonde['mitschnitt'] ?? '')))) {
             $mitBrowser = false;
@@ -283,6 +283,8 @@ final class Uebernahme
 
                 return null;
             });
+        } elseif (self::istSkript($typ, $pfad) && $this->istEigen($this->hostVon($endUrl))) {
+            $this->textdateien[$pfad] = ['url' => $endUrl, 'art' => 'js'];
         }
         if ($this->bericht['dateien'] % 10 === 0) {
             $this->melden('Übernimmt ' . $this->hostVon($this->startUrl) . ': ' . $this->bericht['seiten'] . ' Seite(n), ' . $this->bericht['dateien'] . ' Dateien');
@@ -412,6 +414,8 @@ final class Uebernahme
 
                         return null;
                     });
+                } elseif (self::istSkript($typ, $pfad) && $eigen) {
+                    $this->textdateien[$pfad] = ['url' => $end, 'art' => 'js'];
                 }
             }
             $this->melden('Übernimmt ' . $this->hostVon($this->startUrl) . ': ' . $this->bericht['seiten'] . ' Seite(n), ' . $this->bericht['dateien'] . ' Dateien (' . $this->bericht['mitschnitt_dateien'] . ' aus dem Browser)');
@@ -792,6 +796,9 @@ final class Uebernahme
             $inhalt = $this->dateien->lesen($pfad);
             if ($info['art'] === 'css') {
                 $neu = $this->verweiseCss($inhalt, $info['url'], fn (string $abs): ?string => $this->ziel($abs, $pfad, false));
+            } elseif ($info['art'] === 'js') {
+                $neu = $this->wurzelrelativ($inhalt, $n);
+                $this->jsZaehlen($n);
             } else {
                 $basis = $this->basisAus($inhalt, $info['url']);
                 $neu   = $this->verweiseHtml($inhalt, $basis, function (string $abs, string $rolle, string $tag) use ($pfad): ?string {
@@ -802,10 +809,71 @@ final class Uebernahme
                     return $this->ziel($abs, $pfad, $rolle === 'seite');
                 });
                 $neu = self::ohneBase($neu); // Pfade sind jetzt relativ, <base href> würde sie auf das Original zurückbiegen
+                $neu = $this->skripteWurzelrelativ($neu, $n);
+                $this->jsZaehlen($n);
             }
             if ($neu !== $inhalt) {
                 $this->dateien->schreiben($pfad, $neu);
             }
+        }
+    }
+
+    // ---------------------------------------------------------------- Absolute Adressen in JavaScript (Entscheidung Stefan, 22.12.2026)
+
+    /** JavaScript-Datei? (Typ oder Endung) */
+    public static function istSkript(string $typ, string $pfad): bool
+    {
+        return str_contains($typ, 'javascript') || str_contains($typ, 'ecmascript') || in_array(Dateien::endung($pfad), ['js', 'mjs'], true);
+    }
+
+    /**
+     * Absolute Adressen der eigenen Hosts auf wurzelrelative Pfade umschreiben: https://www.beispiel.de/wp-content/… → /wp-content/…,
+     * auch protokollrelativ (//host/…) und in JSON-Schreibweise (https:\/\/host\/… → \/…). Nur mit folgendem Schrägstrich, damit
+     * Origin-Vergleiche und fremde Hosts (cdn.beispiel.de) unberührt bleiben. $anzahl = Zahl der Ersetzungen.
+     */
+    public function wurzelrelativ(string $text, ?int &$anzahl = null): string
+    {
+        $anzahl = 0;
+        if ($this->eigeneHosts === [] || ! str_contains($text, '//')) {
+            return $text;
+        }
+        $hosts  = implode('|', array_map(static fn (string $h): string => preg_quote($h, '#'), array_keys($this->eigeneHosts)));
+        $muster = '#(?<![\w.@-])(?:https?:)?(?:(?://)(?:' . $hosts . ')(?=/)|(?:\\\\/\\\\/)(?:' . $hosts . ')(?=\\\\/))#i';
+        $neu    = preg_replace($muster, '', $text, -1, $anzahl);
+
+        return $neu ?? $text;
+    }
+
+    /** Inline-Skripte einer HTML-Seite (ohne JSON-LD, Templates usw.) wurzelrelativ machen */
+    public function skripteWurzelrelativ(string $html, ?int &$anzahl = null): string
+    {
+        $anzahl = 0;
+        if ($this->eigeneHosts === []) {
+            return $html;
+        }
+        $gesamt = 0;
+        $neu    = preg_replace_callback('#(<script\b[^>]*>)(.*?)(</script\s*>)#is', function (array $m) use (&$gesamt): string {
+            if (preg_match('/\stype\s*=\s*["\']?\s*([^"\'\s>]+)/i', $m[1], $t)) {
+                $typ = strtolower($t[1]);
+                if (! str_contains($typ, 'javascript') && ! str_contains($typ, 'ecmascript') && $typ !== 'module') {
+                    return $m[0]; // application/ld+json, text/template, importmap …
+                }
+            }
+            $innen = $this->wurzelrelativ($m[2], $n);
+            $gesamt += $n;
+
+            return $m[1] . $innen . $m[3];
+        }, $html);
+        $anzahl = $gesamt;
+
+        return $neu ?? $html;
+    }
+
+    private function jsZaehlen(int $n): void
+    {
+        if ($n > 0) {
+            $this->bericht['js_adressen'] += $n;
+            $this->bericht['js_dateien']++;
         }
     }
 
@@ -1032,7 +1100,7 @@ final class Uebernahme
     {
         $z   = [];
         $z[] = 'Übernahme von ' . $b['url'] . ' (' . ($b['umfang'] === self::UMFANG_WEBSITE ? 'ganze Website' : 'nur diese Seite') . '): ' . $b['seiten'] . ' Seite(n), ' . $b['dateien'] . ' Dateien (' . Dateien::groesse((int) $b['bytes']) . '), davon ' . $b['extern_dateien'] . ' von fremden Hosts unter extern/, in ' . $b['dauer_s'] . ' s.';
-        $z[] = 'HTML, CSS und JavaScript sind unverändert übernommen; nur Verweise auf übernommene Dateien zeigen jetzt auf die Kopie. Formulare, Suche und andere Server-Funktionen sind nur Anzeige ohne Funktion (statische Kopie, so gewollt).' . ($b['formulare'] > 0 ? ' Gefundene Formulare: ' . $b['formulare'] . '.' : '');
+        $z[] = 'HTML, CSS und JavaScript sind unverändert übernommen; nur Verweise auf übernommene Dateien zeigen jetzt auf die Kopie' . (($b['js_adressen'] ?? 0) > 0 ? ', und ' . $b['js_adressen'] . ' absolute Adresse(n) der eigenen Website in JavaScript (' . $b['js_dateien'] . ' Datei(en)/Seite(n)) sind wurzelrelativ (/pfad), damit Skripte ihre Dateien in der Kopie finden' : '') . '. Formulare, Suche und andere Server-Funktionen sind nur Anzeige ohne Funktion (statische Kopie, so gewollt).' . ($b['formulare'] > 0 ? ' Gefundene Formulare: ' . $b['formulare'] . '.' : '');
         if ($b['links_original'] > 0) {
             $z[] = $b['links_original'] . ' Link(s) auf nicht übernommene Seiten derselben Website zeigen weiter auf das Original.';
         }
