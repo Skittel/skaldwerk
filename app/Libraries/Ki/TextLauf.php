@@ -57,6 +57,7 @@ final class TextLauf
         $this->werkzeuge->akteur    = ['typ' => (string) $this->lauf['akteur_typ'], 'id' => (string) $this->lauf['akteur_id'], 'name' => (string) $this->lauf['akteur_name']];
         $this->werkzeuge->fortschrittMelden = fn (string $m) => $this->fortschritt($m);
         $this->werkzeuge->abbruchPruefen    = fn (): bool => $this->abbruchAngefordert();
+        $this->werkzeuge->laufId            = $this->laufId;
         $this->dateien = new Dateien($this->arbeit);
         $param = (array) json_decode((string) ($this->lauf['parameter'] ?? '{}'), true);
         $this->modus   = ($param['modus'] ?? 'bearbeiten') === 'fragen' ? 'fragen' : 'bearbeiten';
@@ -90,6 +91,7 @@ final class TextLauf
 
         // Umfang nachprüfen (§20): bei markiertem Quellcode darf nur der Bereich geändert sein, sonst wird die Datei zurückgesetzt
         $umfangHinweis = $this->auswahlNachpruefen();
+        $this->werkzeuge->aufraeumen(); // KI-Vorschau der Sonde widerrufen
         if ($this->werkzeuge->abgewiesen !== []) {
             $umfangHinweis .= ($umfangHinweis !== '' ? "\n" : '') . 'Nicht ausgeführt, weil außerhalb des gewählten Kontexts: ' . implode(', ', array_map(static fn ($p) => '/' . $p, array_keys($this->werkzeuge->abgewiesen))) . '.';
         }
@@ -260,7 +262,7 @@ final class TextLauf
             return "Du bist Webentwickler und berätst die Person, die eine kleine statische Webseite pflegt. Du beantwortest Fragen zur Webseite und zu ihrem Quellcode.\n\n"
                 . "Webseite: " . '„' . "{$w['name']}" . '“' . ", Kennung {$w['kennung']}, Sprache der Inhalte: " . ($w['sprache'] ?: 'de') . ".\n\n"
                 . "Regeln:\n"
-                . "- Du hast nur Lesewerkzeuge (dateien_auflisten, datei_lesen, bild_ansehen) und kannst nichts ändern. Lies die Dateien, die für die Frage nötig sind, nicht mehr.\n"
+                . "- Du hast nur Lesewerkzeuge (dateien_auflisten, datei_lesen, bild_ansehen, vorschau_ansehen) und kannst nichts ändern. Lies die Dateien, die für die Frage nötig sind, nicht mehr.\n"
                 . "- Dateipfade beginnen mit / und meinen die Wurzel der Webseite; in den Werkzeugen gibst du sie ohne führenden / an.\n"
                 . "- Gemeinsame Teile (Kopf, Fuß) liegen in teile/ und werden per <!--#include virtual=\"/teile/kopf.html\" --> eingebunden; Skaldwerk setzt das beim Ausliefern zusammen.\n"
                 . "- Antworte konkret mit Dateipfaden und Zeilen- oder Selektorangaben, wo das hilft. Erfinde nichts; was du nicht aus den Dateien oder dem Internet weißt, sagst du offen.\n"
@@ -284,6 +286,7 @@ final class TextLauf
             . "- Binde keine fremden Skripte, Tracker oder Fonts ein, wenn der Auftrag es nicht ausdrücklich verlangt.\n"
             . "- Bewahre bestehende Inhalte, Gestaltung und Struktur, soweit der Auftrag nichts anderes sagt. Lösche nichts ohne Auftrag.\n"
             . "- Bilder: bild_erzeugen für neue Fotos und Grafiken, medium_herunterladen für vorhandene aus dem Netz (immer bild_ansehen danach, um einen treffenden Alt-Text zu schreiben), bild_bearbeiten für Änderungen an vorhandenen Bildern. Nicht mehr Bilder als der Auftrag braucht.\n"
+            . "- Vorschau ansehen: Mit vorschau_ansehen siehst du jede Seite genau so, wie der Browser sie aus dem aktuellen Arbeitsstand darstellt (Desktop oder Mobil, per scroll auch weiter unten). Sieh dir nach sichtbaren Änderungen die betroffene Seite an und prüfe das Ergebnis (Farben, Menü, Abstände, Bilder), bevor du fertig meldest; bei Abweichungen korrigiere und sieh noch einmal hin. Sage nie, du könntest die Seite nicht im Browser öffnen oder nicht prüfen. Nicht mehr Aufnahmen als nötig.\n"
             . "- Arbeite zügig: nicht mehr Dateien lesen als nötig, keine Zwischenberichte.\n\n"
             . "Antworte am Ende auf Deutsch in wenigen Sätzen: was geändert wurde, welche Dateien betroffen sind, offene Platzhalter oder Fragen. Kein Markdown, keine Codeblöcke in der Antwort.";
     }
@@ -462,6 +465,7 @@ final class TextLauf
             'webseite_uebernehmen' => 'Übernimmt ' . mb_substr((string) ($input['url'] ?? ''), 0, 80) . (($input['umfang'] ?? 'seite') === 'website' ? ' (ganze Website)' : ' (eine Seite)'),
             'bild_bearbeiten'   => 'Bearbeitet Bild ' . $p,
             'bild_ansehen'      => 'Sieht sich ' . $p . ' an',
+            'vorschau_ansehen'  => 'Sieht sich die Vorschau an: /' . ltrim((string) ($input['seite'] ?? 'index.html'), '/') . (($input['ansicht'] ?? '') === 'mobil' ? ' (mobil)' : '') . (((int) ($input['scroll'] ?? 0)) > 0 ? ', ab ' . (int) $input['scroll'] . ' px' : ''),
             default             => $name,
         };
     }

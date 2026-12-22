@@ -27,7 +27,7 @@ final class Werkzeuge
     public array $quellen = [];
 
     /** Lesende Werkzeuge – im Fragenmodus (Auftrag 20.12.2026, §19) die einzigen */
-    public const LESEND = ['dateien_auflisten', 'datei_lesen', 'bild_ansehen'];
+    public const LESEND = ['dateien_auflisten', 'datei_lesen', 'bild_ansehen', 'vorschau_ansehen'];
     /** Fragenmodus: kein schreibendes Werkzeug wird ausgeführt, auch wenn das Modell es versucht */
     public bool $nurLesen = false;
     /** Änderungsumfang (§20): erlaubte Pfade relativ zur Wurzel, null = ganzes Projekt */
@@ -43,6 +43,13 @@ final class Werkzeuge
 
     /** @var callable|null fn(): bool – true, wenn der Lauf abgebrochen werden soll */
     public $abbruchPruefen;
+
+    /** Kennung des KI-Laufs (für die KI-Vorschau und das Protokoll) */
+    public ?string $laufId = null;
+    /** Bildschirmaufnahmen in diesem Lauf (vorschau_ansehen) */
+    public int $aufnahmen = 0;
+    /** Vorschaueintrag (art ki) für die Sonde – wird am Laufende widerrufen */
+    private ?array $kiVorschau = null;
 
     public function __construct(private Arbeitsstand $arbeit, private array $webseite = [], ?callable $kostenMelden = null)
     {
@@ -69,6 +76,11 @@ final class Werkzeuge
             ['name' => 'bild_bearbeiten', 'description' => 'Verändert ein vorhandenes Bild nach einer Anweisung (z. B. "Himmel blauer", "Person entfernen"). Ergebnis ersetzt das Bild als WebP.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad, 'anweisung' => ['type' => 'string']], 'required' => ['pfad', 'anweisung']]],
             ['name' => 'medium_herunterladen', 'description' => 'Lädt ein öffentlich erreichbares Bild, Video, Audio, PDF oder eine Schriftdatei von einer http(s)-Adresse in die Webseite – etwa von der bisherigen Webseite des Kunden. Keine HTML-Seiten (dafür web_fetch). Ob ein Medium verwendet werden darf, entscheidet die Person, die den Auftrag gibt.', 'inputSchema' => ['type' => 'object', 'properties' => ['url' => ['type' => 'string', 'description' => 'Vollständige Adresse der Datei'], 'pfad' => ['type' => 'string', 'description' => 'Zielpfad in der Webseite, z. B. bilder/logo.png; fehlt die Endung, wird sie aus dem Dateityp ergänzt']], 'required' => ['url', 'pfad']]],
             ['name' => 'bild_ansehen', 'description' => 'Zeigt dir ein Bild der Webseite, damit du es beschreiben (Alt-Text) oder prüfen kannst.', 'inputSchema' => ['type' => 'object', 'properties' => ['pfad' => $pfad], 'required' => ['pfad']]],
+            ['name' => 'vorschau_ansehen', 'description' => 'Zeigt dir eine Seite der Webseite so, wie der Browser sie gerade darstellt (Bildschirmaufnahme des aktuellen Arbeitsstands, mit CSS, Schriften, Bildern und JavaScript). Damit prüfst du dein Ergebnis selbst: Desktop oder Mobil, oben oder an einer Scrollposition. Du bekommst dazu Titel, Seitenhöhe und Fehler der Browserkonsole. Kostet etwa 1 Cent je Aufnahme; begrenzt je Lauf.', 'inputSchema' => ['type' => 'object', 'properties' => [
+                'seite'   => ['type' => 'string', 'description' => 'HTML-Seite relativ zur Wurzel, Standard index.html'],
+                'ansicht' => ['type' => 'string', 'enum' => ['desktop', 'mobil'], 'description' => 'desktop (1366×900, Standard) oder mobil (390×844, Smartphone)'],
+                'scroll'  => ['type' => 'integer', 'description' => 'Scrollposition in Pixeln von oben, Standard 0; für weiter unten liegende Bereiche (die Seitenhöhe steht in der Antwort)'],
+            ], 'required' => []]],
             ['name' => 'webseite_uebernehmen', 'description' => 'Kopiert eine bestehende Website (beliebiges CMS) so, wie der Browser sie bekommt: HTML, CSS, JavaScript, Bilder, Schriften und Dokumente, unverändert und vollständig – die einzige richtige Methode, wenn eine Kopie, Übernahme oder ein Umzug einer vorhandenen Website verlangt ist. Verweise auf übernommene Dateien werden auf die Kopie umgeschrieben, alles andere bleibt wörtlich. Formulare und andere Server-Funktionen bleiben Anzeige ohne Funktion (statische Kopie). Fremde CSS, Schriften und Bilder landen unter extern/<host>/, fremde Skripte bleiben extern. Läuft ohne Modellaufrufe und ohne Abruflimit; „website“ kann Minuten dauern. Ergebnis ist ein Bericht mit Zahlen, nicht übernommenen Adressen und Fehlern. Ob die Website übernommen werden darf, entscheidet die Person, die den Auftrag gibt (meist ihre eigene Website beim Umzug); die Quelle wird im Protokoll vermerkt.', 'inputSchema' => ['type' => 'object', 'properties' => [
                 'url'        => ['type' => 'string', 'description' => 'Adresse der Startseite, z. B. https://www.beispiel.de/'],
                 'umfang'     => ['type' => 'string', 'enum' => ['seite', 'website'], 'description' => 'seite: nur diese eine Seite mit allem, was sie braucht (Standard); website: alle verlinkten Seiten derselben Website bis max_seiten'],
@@ -287,6 +299,9 @@ final class Werkzeuge
                 case 'webseite_uebernehmen':
                     return $this->webseiteUebernehmen($input);
 
+                case 'vorschau_ansehen':
+                    return $this->vorschauAnsehen($input);
+
                 case 'bild_ansehen':
                     $pfad = $this->pfad($input['pfad'] ?? '');
                     if (! is_file($this->dateien->voll($pfad)) || ! Dateien::istBild($pfad)) {
@@ -319,6 +334,122 @@ final class Werkzeuge
      *
      * @return array{0: string, 1: bool}
      */
+    // ---------------------------------------------------------------- Vorschau ansehen (Browser-Sonde, 22.12.2026)
+
+    /** Eingaben von vorschau_ansehen prüfen und auf Standardwerte bringen: [seite, ansicht, scroll] */
+    public static function vorschauParameter(array $input): array
+    {
+        $seite = trim((string) ($input['seite'] ?? ''), " /");
+        if ($seite === '') {
+            $seite = 'index.html';
+        }
+        $ansicht = ($input['ansicht'] ?? 'desktop') === 'mobil' ? 'mobil' : 'desktop';
+        $scroll  = max(0, min(100000, (int) ($input['scroll'] ?? 0)));
+
+        return [$seite, $ansicht, $scroll];
+    }
+
+    /** Textteil der Antwort an das Modell aus dem Sondenergebnis */
+    public static function vorschauText(array $erg, string $seite, string $ansicht, int $scroll): string
+    {
+        $z = ['Vorschau /' . $seite . ' (' . $ansicht . ', ' . (int) $erg['breite'] . '×' . (int) $erg['hoehe'] . ' px' . ($scroll > 0 ? ', ab ' . (int) $erg['scroll'] . ' px von oben' : ', Seitenanfang') . ')'];
+        $z[] = 'Titel: ' . (trim((string) ($erg['titel'] ?? '')) !== '' ? (string) $erg['titel'] : '(leer)') . ' · Seitenhöhe ' . (int) ($erg['seitenhoehe'] ?? 0) . ' px · Bilder geladen ' . (int) ($erg['bilder_geladen'] ?? 0) . ' von ' . (int) ($erg['bilder'] ?? 0);
+        if ((int) ($erg['seitenhoehe'] ?? 0) > (int) $erg['hoehe'] + $scroll) {
+            $z[] = 'Die Seite geht unterhalb der Aufnahme weiter (bis ' . (int) $erg['seitenhoehe'] . ' px); mit scroll kannst du dir weitere Ausschnitte ansehen.';
+        }
+        foreach (['konsole' => 'Konsolenfehler', 'fehlgeschlagen' => 'Fehlgeschlagene Anfragen', 'http_fehler' => 'HTTP-Fehler', 'blockiert' => 'Blockierte Anfragen an nicht öffentliche Adressen'] as $k => $t) {
+            if (! empty($erg[$k])) {
+                $z[] = $t . ' (' . count($erg[$k]) . '): ' . implode(' | ', array_slice(array_map('strval', $erg[$k]), 0, 6));
+            }
+        }
+
+        return implode("\n", $z);
+    }
+
+    /** Vorschaueintrag (art ki) für diesen Lauf anlegen – ein Host, über den die Sonde den Arbeitsstand ohne Editor-Skripte sieht */
+    private function kiVorschau(): array
+    {
+        if ($this->kiVorschau !== null) {
+            return $this->kiVorschau;
+        }
+        $jetzt = \CodeIgniter\I18n\Time::now();
+        $zeile = [
+            'webseite_id' => $this->webseite['id'], 'zufall' => \App\Libraries\Hostweiche::zufall(), 'art' => 'ki', 'sitzung_id' => null,
+            'kommentar' => $this->laufId !== null ? 'KI-Lauf ' . $this->laufId : 'KI-Lauf', 'ausgegeben_von' => 'KI',
+            'gueltig_bis' => $jetzt->addSeconds((int) config('Ki')->maxSekunden + 600)->toDateTimeString(), 'created_at' => $jetzt->toDateTimeString(),
+        ];
+        $db = db_connect();
+        $db->table('vorschauen')->insert($zeile);
+        $zeile['id'] = (int) $db->insertID();
+
+        return $this->kiVorschau = $zeile;
+    }
+
+    /** Am Laufende: KI-Vorschau widerrufen */
+    public function aufraeumen(): void
+    {
+        if ($this->kiVorschau !== null) {
+            db_connect()->table('vorschauen')->where('id', $this->kiVorschau['id'])->update(['widerrufen_am' => \CodeIgniter\I18n\Time::now()->toDateTimeString()]);
+            $this->kiVorschau = null;
+        }
+    }
+
+    private function vorschauAnsehen(array $input): array
+    {
+        [$seite, $ansicht, $scroll] = self::vorschauParameter($input);
+        $pfad = Dateien::normalisieren($seite);
+        if ($pfad === null || ! is_file($this->dateien->voll($pfad)) || ! in_array(strtolower(pathinfo($pfad, PATHINFO_EXTENSION)), ['html', 'htm'], true)) {
+            return ['FEHLER: Keine HTML-Seite der Webseite: ' . $seite, true];
+        }
+        $cfg = (array) config('Ki')->sonde;
+        if ($this->aufnahmen >= (int) $cfg['maxJeLauf']) {
+            return ['FEHLER: Höchstzahl von ' . (int) $cfg['maxJeLauf'] . ' Aufnahmen in diesem Lauf erreicht. Arbeite mit dem bereits Gesehenen weiter.', true];
+        }
+        if (empty($this->webseite['kennung']) || ! is_file((string) $cfg['skript']) || ! is_executable((string) $cfg['python'])) {
+            return ['FEHLER: Die Browser-Sonde ist auf diesem Server nicht eingerichtet.', true];
+        }
+        $v   = $this->kiVorschau();
+        $url = 'https://' . $v['zufall'] . '-' . $this->webseite['kennung'] . '.' . config('Skaldwerk')->domain . '/' . implode('/', array_map('rawurlencode', explode('/', $pfad)));
+        [$b, $h] = (array) ($cfg[$ansicht] ?? [1366, 900]);
+        $ordner  = rtrim((string) $cfg['home'], '/') . '/aufnahmen'; // writable/ gehört root; HOME der Sonde ist der Schreibort im Sandkasten
+        if (! is_dir($ordner) && ! @mkdir($ordner, 0750, true)) {
+            return ['FEHLER: Ablageordner der Sonde nicht beschreibbar.', true];
+        }
+        $ausgabe = $ordner . '/' . bin2hex(random_bytes(8)) . '.jpg';
+        $auftrag = json_encode(['url' => $url, 'breite' => (int) $b, 'hoehe' => (int) $h, 'scroll' => $scroll, 'ausgabe' => $ausgabe, 'sekunden' => (int) $cfg['sekunden']], JSON_UNESCAPED_SLASHES);
+        $this->aufnahmen++;
+        if ($this->fortschrittMelden !== null) {
+            ($this->fortschrittMelden)('Sieht sich die Vorschau an: /' . $pfad . ($ansicht === 'mobil' ? ' (mobil)' : ''));
+        }
+        $cmd  = ['/usr/bin/timeout', (string) ((int) $cfg['sekunden'] + 15), (string) $cfg['python'], '-I', (string) $cfg['skript'], (string) $auftrag];
+        $env  = ['HOME' => (string) $cfg['home'], 'PLAYWRIGHT_BROWSERS_PATH' => (string) $cfg['browsers'], 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'LANG' => 'C.UTF-8'];
+        $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+        if (! is_resource($proc)) {
+            return ['FEHLER: Browser-Sonde konnte nicht gestartet werden.', true];
+        }
+        fclose($pipes[0]);
+        $aus = (string) stream_get_contents($pipes[1]);
+        $err = (string) stream_get_contents($pipes[2]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        $code = proc_close($proc);
+        $zeilen = array_values(array_filter(explode("\n", trim($aus))));
+        $erg    = $zeilen === [] ? null : json_decode((string) end($zeilen), true);
+        if (! is_array($erg) || empty($erg['ok'])) {
+            @unlink($ausgabe);
+            log_message('warning', 'vorschau_ansehen fehlgeschlagen (Code ' . $code . '): ' . mb_substr($err !== '' ? $err : $aus, -400));
+
+            return ['FEHLER: Aufnahme fehlgeschlagen: ' . (string) ($erg['fehler'] ?? ($code === 124 ? 'Zeitüberschreitung' : 'Sonde ohne Ergebnis')), true];
+        }
+        $bild = is_file($ausgabe) ? (string) file_get_contents($ausgabe) : '';
+        @unlink($ausgabe);
+        if ($bild === '') {
+            return ['FEHLER: Aufnahme fehlgeschlagen: keine Bilddatei.', true];
+        }
+
+        return [[['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => base64_encode($bild)]], ['type' => 'text', 'text' => self::vorschauText($erg, $pfad, $ansicht, $scroll)]], false];
+    }
+
     private function webseiteUebernehmen(array $input): array
     {
         if ($this->schreibbar !== null) {

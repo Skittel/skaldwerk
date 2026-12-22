@@ -60,6 +60,21 @@ class Ki extends BaseConfig
      * Website-Übernahme (webseite_uebernehmen, Stefan 22.12.2026): Grenzen je Lauf. maxBytes und maxDateien
      * entsprechen den Paketgrenzen des Arbeitsstands (Vertrag 3.2); maxSekunden liegt unter maxSekunden des Laufs.
      */
+    /**
+     * Browser-Sonde für vorschau_ansehen (22.12.2026): Playwright/Chromium unter /opt/skaldwerk/sonde (infra/skripte/sonde-einrichten.sh),
+     * HOME muss im Sandkasten des KI-Workers schreibbar sein. maxJeLauf begrenzt die Aufnahmen je KI-Lauf (je Aufnahme etwa 1 Cent Eingabe).
+     */
+    public array $sonde = [
+        'python'    => '/opt/skaldwerk/sonde/venv/bin/python',
+        'skript'    => '/opt/skaldwerk/sonde/aufnahme.py',
+        'browsers'  => '/opt/skaldwerk/sonde/browsers',
+        'home'      => '/var/lib/skaldwerk/sonde',
+        'sekunden'  => 40,
+        'maxJeLauf' => 8,
+        'desktop'   => [1366, 900],
+        'mobil'     => [390, 844],
+    ];
+
     public array $uebernahme = ['maxSeiten' => 500, 'maxDateien' => 5000, 'maxBytes' => 200 * 1024 * 1024, 'maxDateiBytes' => 100 * 1024 * 1024, 'maxSekunden' => 600];
 
     /** Websuche kostet extra (USD je 1.000 Suchen); der Seitenabruf nur die Token. Stand 20.12.2026. */

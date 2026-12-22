@@ -24,6 +24,12 @@ if ! cmp -s "$QUELLE/infra/systemd/php-skaldwerk.conf" "/etc/systemd/system/$PHP
     && sudo -n install -m 644 "$QUELLE/infra/systemd/php-skaldwerk.conf" "/etc/systemd/system/$PHPUNIT.d/skaldwerk.conf" \
     && sudo -n systemctl daemon-reload && sudo -n systemctl restart "$PHPUNIT"
 fi
+# Browser-Sonde (vorschau_ansehen): Skripte nach /opt/skaldwerk/sonde, sofern eingerichtet (infra/skripte/sonde-einrichten.sh)
+if [ -d /opt/skaldwerk/sonde ]; then
+  for s in "$QUELLE"/infra/sonde/*.py; do
+    cmp -s "$s" "/opt/skaldwerk/sonde/$(basename "$s")" || sudo -n install -o www-data -g www-data -m 644 "$s" "/opt/skaldwerk/sonde/$(basename "$s")"
+  done
+fi
 sudo -n systemctl enable -q skaldwerk-ki skaldwerk-aufraeumen.timer
 sudo -n systemctl start skaldwerk-aufraeumen.timer
 sudo -n systemctl restart skaldwerk-ki
