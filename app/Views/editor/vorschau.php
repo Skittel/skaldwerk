@@ -26,8 +26,7 @@
   var w = document.getElementById('vorschau'); if (!w || !window.swVorschau) return;
   var insp = null, darfKi = w.dataset.ki === '1' && !!window.swInspektor;
   window.swVorschauSeite = window.swVorschau(w, {
-    // KI-Inspektor (UI-Auftrag Phase 3): Knopf nur mit Recht „ki“, Standard aus
-    ki: darfKi ? function () { if (insp) insp.umschalten(); } : null,
+    // Visueller Editor (Stefan, 22.12.2026): kein Knopf „Mit KI bearbeiten“ mehr – die Elementauswahl ist sofort aktiv (unten)
     url: w.dataset.url, pfad: w.dataset.pfad, kontext: 'vorschau', kennung: w.dataset.kennung,
     geraete: JSON.parse(w.dataset.geraete), standard: JSON.parse(w.dataset.standard),
     modi: ['flexibel', 'desktop', 'tablet', 'mobil', 'vergleich'], startModus: 'flexibel',
@@ -35,12 +34,9 @@
     onSeite: function (pfad) { try { var u = new URL(location.href); if (pfad) u.searchParams.set('pfad', pfad); else u.searchParams.delete('pfad'); history.replaceState(null, '', u); } catch (e) {} }
   });
   if (darfKi) insp = window.swInspektor(window.swVorschauSeite, {darf: true, haelt: w.dataset.haelt === '1', kiAktiv: w.dataset.kiAktiv === '1', csrf: {name: w.dataset.csrfName, hash: w.dataset.csrfHash}, stufen: JSON.parse(w.dataset.stufen || '[]')});
-  // Direkter Einstieg von der Startseite (K1 §3.6, §7.2): ?ki=1 startet nur die Elementauswahl, nie einen Auftrag
-  if (/[?&]ki=1(&|$)/.test(location.search)) {
-    try { var u = new URL(location.href); u.searchParams.delete('ki'); history.replaceState(null, '', u); } catch (e) {}
-    if (insp && w.dataset.haelt === '1') insp.umschalten(true);
-    else if (window.swMelden) window.swMelden(insp ? 'Zum Bearbeiten mit der KI müssen Sie zuerst die Bearbeitung übernehmen.' : 'Für die KI-Bearbeitung fehlt das Recht „ki“.', 'fehler');
-  }
+  // Stefan, 22.12.2026: Wer den Visuellen Editor öffnet, ist sofort im Bearbeitungsmodus (Elementauswahl an); ?ki=1 aus alten Links ist damit bedeutungslos
+  try { var u = new URL(location.href); if (u.searchParams.has('ki')) { u.searchParams.delete('ki'); history.replaceState(null, '', u); } } catch (e) {}
+  if (insp) insp.umschalten(true);
 })();
 </script>
 </body>

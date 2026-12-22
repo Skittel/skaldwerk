@@ -10,9 +10,9 @@ $vorname = explode(' ', trim((string) $sitzung['benutzer_name']))[0] ?? '';
 $anrede  = $vorname !== '' ? ', ' . $vorname : '';
 $karten  = [ // href, Icon, Titel, Text, sichtbar (§65) – gleiche Rechte wie die Hauptnavigation
     ['/ki', 'ki', 'KI-Assistent', 'Beschreiben Sie in eigenen Worten, was an Ihrer Website erstellt oder geändert werden soll.', in_array('ki', $rechte, true)],
+    ['/vorschau', 'vorschau', 'Visueller Editor', 'Sehen Sie Ihre Website auf verschiedenen Geräten und ändern Sie einzelne Elemente direkt oder mit der KI.', true],
     ['/bilder', 'bilder', 'Bilder', 'Erstellen, bearbeiten und verwalten Sie Bilder für Ihre Website.', true],
     ['/dateien', 'editor', 'Editor', 'Bearbeiten Sie Dateien, HTML, CSS und JavaScript direkt.', true],
-    ['/vorschau', 'vorschau', 'Visueller Editor', 'Sehen Sie Ihre Website auf verschiedenen Geräten und ändern Sie einzelne Elemente direkt oder mit der KI.', true],
     ['/verlauf', 'verlauf', 'Verlauf', 'Vergleichen Sie Änderungen und stellen Sie frühere Arbeitsstände wieder her.', true],
     ['/vorschauen', 'vorschauen', 'Kundenvorschau', 'Teilen Sie den aktuellen Arbeitsstand über einen zeitlich begrenzten Link.', in_array('vorschau_kunde', $rechte, true)],
 ];
@@ -70,11 +70,11 @@ $monatName = Format::monatsname((int) date('n'));
       <h3 id="st-tun">Was möchten Sie tun?</h3>
       <div class="st-karten">
         <?php foreach ($karten as [$href, $ikon, $titel, $text, $zeigen]): if (! $zeigen) { continue; } ?>
-          <?php if ($ikon === 'vorschau'): // Vorschau & Bearbeitung (K1 §3.6): zwei Zugänge, „Mit KI bearbeiten“ startet nur die Elementauswahl ?>
+          <?php if ($ikon === 'vorschau'): // Visueller Editor (Stefan, 22.12.2026): ein Zugang, Bearbeitungsmodus ist dort sofort aktiv ?>
           <div class="sw-karte st-karte st-karte-vorschau st-karte-doppel">
             <span class="st-ikon"><?= Ikonen::svg($ikon, 20) ?></span>
             <span class="st-karte-text"><strong><?= esc($titel) ?></strong><span class="mut"><?= esc($text) ?></span>
-              <span class="st-karte-links"><a class="knopf klein" href="/vorschau">Visuellen Editor öffnen</a><?php if (in_array('ki', $rechte, true)): ?><a class="knopf klein primaer" href="/vorschau?ki=1" data-tipp="Öffnet die Vorschau und startet die Elementauswahl – es wird noch kein KI-Auftrag ausgelöst"><?= Ikonen::svg('cursor-ki', 14) ?> Mit KI bearbeiten</a><?php endif; ?></span>
+              <span class="st-karte-links"><a class="knopf klein primaer" href="/vorschau">Visuellen Editor öffnen</a></span>
             </span>
           </div>
           <?php else: ?>

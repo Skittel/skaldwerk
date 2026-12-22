@@ -88,17 +88,23 @@
     an = false; gewaehlt = null; ketteEls = []; hoverEl = null; document.documentElement.classList.remove('__sw-insp'); nachzeichnen();
     if (melden) post({ereignis: 'aus'});
   }
-  function unterdruecken(e) { if (!an) return; e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'click' && e.button === 0) waehlen(kandidat(e.target)); }
+  function unterdruecken(e) {
+    if (!an) return;
+    if ((e.ctrlKey || e.metaKey) && e.target && e.target.closest && e.target.closest('a[href]')) return; // Strg/⌘+Klick folgt dem Link (Visueller Editor, 22.12.2026)
+    e.preventDefault(); e.stopImmediatePropagation(); if (e.type === 'click' && e.button === 0) waehlen(kandidat(e.target));
+  }
   ['click', 'mousedown', 'mouseup', 'pointerdown', 'pointerup', 'auxclick', 'dblclick', 'submit', 'contextmenu', 'touchend'].forEach(function (t) { document.addEventListener(t, unterdruecken, true); });
   document.addEventListener('mousemove', function (e) { if (!an) return; hoverEl = kandidat(e.target); nachzeichnen(); }, true);
   document.addEventListener('mouseleave', function () { hoverEl = null; nachzeichnen(); }, true);
-  document.addEventListener('keydown', function (e) { if (an && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); ausschalten(true); } }, true);
+  document.addEventListener('keydown', function (e) { if (an && e.key === 'Escape') { e.preventDefault(); e.stopImmediatePropagation(); abwaehlen(true); } }, true); // Esc: nur Auswahl aufheben, Modus bleibt
+  function abwaehlen(melden) { gewaehlt = null; ketteEls = []; hoverEl = null; nachzeichnen(); if (melden) post({ereignis: 'abwahl'}); }
   window.addEventListener('scroll', nachzeichnen, true); window.addEventListener('resize', nachzeichnen);
 
   window.addEventListener('message', function (e) {
     if (e.origin !== ZIEL || e.source !== window.parent) return;
     var d = e.data; if (!d || d.skaldwerk !== 'inspektor' || typeof d.befehl !== 'string') return;
     if (d.befehl === 'an') einschalten(typeof d.selector === 'string' ? d.selector.slice(0, 300) : '');
+    else if (d.befehl === 'abwaehlen') abwaehlen(false);
     else if (d.befehl === 'aus') ausschalten(false);
     else if (d.befehl === 'waehle') { var i = d.index | 0; if (ketteEls[i]) waehlen(ketteEls[i]); }
     else if (d.befehl === 'hover') { var j = d.index | 0; hoverEl = j >= 0 && ketteEls[j] ? ketteEls[j] : null; nachzeichnen(); }

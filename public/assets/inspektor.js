@@ -10,7 +10,7 @@
   const IK = window.swIkon || (() => '');
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
   const el = (tag, klasse, inhalt) => { const e = document.createElement(tag); if (klasse) e.className = klasse; if (inhalt != null) e.innerHTML = inhalt; return e; };
-  const HINWEIS = 'Klicken Sie auf das Element, das Sie ändern möchten. Mit Esc beenden Sie die Auswahl.';
+  const HINWEIS = 'Klicken Sie auf ein Element Ihrer Website, um es zu bearbeiten. Strg+Klick (Mac: ⌘+Klick) folgt einem Link.'; // Visueller Editor: Modus immer an (Stefan, 22.12.2026)
   const UMFANG = [['element', 'Nur dieses Element'], ['seite', 'Gleichartige Elemente dieser Seite'], ['website', 'Gleichartige Elemente der Website']];
   const GERAETE = [['alle', 'Alle Geräte'], ['desktop', 'Nur Desktop'], ['tablet', 'Nur Tablet'], ['mobil', 'Nur Mobil']];
   // Schnellaktionen (§19): bereiten eine bearbeitbare Anweisung vor, führen nichts aus
@@ -45,7 +45,8 @@
       const f = vs.iframe(); if (!f || e.origin !== origin || e.source !== f.contentWindow) return;
       const d = e.data; if (!d || d.skaldwerk !== 'inspektor' || typeof d.ereignis !== 'string') return;
       if (d.ereignis === 'bereit') { if (an) senden({befehl: 'an', selector: auswahl ? auswahl.kette[auswahl.index].selector : ''}); return; }
-      if (d.ereignis === 'aus') { if (an) umschalten(false); return; }
+      if (d.ereignis === 'aus') { if (an) senden({befehl: 'an', selector: ''}); return; } // Modus bleibt immer an
+      if (d.ereignis === 'abwahl') { if (!lauf) schliessen(); return; }
       if (d.ereignis === 'auswahl') {
         if (!Array.isArray(d.kette) || !d.kette.length) return;
         const vorher = auswahl;
@@ -59,7 +60,7 @@
         vs.hinweis(HINWEIS, false);
       }
     });
-    document.addEventListener('keydown', e => { if (an && e.key === 'Escape' && !e.defaultPrevented) { e.preventDefault(); if (!dlg.hidden && !lauf) schliessen(); else umschalten(false); } });
+    document.addEventListener('keydown', e => { if (an && e.key === 'Escape' && !e.defaultPrevented && !dlg.hidden && !lauf) { e.preventDefault(); schliessen(); senden({befehl: 'abwaehlen'}); } }); // Esc schließt nur den Dialog, der Bearbeitungsmodus bleibt
 
     // ---- Dialog ----
     const feld = () => dlg.querySelector('textarea');

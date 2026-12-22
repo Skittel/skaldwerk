@@ -54,6 +54,9 @@
       </div>
     </details>
     <div class="rechts">
+      <?php if ($vorschauUrl): // Stefan, 22.12.2026: die reine Vorschau (ohne jedes Bearbeiten) sichtbar oben rechts, nicht nur im Menü ?>
+      <a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener" data-tipp="Ihre Website ansehen, ohne etwas zu ändern – öffnet in einem neuen Tab">Vorschau ↗</a>
+      <?php endif; ?>
       <?php if ($knoepfe !== []): // Knöpfe der Verwaltung (Vertrag 4.2) als Menü mit dem Namen des Verwaltungssystems (Stefan, 20.12.2026; UI-Auftrag §2.3: kein fester Name) ?>
       <details class="menue-verwaltung">
         <summary class="knopf"><?= esc($verwaltungName) ?> ▾</summary>
