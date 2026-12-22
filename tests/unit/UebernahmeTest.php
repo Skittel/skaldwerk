@@ -180,16 +180,19 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertNull(Uebernahme::mitschnittRolle('xhr', 'application/json', false), 'fremde Daten nicht');
     }
 
-    public function testImportmapZeigtAufKopie(): void
+    public function testJsonSkripteZeigenAufKopie(): void
     {
         $u = $this->u;
         $html = '<script type="importmap">{"imports":{"@wordpress/interactivity":"https://www.beispiel.de/wp-includes/js/dist/script-modules/interactivity/index.min.js?ver=abc"}}</script>'
+            . '<script id="wp-emoji-settings" type="application/json">{"source":{"concatemoji":"https://www.beispiel.de/wp-includes/js/wp-emoji-release.min.js?ver=7.1"},"seite":"https://www.beispiel.de/ueber-uns/"}</script>'
             . '<script type="application/ld+json">{"url":"https://www.beispiel.de/x.js"}</script>';
-        $f   = static fn (string $abs): ?string => str_contains($abs, 'index.min.js') ? 'wp-includes/js/dist/script-modules/interactivity/index.min.q-abc.js' : null;
-        $neu = $u->importmapUmschreiben($html, 'https://www.beispiel.de/', $f);
+        $f   = static fn (string $abs): ?string => str_contains($abs, 'index.min.js') ? 'wp-includes/js/dist/script-modules/interactivity/index.min.q-abc.js' : (str_contains($abs, 'wp-emoji') ? 'wp-includes/js/wp-emoji-release.min.js' : null);
+        $neu = $u->jsonSkripteUmschreiben($html, 'https://www.beispiel.de/', $f);
         $this->assertStringContainsString('{"imports":{"@wordpress/interactivity":"wp-includes/js/dist/script-modules/interactivity/index.min.q-abc.js"}}', $neu);
-        $this->assertStringContainsString('{"url":"https://www.beispiel.de/x.js"}', $neu);
-        $this->assertSame($html, $u->importmapUmschreiben($html, 'https://www.beispiel.de/', static fn (string $abs): ?string => null));
+        $this->assertStringContainsString('"concatemoji":"wp-includes/js/wp-emoji-release.min.js"', $neu);
+        $this->assertStringContainsString('"seite":"https://www.beispiel.de/ueber-uns/"', $neu, 'Seitenlinks in JSON bleiben');
+        $this->assertStringContainsString('{"url":"https://www.beispiel.de/x.js"}', $neu, 'JSON-LD bleibt');
+        $this->assertSame($html, $u->jsonSkripteUmschreiben($html, 'https://www.beispiel.de/', static fn (string $abs): ?string => null));
     }
 
     public function testWurzelrelativInJavascript(): void
