@@ -16,14 +16,15 @@ use CodeIgniter\I18n\Time;
  * gelöschte Webseiten nach der Löschfrist endgültig entfernen, abgelaufene Stände samt Paket,
  * Schnappschüsse älter als verlauf_tage (nie den neuesten, nie die eines gültigen Stands),
  * Blobs ohne Verweis, alte Sitzungen und verfallene Anmelde-Links, Nonces, Idempotenz-Antworten,
- * abgelaufene Vorschauen, Restordner vom ZIP-Ersetzen und Logdateien älter als 14 Tage.
+ * abgelaufene Vorschauen, Restordner vom ZIP-Ersetzen, Logdateien älter als 14 Tage, KI-Aufnahmen älter als
+ * Ki::$sonde['aufbewahrungTage'] (Bilddateien; der Protokolleintrag bleibt) und liegengebliebene Sondendateien.
  * --probe zählt nur und löscht nichts.
  */
 class Aufraeumen extends BaseCommand
 {
     protected $group       = 'Skaldwerk';
     protected $name        = 'aufraeumen';
-    protected $description = 'Fristen durchsetzen: gelöschte Webseiten, Stände, Schnappschüsse, Blobs, Sitzungen, Nonces, Idempotenz, Vorschauen, Restordner, Logdateien';
+    protected $description = 'Fristen durchsetzen: gelöschte Webseiten, Stände, Schnappschüsse, Blobs, Sitzungen, Nonces, Idempotenz, Vorschauen, Restordner, Logdateien, KI-Aufnahmen';
     protected $usage       = 'aufraeumen [--probe]';
     protected $options     = ['--probe' => 'Nur zählen, nichts löschen'];
 
@@ -154,6 +155,21 @@ class Aufraeumen extends BaseCommand
         }
         $this->zeile('Logdateien', $n);
 
+        // 10. KI-Aufnahmen (vorschau_ansehen/vorschau_vergleichen) älter als aufbewahrungTage – nach created_at des Laufs; Ordner ohne Lauf sofort
+        [$n, $bytes] = $this->aufnahmenAufraeumen($ablage, $jetzt);
+        $this->zeile('KI-Aufnahmen', $n, $bytes);
+
+        // 11. Liegengebliebene Sondendateien (abgebrochene Läufe) älter als ein Tag
+        $n = 0;
+        $home = rtrim((string) (config('Ki')->sonde['home'] ?? ''), '/');
+        foreach ($home === '' ? [] : array_merge(glob($home . '/aufnahmen/*') ?: [], glob($home . '/mitschnitt/*') ?: []) as $rest) {
+            if (filemtime($rest) < $jetzt->subDays(1)->getTimestamp()) {
+                $this->probe || (is_dir($rest) ? Arbeitsstand::ordnerLoeschen($rest) : @unlink($rest));
+                $n++;
+            }
+        }
+        $this->zeile('Sondendateien liegengeblieben', $n);
+
         // Abgeschlossene Verbrauchsmonate festschreiben (K4 §11.6) – legt nur an, löscht und ändert nichts
         if (! $this->probe) {
             CLI::write('  Verbrauchsmonate festgeschrieben: ' . \App\Libraries\Verbrauchsdaten::monateAbschliessen());
@@ -162,6 +178,35 @@ class Aufraeumen extends BaseCommand
         CLI::write(sprintf('fertig in %.1f s', microtime(true) - $start), 'green');
 
         return EXIT_SUCCESS;
+    }
+
+    /**
+     * Aufbewahrte KI-Aufnahmen: <ablage>/webseiten/<id>/aufnahmen/<lauf>/. Gelöscht wird der Ordner, wenn der Lauf älter als
+     * aufbewahrungTage ist oder nicht (mehr) existiert; der Protokolleintrag zeigt dann „nach N Tagen gelöscht“.
+     *
+     * @return array{int, int} Ordner, Bytes
+     */
+    private function aufnahmenAufraeumen(string $ablage, Time $jetzt): array
+    {
+        $tage = max(1, (int) (config('Ki')->sonde['aufbewahrungTage'] ?? 90));
+        $grenze = $jetzt->subDays($tage)->toDateTimeString();
+        $db = db_connect();
+        $n = 0;
+        $bytes = 0;
+        foreach (glob($ablage . '/webseiten/*/aufnahmen/*', GLOB_ONLYDIR) ?: [] as $ordner) {
+            $laufId = basename($ordner);
+            $lauf = preg_match('/^[A-Za-z0-9_-]{4,64}$/', $laufId) ? $db->table('ki_laeufe')->select('created_at')->where('id', $laufId)->get()->getRowArray() : null;
+            if ($lauf !== null && (string) $lauf['created_at'] >= $grenze) {
+                continue;
+            }
+            foreach (glob($ordner . '/*') ?: [] as $f) {
+                $bytes += (int) @filesize($f);
+            }
+            $this->probe || Arbeitsstand::ordnerLoeschen($ordner);
+            $n++;
+        }
+
+        return [$n, $bytes];
     }
 
     /** Zählt die Treffer des Builders und löscht sie, wenn kein Probelauf. */

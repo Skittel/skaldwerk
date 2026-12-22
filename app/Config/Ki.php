@@ -75,6 +75,7 @@ class Ki extends BaseConfig
         'maxJeLauf' => 8,
         'desktop'   => [1366, 900],
         'mobil'     => [390, 844],
+        'aufbewahrungTage' => 90, // aufbewahrte Aufnahmen im Lauf-Protokoll; danach löscht spark aufraeumen die Bilddateien, der Eintrag bleibt
     ];
 
     public array $uebernahme = ['maxSeiten' => 500, 'maxDateien' => 5000, 'maxBytes' => 200 * 1024 * 1024, 'maxDateiBytes' => 100 * 1024 * 1024, 'maxSekunden' => 600,

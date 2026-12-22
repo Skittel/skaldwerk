@@ -17,7 +17,10 @@ $p        = (array) json_decode((string) ($l['parameter'] ?? '{}'), true);
 $dateien  = (array) json_decode((string) ($l['dateien'] ?? '[]'), true);
 $zaehler  = (array) json_decode((string) ($l['zaehler'] ?? '{}'), true);
 $quellen  = (array) ($zaehler['quellen'] ?? []);
-$aufnahmen = array_values(array_filter((array) ($zaehler['aufnahmen'] ?? []), static fn ($a) => is_array($a) && ! empty($a['nummer']))); // Browser-Aufnahmen der KI (22.12.2026)
+$aufnahmenAlle = array_values(array_filter((array) ($zaehler['aufnahmen'] ?? []), static fn ($a) => is_array($a) && ! empty($a['nummer']))); // Browser-Aufnahmen der KI (22.12.2026)
+$aufnOrdner    = \App\Libraries\Ki\Werkzeuge::aufnahmenOrdner($webseite, (string) $l['id']);
+$aufnahmen     = array_values(array_filter($aufnahmenAlle, static fn ($a) => $aufnOrdner !== null && is_file($aufnOrdner . '/' . (int) $a['nummer'] . '.jpg'))); // nach aufbewahrungTage gelöscht → nur noch in den Details
+$aufnTage      = (int) (config('Ki')->sonde['aufbewahrungTage'] ?? 90);
 $sprache  = (string) ($webseite['sprache'] ?? 'de');
 $zeit     = static function (?string $z) use ($sprache): string {
     if (! $z) { return '–'; }
@@ -150,7 +153,7 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
           <dt>Dauer</dt><dd><?= $dauer === null ? '–' : $dauer . ' s' ?></dd>
           <?php if (! empty($l['zusammenfassung'])): ?><dt>Zusammenfassung</dt><dd><?= esc($l['zusammenfassung']) ?></dd><?php endif; ?>
           <?php if ($andere !== [] || $bilder !== []): ?><dt>Geänderte Dateien</dt><dd><?php foreach (array_merge($andere, $bilder) as $d): ?><a href="/dateien?datei=<?= rawurlencode((string) $d) ?>"><?= esc('/' . $d) ?></a><br><?php endforeach; ?></dd><?php endif; ?>
-          <?php if ($aufnahmen !== []): ?><dt>Aufnahmen</dt><dd><?= count($aufnahmen) ?> im Browser (<?= count(array_filter($aufnahmen, static fn ($a) => ($a['art'] ?? '') === 'vergleich')) ?> Vergleiche)</dd><?php endif; ?>
+          <?php if ($aufnahmenAlle !== []): ?><dt>Aufnahmen</dt><dd><?= count($aufnahmenAlle) ?> im Browser (<?= count(array_filter($aufnahmenAlle, static fn ($a) => ($a['art'] ?? '') === 'vergleich')) ?> Vergleiche)<?= $aufnahmen === [] ? ' <span class="mut">– Bilder nach ' . $aufnTage . ' Tagen gelöscht</span>' : (count($aufnahmen) < count($aufnahmenAlle) ? ' <span class="mut">– ' . (count($aufnahmenAlle) - count($aufnahmen)) . ' nicht mehr vorhanden</span>' : '') ?></dd><?php endif; ?>
           <?php if ($referenzen !== []): ?><dt>Beigegebene Bilder</dt><dd><?php foreach ($referenzen as $r): ?>Bild <?= (int) ($r['nummer'] ?? 0) ?>: /<?= esc((string) ($r['pfad'] ?? '')) ?><br><?php endforeach; ?></dd><?php endif; ?>
           <?php if (! empty($l['schnappschuss_kennung'])): ?><dt>Verlaufseintrag</dt><dd><a href="/verlauf#s<?= (int) $l['schnappschuss_nachher'] ?>"><?= esc($l['schnappschuss_kennung']) ?></a></dd><?php endif; ?>
           <?php if ($status === 'fehler' && $ergebnis !== ''): ?><dt>Fehler</dt><dd class="le-fehlertext"><?= esc($ergebnis) ?></dd><?php endif; ?>
