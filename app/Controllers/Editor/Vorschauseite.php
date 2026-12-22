@@ -27,13 +27,26 @@ class Vorschauseite extends Editor
 
     public const STANDARD = ['desktop' => 'kompakt', 'tablet' => 'standard', 'mobil' => 'standard'];
 
+    /** Reine Vorschau ohne jedes Bearbeiten (Stefan, 22.12.2026): kein Inspektor, kein Elementdialog */
     public function index(): string
+    {
+        return $this->seite(false);
+    }
+
+    /** Visueller Editor: dieselbe Komponente, Elementauswahl sofort aktiv (Stefan, 22.12.2026) */
+    public function visuell(): string
+    {
+        return $this->seite(true);
+    }
+
+    private function seite(bool $bearbeiten): string
     {
         $ansicht = (string) $this->request->getGet('ansicht');
         $geraet  = (string) $this->request->getGet('geraet');
         $pfad    = Dateien::normalisieren((string) $this->request->getGet('pfad')) ?? '';
 
         return view('editor/vorschau', $this->ansicht() + [
+            'bearbeiten' => $bearbeiten,
             'ansicht'   => in_array($ansicht, ['flexibel', 'desktop', 'tablet', 'mobil', 'vergleich'], true) ? $ansicht : null,
             'geraet'    => preg_match('/^[a-z0-9-]{1,20}$/', $geraet) ? $geraet : null,
             'pfad'      => $pfad,

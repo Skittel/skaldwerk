@@ -79,7 +79,7 @@ switch ($weiche->art) {
             $r->get('start', 'Editor\Start::index');
             $r->get('dateien', 'Editor\Editor::index');
             $r->get('vorschau', 'Editor\Vorschauseite::index');
-            $r->get('visueller-editor', 'Editor\Vorschauseite::index'); // Zweitname seit 22.12.2026 (Stefan: „Vorschau“ heißt Visueller Editor); /vorschau bleibt für bestehende Links // Vorschau-Komponente: flexibel, Geräte, Vergleich (UI-Auftrag Phase 2)
+            $r->get('visueller-editor', 'Editor\Vorschauseite::visuell'); // Visueller Editor (Stefan, 22.12.2026): Elementauswahl sofort aktiv; /vorschau ist die reine Vorschau ohne Bearbeiten // Vorschau-Komponente: flexibel, Geräte, Vergleich (UI-Auftrag Phase 2)
             $r->get('vorschau/seiten', 'Editor\Vorschauseite::seiten'); // aufrufbare Seiten für die Seitenauswahl (§12)
             $r->get('verlauf', 'Editor\VerlaufSeite::index'); // Versionsverlauf zweispaltig (UI-Auftrag Phase 4, §24–§36)
             $r->get('verlauf/liste', 'Editor\VerlaufSeite::liste'); // Zeitleiste nachladen/filtern

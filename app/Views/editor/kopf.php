@@ -54,9 +54,6 @@
       </div>
     </details>
     <div class="rechts">
-      <?php if ($vorschauUrl): // Stefan, 22.12.2026: die reine Vorschau (ohne jedes Bearbeiten) sichtbar oben rechts, nicht nur im Menü ?>
-      <a class="knopf" href="<?= esc($vorschauUrl, 'attr') ?>" target="skaldwerk-vorschau" rel="noopener" data-tipp="Ihre Website ansehen, ohne etwas zu ändern – öffnet in einem neuen Tab">Vorschau ↗</a>
-      <?php endif; ?>
       <?php if ($knoepfe !== []): // Knöpfe der Verwaltung (Vertrag 4.2) als Menü mit dem Namen des Verwaltungssystems (Stefan, 20.12.2026; UI-Auftrag §2.3: kein fester Name) ?>
       <details class="menue-verwaltung">
         <summary class="knopf"><?= esc($verwaltungName) ?> ▾</summary>
@@ -90,9 +87,10 @@
   <?php $navEintraege = [ // href, Schlüssel, Text, sichtbar, Tooltip (Auftrag Stefan, 20.12.2026: Reihenfolge und Namen)
       ['/', 'start', 'Start', true, 'Übersicht und aktuelle Informationen zu Ihrer Website'],
       ['/ki', 'ki', 'KI-Assistent', in_array('ki', $rechte, true), 'Ihre Website mit eigenen Worten erstellen und bearbeiten'],
-      ['/vorschau', 'vorschau', 'Visueller Editor', true, 'Ihre Website ansehen und einzelne Elemente direkt oder mit KI bearbeiten'], // Stefan, 22.12.2026: „Vorschau“ heißt jetzt Visueller Editor und steht vor Bilder; die reine Vorschau (ohne Bearbeiten) ist der Link oben rechts
+      ['/visueller-editor', 'visuell', 'Visueller Editor', in_array('ki', $rechte, true), 'Einzelne Elemente Ihrer Website direkt in der Ansicht bearbeiten'], // Stefan, 22.12.2026: vor Bilder; Bearbeitungsmodus sofort aktiv
       ['/bilder', 'bilder', 'Bilder', true, 'Bilder verwalten, hochladen und mit KI erstellen'],
       ['/dateien', 'editor', 'Editor', true, 'Dateien verwalten und Quellcode bearbeiten'],
+      ['/vorschau', 'vorschau', 'Vorschau', true, 'Den aktuellen Arbeitsstand Ihrer Website ansehen, ohne etwas zu ändern'], // Stefan, 22.12.2026: reine Vorschau bleibt als Menüpunkt
       ['/verlauf', 'verlauf', 'Verlauf', true, 'Bisherige Änderungen ansehen und frühere Arbeitsstände wiederherstellen'],
       ['/vorschauen', 'vorschauen', 'Kundenvorschau', in_array('vorschau_kunde', $rechte, true), 'Eine Vorschau Ihrer Website für Kunden bereitstellen'],
   ]; ?>
