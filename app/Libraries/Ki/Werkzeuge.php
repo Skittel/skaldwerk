@@ -86,6 +86,7 @@ final class Werkzeuge
                 'umfang'     => ['type' => 'string', 'enum' => ['seite', 'website'], 'description' => 'seite: nur diese eine Seite mit allem, was sie braucht (Standard); website: alle verlinkten Seiten derselben Website bis max_seiten'],
                 'max_seiten' => ['type' => 'integer', 'description' => 'Höchstzahl Seiten bei umfang=website (Standard 200)'],
                 'ersetzen'   => ['type' => 'boolean', 'description' => 'true (Standard): bisherigen Arbeitsstand vorher sichern und leeren, damit die Kopie exakt ist; false: Dateien hinzufügen'],
+                'browser'    => ['type' => 'boolean', 'description' => 'true (Standard): jede Seite zusätzlich in einem echten Browser laden und durchscrollen, damit auch Dateien mitkommen, die erst JavaScript nachlädt (Lazy-Loading, per Skript eingebundene Stylesheets, Schriften, Bilder); false: nur, was im HTML und CSS steht'],
             ], 'required' => ['url']]],
         ];
 
@@ -459,6 +460,7 @@ final class Werkzeuge
         $umfang   = ($input['umfang'] ?? 'seite') === 'website' ? Uebernahme::UMFANG_WEBSITE : Uebernahme::UMFANG_SEITE;
         $ersetzen = ! isset($input['ersetzen']) || filter_var($input['ersetzen'], FILTER_VALIDATE_BOOLEAN);
         $maxSeiten = isset($input['max_seiten']) ? (int) $input['max_seiten'] : null;
+        $browser   = ! isset($input['browser']) || filter_var($input['browser'], FILTER_VALIDATE_BOOLEAN);
         if ($url === '') {
             return ['FEHLER: url fehlt.', true];
         }
@@ -470,6 +472,7 @@ final class Werkzeuge
                 ($this->fortschrittMelden)($m);
             }
         }, fn (): bool => $this->abbruchPruefen !== null && ($this->abbruchPruefen)());
+        $u->sonde = (array) config('Ki')->sonde;
 
         $vorher = null;
         if ($ersetzen) {
@@ -479,7 +482,7 @@ final class Werkzeuge
             }
             $vorher = Uebernahme::leeren($this->arbeit, $this->dateien, $this->akteur, 'Vor Übernahme von ' . $host);
         }
-        $bericht = $u->ausfuehren($url, $umfang, $maxSeiten);
+        $bericht = $u->ausfuehren($url, $umfang, $maxSeiten, $browser);
         foreach ($u->geschrieben as $p) {
             $this->geaendert[$p] = true;
         }

@@ -157,6 +157,19 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertSame($html, $this->u->verweiseHtml($html, 'https://www.beispiel.de/', static fn (): ?string => null), 'ohne Ersatz byteidentisch');
     }
 
+    public function testMitschnittRolle(): void
+    {
+        $this->assertSame('datei', Uebernahme::mitschnittRolle('script', 'application/javascript', true));
+        $this->assertSame('datei', Uebernahme::mitschnittRolle('xhr', 'application/json', true));
+        $this->assertNull(Uebernahme::mitschnittRolle('document', 'text/html', true), 'Seiten und iframes nicht');
+        $this->assertNull(Uebernahme::mitschnittRolle('fetch', 'text/html', true));
+        $this->assertSame('skript', Uebernahme::mitschnittRolle('script', 'text/javascript', false), 'fremdes Skript nur melden');
+        $this->assertSame('datei', Uebernahme::mitschnittRolle('font', 'font/woff2', false));
+        $this->assertSame('datei', Uebernahme::mitschnittRolle('image', 'image/webp', false));
+        $this->assertSame('datei', Uebernahme::mitschnittRolle('other', 'text/css', false));
+        $this->assertNull(Uebernahme::mitschnittRolle('xhr', 'application/json', false), 'fremde Daten nicht');
+    }
+
     public function testCssScanner(): void
     {
         $css = '@import "basis.css"; .a{background:url(../bilder/a.png)} .b{background:url("data:image/png;base64,AA")} @font-face{src:url(\'schrift.woff2?v=2\') format("woff2")}';

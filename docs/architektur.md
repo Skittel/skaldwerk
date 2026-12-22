@@ -93,7 +93,7 @@ Umfang `seite` (eine Seite mit allem, was sie braucht) oder `website` (alle verl
 
 Zugänge: KI-Werkzeug `webseite_uebernehmen` (ein Aufruf, keine Modellaufrufe je Seite, kein Abruflimit; Fortschritt im Zähler des Laufs; nur im Kontext „ganzes Projekt“; `ersetzen=true` sichert den bisherigen Stand als Schnappschuss und leert ihn) und `php spark uebernahme:testen <kennung> <url> [--umfang=website] [--max-seiten=N] [--behalten]` für Betreiber. Erster Nachweis 22.12.2026: Startseite einer WordPress-Website, 226 Dateien, 25 MB, 25 s; Chromium-Aufnahmen von Original und Kopie byteidentisch.
 
-Noch offen (Stufe 2): Browser-Mitschnitt mit Playwright für Seiten, die Inhalte erst per JavaScript nachladen; Playwright und Chromium liegen dafür bereits unter `/opt/skaldwerk/sonde` (venv, Dienstnutzer www-data).
+**Browser-Mitschnitt (Stufe 2, seit 22.12.2026):** Nach dem Abruf per curl lädt `infra/sonde/mitschnitt.py` jede übernommene Seite (bis `mitschnittSeiten`, Standard 10) zusätzlich in Chromium, wartet auf Ruhe und Schriften, scrollt bis unten und fängt jede GET-Antwort mit Status 200 ab (Route-Handler, `route.fetch`), außer HTML-Dokumenten. `Uebernahme::mitschnitt()` übernimmt daraus alles, was der Crawler noch nicht hat: eigene Hosts vollständig, fremde nur Stylesheets, Schriften, Bilder, Medien (`mitschnittRolle()`), fremde Skripte werden nur gemeldet. Dateien, die nur ein Skript anfordert, liegen unter der Adresse ohne Parameter, weil nichts im JavaScript umgeschrieben wird. Nachgeladene Stylesheets werden gescannt und können weitere Dateien einreihen; danach läuft die Warteschlange erneut. Werkzeug-Parameter `browser` (Standard true), Spark `--ohne-browser`. Sicherheit wie bei der Sonde für `vorschau_ansehen` (nur öffentliche Adressen, Sandkasten, `timeout`).
 
 ## 8. Browser-Sonde und `vorschau_ansehen` (Stufe 2, seit 22.12.2026)
 
@@ -105,4 +105,4 @@ Die KI kann sich jede Seite des Arbeitsstands als Bildschirmaufnahme ansehen (`v
 
 Sicherheit: Die Seite ist Kundencode und läuft im Browser; die Sonde bricht Anfragen an nicht öffentliche Adressen ab (nur der Vorschauhost selbst ist erlaubt), kennt nur http(s), läuft als `www-data` im Sandkasten des KI-Workers (`ProtectSystem=strict`, `HOME=/var/lib/skaldwerk/sonde` als einziger Schreibort neben `writable/`), mit `timeout`. Die Werkzeugbeschreibung und der Systemprompt verpflichten das Modell, sichtbare Änderungen vor der Fertigmeldung anzusehen – Antworten wie „ich kann die Seite nicht im Browser öffnen“ sollen damit verschwinden.
 
-Noch offen (Stufe 2, Rest): Browser-Mitschnitt für die Website-Übernahme (JS-nachgeladene Inhalte) und Prüfwerkzeug Original gegen Kopie.
+Noch offen (Stufe 2, Rest): Prüfwerkzeug Original gegen Kopie; Aufnahmen der KI im Lauf-Protokoll des Editors.

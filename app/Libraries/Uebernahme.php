@@ -66,6 +66,11 @@ final class Uebernahme
 
     public array $bericht = [];
 
+    /** Browser-Sonde (Config\Ki::$sonde); null = kein Mitschnitt möglich */
+    public ?array $sonde = null;
+    /** Seiten, die noch im Browser mitgeschnitten werden (URL) */
+    private array $mitschnittOffen = [];
+
     private float $start = 0.0;
     private string $startUrl = '';
     private string $umfang = self::UMFANG_SEITE;
@@ -112,12 +117,18 @@ final class Uebernahme
      *
      * @return array Bericht (siehe berichtText)
      */
-    public function ausfuehren(string $startUrl, string $umfang = self::UMFANG_SEITE, ?int $maxSeiten = null): array
+    public function ausfuehren(string $startUrl, string $umfang = self::UMFANG_SEITE, ?int $maxSeiten = null, bool $browser = true): array
     {
         $this->start   = microtime(true);
         $this->umfang  = $umfang === self::UMFANG_WEBSITE ? self::UMFANG_WEBSITE : self::UMFANG_SEITE;
         $this->maxSeiten = $this->umfang === self::UMFANG_SEITE ? 1 : max(1, min((int) ($maxSeiten ?? $this->grenzen['maxSeiten']), (int) $this->grenzen['maxSeiten']));
-        $this->bericht = ['url' => '', 'umfang' => $this->umfang, 'seiten' => 0, 'dateien' => 0, 'bytes' => 0, 'extern_dateien' => 0, 'fehler' => [], 'extern_skripte' => [], 'extern_rahmen' => [], 'nicht_geholt' => [], 'links_original' => 0, 'links_parameter' => 0, 'formulare' => 0, 'abbruch' => null, 'browser_ua' => false, 'dauer_s' => 0];
+        $this->bericht = ['url' => '', 'umfang' => $this->umfang, 'seiten' => 0, 'dateien' => 0, 'bytes' => 0, 'extern_dateien' => 0, 'fehler' => [], 'extern_skripte' => [], 'extern_rahmen' => [], 'nicht_geholt' => [], 'links_original' => 0, 'links_parameter' => 0, 'formulare' => 0, 'abbruch' => null, 'browser_ua' => false, 'dauer_s' => 0,
+            'mitschnitt_seiten' => 0, 'mitschnitt_dateien' => 0, 'mitschnitt_bytes' => 0, 'mitschnitt_fehler' => []];
+        $mitBrowser = $browser && (int) ($this->grenzen['mitschnittSeiten'] ?? 0) > 0;
+        if ($mitBrowser && ($this->sonde === null || ! is_file((string) ($this->sonde['mitschnitt'] ?? '')))) {
+            $mitBrowser = false;
+            $this->bericht['mitschnitt_fehler'][] = 'Browser-Sonde auf diesem Server nicht eingerichtet';
+        }
 
         $url = trim($startUrl);
         if ($url === '') {
@@ -136,21 +147,32 @@ final class Uebernahme
         $this->bericht['url'] = $url;
         $this->warteschlange[] = ['url' => $url, 'art' => 'seite'];
 
-        while ($this->warteschlange !== []) {
-            if ($this->abbruch !== null && ($this->abbruch)()) {
-                $this->bericht['abbruch'] = 'Abbruch angefordert.';
+        while (true) {
+            while ($this->warteschlange !== []) {
+                if ($this->abbruch !== null && ($this->abbruch)()) {
+                    $this->bericht['abbruch'] = 'Abbruch angefordert.';
+                    break;
+                }
+                if (microtime(true) - $this->start > $this->grenzen['maxSekunden']) {
+                    $this->bericht['abbruch'] = 'Zeitgrenze von ' . $this->grenzen['maxSekunden'] . ' s erreicht; ' . count($this->warteschlange) . ' Adressen nicht mehr geholt.';
+                    break;
+                }
+                if (count($this->pfade) >= $this->grenzen['maxDateien']) {
+                    $this->bericht['abbruch'] = 'Höchstzahl von ' . $this->grenzen['maxDateien'] . ' Dateien erreicht.';
+                    break;
+                }
+                $eintrag = array_shift($this->warteschlange);
+                $this->holen($eintrag['url'], $eintrag['art']);
+            }
+            // Browser-Mitschnitt (Stufe 2): Seite in Chromium laden, was JavaScript nachlädt, kommt dazu – und kann neue Adressen einreihen
+            if ($this->bericht['abbruch'] !== null || ! $mitBrowser || $this->mitschnittOffen === []) {
                 break;
             }
             if (microtime(true) - $this->start > $this->grenzen['maxSekunden']) {
-                $this->bericht['abbruch'] = 'Zeitgrenze von ' . $this->grenzen['maxSekunden'] . ' s erreicht; ' . count($this->warteschlange) . ' Adressen nicht mehr geholt.';
+                $this->bericht['abbruch'] = 'Zeitgrenze von ' . $this->grenzen['maxSekunden'] . ' s erreicht; Browser-Mitschnitt für ' . count($this->mitschnittOffen) . ' Seite(n) entfallen.';
                 break;
             }
-            if (count($this->pfade) >= $this->grenzen['maxDateien']) {
-                $this->bericht['abbruch'] = 'Höchstzahl von ' . $this->grenzen['maxDateien'] . ' Dateien erreicht.';
-                break;
-            }
-            $eintrag = array_shift($this->warteschlange);
-            $this->holen($eintrag['url'], $eintrag['art']);
+            $this->mitschnitt((string) array_shift($this->mitschnittOffen));
         }
 
         $this->melden('Schreibt Verweise um …');
@@ -234,6 +256,9 @@ final class Uebernahme
             $this->schreiben($pfad, $erg['bytes'], $url, $endUrl);
             $this->bericht['seiten']++;
             $this->textdateien[$pfad] = ['url' => $endUrl, 'art' => 'html'];
+            if (count($this->mitschnittOffen) + $this->bericht['mitschnitt_seiten'] < (int) ($this->grenzen['mitschnittSeiten'] ?? 0)) {
+                $this->mitschnittOffen[] = $endUrl;
+            }
             $this->melden('Übernimmt ' . $this->hostVon($this->startUrl) . ': ' . $this->bericht['seiten'] . ' Seite(n), ' . $this->bericht['dateien'] . ' Dateien');
             $this->seiteAuswerten($erg['bytes'], $endUrl);
 
@@ -272,6 +297,130 @@ final class Uebernahme
         $this->belegt[$pfad]  = $endUrl;
         $this->geschrieben[]  = $pfad;
         $this->bytes += strlen($bytes);
+    }
+
+    // ---------------------------------------------------------------- Browser-Mitschnitt (Stufe 2, 22.12.2026)
+
+    /**
+     * Darf eine im Browser beobachtete Antwort in die Kopie? 'datei' (übernehmen), 'skript' (fremdes Skript, nur melden) oder null.
+     * Eigene Hosts: alles außer HTML. Fremde Hosts: nur Stylesheets, Schriften, Bilder, Medien (wie beim Scanner).
+     */
+    public static function mitschnittRolle(string $art, string $typ, bool $eigen): ?string
+    {
+        if (in_array($typ, ['text/html', 'application/xhtml+xml'], true) || $art === 'document') {
+            return null;
+        }
+        if ($eigen) {
+            return 'datei';
+        }
+        if ($art === 'script' || str_contains($typ, 'javascript') || str_contains($typ, 'ecmascript')) {
+            return 'skript';
+        }
+        $medien = in_array($art, ['stylesheet', 'font', 'image', 'media'], true) || $typ === 'text/css' || str_starts_with($typ, 'image/') || str_starts_with($typ, 'font/') || str_starts_with($typ, 'video/') || str_starts_with($typ, 'audio/') || str_contains($typ, 'font');
+
+        return $medien ? 'datei' : null;
+    }
+
+    /** Seite im Browser laden und alles übernehmen, was der Browser zusätzlich geholt hat (Lazy-Loading, Skript-Nachladungen) */
+    private function mitschnitt(string $seiteUrl): void
+    {
+        $this->melden('Lädt ' . $this->hostVon($this->startUrl) . ' im Browser (' . ($this->bericht['mitschnitt_seiten'] + 1) . '. Seite) …');
+        $ordner = rtrim((string) ($this->sonde['home'] ?? '/tmp'), '/') . '/mitschnitt/' . bin2hex(random_bytes(6));
+        if (! is_dir($ordner) && ! @mkdir($ordner, 0750, true)) {
+            $this->bericht['mitschnitt_fehler'][] = 'Ablageordner der Sonde nicht beschreibbar';
+
+            return;
+        }
+        $sekunden = max(10, (int) ($this->grenzen['mitschnittSekunden'] ?? 60));
+        $auftrag  = json_encode(['url' => $seiteUrl, 'ordner' => $ordner, 'breite' => 1366, 'hoehe' => 900, 'sekunden' => $sekunden, 'max_datei_bytes' => (int) $this->grenzen['maxDateiBytes']], JSON_UNESCAPED_SLASHES);
+        $cmd  = ['/usr/bin/timeout', (string) ($sekunden + 20), (string) $this->sonde['python'], '-I', (string) $this->sonde['mitschnitt'], (string) $auftrag];
+        $env  = ['HOME' => (string) $this->sonde['home'], 'PLAYWRIGHT_BROWSERS_PATH' => (string) $this->sonde['browsers'], 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'LANG' => 'C.UTF-8'];
+        $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
+        $erg  = null;
+        if (is_resource($proc)) {
+            fclose($pipes[0]);
+            $aus = (string) stream_get_contents($pipes[1]);
+            $err = (string) stream_get_contents($pipes[2]);
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            $code   = proc_close($proc);
+            $zeilen = array_values(array_filter(explode("\n", trim($aus))));
+            $erg    = $zeilen === [] ? null : json_decode((string) end($zeilen), true);
+            if (! is_array($erg) || empty($erg['ok'])) {
+                $this->bericht['mitschnitt_fehler'][] = $seiteUrl . ' – ' . (string) ($erg['fehler'] ?? ($code === 124 ? 'Zeitüberschreitung' : 'Sonde ohne Ergebnis'));
+                log_message('warning', 'Übernahme-Mitschnitt fehlgeschlagen (Code ' . $code . '): ' . mb_substr($err !== '' ? $err : $aus, -400));
+                $erg = null;
+            }
+        } else {
+            $this->bericht['mitschnitt_fehler'][] = 'Browser-Sonde konnte nicht gestartet werden';
+        }
+
+        if ($erg !== null) {
+            $this->bericht['mitschnitt_seiten']++;
+            foreach ((array) $erg['antworten'] as $a) {
+                $abs = $this->norm((string) ($a['url'] ?? ''));
+                $end = $this->norm((string) ($a['end_url'] ?? '') ?: $abs);
+                if ($abs === '' || ! preg_match('#^https?://#i', $abs) || isset($this->pfade[$abs]) || isset($this->pfade[$end])) {
+                    continue;
+                }
+                $eigen = $this->istEigen($this->hostVon($end));
+                $rolle = self::mitschnittRolle((string) ($a['art'] ?? ''), (string) ($a['typ'] ?? ''), $eigen);
+                if ($rolle === 'skript') {
+                    if (count($this->bericht['extern_skripte']) < 50) {
+                        $this->bericht['extern_skripte'][$abs] = true;
+                    }
+                    continue;
+                }
+                if ($rolle !== 'datei' || empty($a['datei']) || ! is_file((string) $a['datei'])) {
+                    if (! empty($a['zu_gross'])) {
+                        $this->bericht['nicht_geholt'][] = $abs . ' – Datei größer als ' . round($this->grenzen['maxDateiBytes'] / 1048576) . ' MB – nicht geladen.';
+                    }
+                    continue;
+                }
+                $bytes = (string) file_get_contents((string) $a['datei']);
+                if ($this->bytes + strlen($bytes) > $this->grenzen['maxBytes']) {
+                    $this->bericht['nicht_geholt'][] = $abs . ' – Gesamtgröße von ' . round($this->grenzen['maxBytes'] / 1048576) . ' MB erreicht';
+                    continue;
+                }
+                if (count($this->pfade) >= $this->grenzen['maxDateien']) {
+                    $this->bericht['abbruch'] ??= 'Höchstzahl von ' . $this->grenzen['maxDateien'] . ' Dateien erreicht.';
+                    break;
+                }
+                $typ = (string) ($a['typ'] ?? '');
+                // Dateien, die nur ein Skript anfordert, werden nirgends umgeschrieben: deshalb möglichst unter der Adresse ohne Parameter ablegen
+                $pfad = null;
+                if ((string) parse_url($end, PHP_URL_QUERY) !== '') {
+                    $ohne = (string) preg_replace('/\?.*$/', '', $end);
+                    $k    = $this->pfadFuer($ohne, false, $typ);
+                    if (! isset($this->belegt[$k])) {
+                        $pfad = $k;
+                    }
+                }
+                $pfad ??= $this->pfadFuer($end, false, $typ);
+                $this->schreiben($pfad, $bytes, $abs, $end);
+                $this->gesehen[$abs] = true;
+                $this->bericht['dateien']++;
+                $this->bericht['mitschnitt_dateien']++;
+                $this->bericht['mitschnitt_bytes'] += strlen($bytes);
+                if (! $eigen) {
+                    $this->bericht['extern_dateien']++;
+                }
+                if ($typ === 'text/css' || Dateien::endung($pfad) === 'css') {
+                    $this->textdateien[$pfad] = ['url' => $end, 'art' => 'css'];
+                    $this->verweiseCss($bytes, $end, function (string $abs): ?string {
+                        $this->einreihen($abs, 'datei', true);
+
+                        return null;
+                    });
+                }
+            }
+            $this->melden('Übernimmt ' . $this->hostVon($this->startUrl) . ': ' . $this->bericht['seiten'] . ' Seite(n), ' . $this->bericht['dateien'] . ' Dateien (' . $this->bericht['mitschnitt_dateien'] . ' aus dem Browser)');
+        }
+        // Ablage der Sonde wegräumen
+        foreach (glob($ordner . '/*') ?: [] as $f) {
+            @unlink($f);
+        }
+        @rmdir($ordner);
     }
 
     private function fehler(string $url, string $grund): void
@@ -904,6 +1053,12 @@ final class Uebernahme
         }
         if ($b['browser_ua']) {
             $z[] = 'Der Server hat die Skaldwerk-Kennung abgewiesen; der Abruf lief mit üblicher Browserkennung.';
+        }
+        if (($b['mitschnitt_seiten'] ?? 0) > 0) {
+            $z[] = 'Browser-Mitschnitt: ' . $b['mitschnitt_seiten'] . ' Seite(n) zusätzlich in Chromium geladen und durchgescrollt; ' . $b['mitschnitt_dateien'] . ' Datei(en) (' . Dateien::groesse((int) ($b['mitschnitt_bytes'] ?? 0)) . ') kamen erst durch JavaScript hinzu (Lazy-Loading, nachgeladene Skripte, Stylesheets, Schriften).';
+        }
+        if (! empty($b['mitschnitt_fehler'])) {
+            $z[] = 'Browser-Mitschnitt nicht vollständig (' . count($b['mitschnitt_fehler']) . '): ' . implode('; ', array_slice($b['mitschnitt_fehler'], 0, 5));
         }
         if (! empty($b['abbruch'])) {
             $z[] = 'Abgebrochen: ' . $b['abbruch'];

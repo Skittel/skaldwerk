@@ -67,6 +67,7 @@ class Ki extends BaseConfig
     public array $sonde = [
         'python'    => '/opt/skaldwerk/sonde/venv/bin/python',
         'skript'    => '/opt/skaldwerk/sonde/aufnahme.py',
+        'mitschnitt' => '/opt/skaldwerk/sonde/mitschnitt.py',
         'browsers'  => '/opt/skaldwerk/sonde/browsers',
         'home'      => '/var/lib/skaldwerk/sonde',
         'sekunden'  => 40,
@@ -75,7 +76,9 @@ class Ki extends BaseConfig
         'mobil'     => [390, 844],
     ];
 
-    public array $uebernahme = ['maxSeiten' => 500, 'maxDateien' => 5000, 'maxBytes' => 200 * 1024 * 1024, 'maxDateiBytes' => 100 * 1024 * 1024, 'maxSekunden' => 600];
+    public array $uebernahme = ['maxSeiten' => 500, 'maxDateien' => 5000, 'maxBytes' => 200 * 1024 * 1024, 'maxDateiBytes' => 100 * 1024 * 1024, 'maxSekunden' => 600,
+        // Browser-Mitschnitt (Stufe 2): so viele Seiten je Übernahme zusätzlich in Chromium laden, Zeit je Seite
+        'mitschnittSeiten' => 10, 'mitschnittSekunden' => 60];
 
     /** Websuche kostet extra (USD je 1.000 Suchen); der Seitenabruf nur die Token. Stand 20.12.2026. */
     public float $suchePreisUsdJe1000 = 10.0;
