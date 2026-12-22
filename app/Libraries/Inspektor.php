@@ -45,6 +45,20 @@ final class Inspektor
         ];
     }
 
+    /** Nur die Fundstelle (Seitendatei oder Include, Zeile) – für den Reiter „Direkt“ des Visuellen Editors (22.12.2026) */
+    public function fundstelle(string $seite, array $element): ?array
+    {
+        $kandidaten = [$seite];
+        $inhalt     = $this->lesen($seite);
+        if ($inhalt !== null) {
+            foreach ($this->includes($inhalt, $seite) as $inc) {
+                $kandidaten[] = $inc;
+            }
+        }
+
+        return $this->quelle($kandidaten, $seite, $element);
+    }
+
     /** Eindeutige Fundstelle des Elements: id, sonst Textauszug, sonst Klassenkombination – genau ein Treffer in genau einer Datei */
     private function quelle(array $kandidaten, string $seite, array $element): ?array
     {

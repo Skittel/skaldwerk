@@ -10,7 +10,7 @@ $vorname = explode(' ', trim((string) $sitzung['benutzer_name']))[0] ?? '';
 $anrede  = $vorname !== '' ? ', ' . $vorname : '';
 $karten  = [ // href, Icon, Titel, Text, sichtbar (§65) – gleiche Rechte wie die Hauptnavigation
     ['/ki', 'ki', 'KI-Assistent', 'Beschreiben Sie in eigenen Worten, was an Ihrer Website erstellt oder geändert werden soll.', in_array('ki', $rechte, true)],
-    ['/visueller-editor', 'vorschau', 'Visueller Editor', 'Ändern Sie einzelne Elemente Ihrer Website direkt in der Ansicht – auf Wunsch mit der KI.', in_array('ki', $rechte, true)],
+    ['/visueller-editor', 'vorschau', 'Visueller Editor', 'Ändern Sie einzelne Elemente Ihrer Website direkt in der Ansicht – auf Wunsch mit der KI.', in_array('bearbeiten', $rechte, true) || in_array('ki', $rechte, true)],
     ['/bilder', 'bilder', 'Bilder', 'Erstellen, bearbeiten und verwalten Sie Bilder für Ihre Website.', true],
     ['/dateien', 'editor', 'Editor', 'Bearbeiten Sie Dateien, HTML, CSS und JavaScript direkt.', true],
     ['/verlauf', 'verlauf', 'Verlauf', 'Vergleichen Sie Änderungen und stellen Sie frühere Arbeitsstände wieder her.', true],

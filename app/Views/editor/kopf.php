@@ -87,7 +87,7 @@
   <?php $navEintraege = [ // href, Schlüssel, Text, sichtbar, Tooltip (Auftrag Stefan, 20.12.2026: Reihenfolge und Namen)
       ['/', 'start', 'Start', true, 'Übersicht und aktuelle Informationen zu Ihrer Website'],
       ['/ki', 'ki', 'KI-Assistent', in_array('ki', $rechte, true), 'Ihre Website mit eigenen Worten erstellen und bearbeiten'],
-      ['/visueller-editor', 'visuell', 'Visueller Editor', in_array('ki', $rechte, true), 'Einzelne Elemente Ihrer Website direkt in der Ansicht bearbeiten'], // Stefan, 22.12.2026: vor Bilder; Bearbeitungsmodus sofort aktiv
+      ['/visueller-editor', 'visuell', 'Visueller Editor', in_array('bearbeiten', $rechte, true) || in_array('ki', $rechte, true), 'Einzelne Elemente Ihrer Website direkt in der Ansicht bearbeiten'], // Stefan, 22.12.2026: vor Bilder; Bearbeitungsmodus sofort aktiv
       ['/bilder', 'bilder', 'Bilder', true, 'Bilder verwalten, hochladen und mit KI erstellen'],
       ['/dateien', 'editor', 'Editor', true, 'Dateien verwalten und Quellcode bearbeiten'],
       ['/vorschau', 'vorschau', 'Vorschau', true, 'Den aktuellen Arbeitsstand Ihrer Website ansehen, ohne etwas zu ändern'], // Stefan, 22.12.2026: reine Vorschau bleibt als Menüpunkt

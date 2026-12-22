@@ -1457,6 +1457,33 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .vs-ki-knoepfe{display:flex;justify-content:flex-end;gap:8px}
 .vs-ki-grund{margin:0;font-size:12px}
 @media (prefers-reduced-motion: reduce){.vs-ki-puls{animation:none}}
+/* Reiter Direkt / Mit KI (Visueller Editor Phase B, 22.12.2026) */
+.vs-ki-reiter{display:flex;gap:2px;border-bottom:1px solid var(--sw-linie);margin:0 -12px;padding:0 12px}
+.vs-ki-reiter button{border:0;background:none;font:inherit;font-size:13px;font-weight:600;color:var(--sw-sek);padding:6px 10px;cursor:pointer;border-bottom:2px solid transparent;margin-bottom:-1px}
+.vs-ki-reiter button:hover{color:var(--sw-text)}
+.vs-ki-reiter button[aria-selected=true]{color:var(--sw-primaer-dunkel);border-bottom-color:var(--sw-primaer)}
+.vs-ki-dialog.reiter-direkt .nur-ki,.vs-ki-dialog.reiter-ki .nur-direkt{display:none!important}
+.vs-ki-inhalt>.nur-ki{display:flex;flex-direction:column;gap:10px}
+.vs-dk{display:flex;flex-direction:column;gap:8px}
+.vs-dk-feld{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sw-sek)}
+.vs-dk-feld>span{font-weight:600;color:var(--sw-kopf)}
+.vs-dk-feld textarea,.vs-dk-feld input[type=text],.vs-dk-feld select,.vs-dk-raster input[type=text],.vs-dk-raster select{font:inherit;font-size:13px;color:var(--sw-text);border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:6px 8px;background:#fff;max-width:100%}
+.vs-dk-feld textarea{resize:vertical;min-height:56px;line-height:1.4}
+.vs-dk-feld textarea:focus,.vs-dk-feld input:focus,.vs-dk-raster input:focus,.vs-dk-raster select:focus{outline:2px solid var(--sw-primaer);outline-offset:0;border-color:transparent}
+.vs-dk-kreuz{display:flex;align-items:center;gap:6px;font-size:12.5px;color:var(--sw-text)}
+.vs-dk-gestaltung{border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);padding:6px 10px;background:#fff}
+.vs-dk-gestaltung summary{cursor:pointer;font-size:12.5px;font-weight:600;color:var(--sw-kopf);list-style:none;display:flex;gap:6px;align-items:center}
+.vs-dk-gestaltung summary::before{content:'';width:0;height:0;border:4px solid transparent;border-left:5px solid var(--sw-sek);transition:transform .15s}
+.vs-dk-gestaltung[open] summary::before{transform:rotate(90deg)}
+.vs-dk-raster{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.vs-dk-raster label{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--sw-sek);min-width:0}
+.vs-dk-raster input[type=text],.vs-dk-raster select{width:100%;min-width:0;box-sizing:border-box}
+.vs-dk-farbe{display:flex;align-items:center;gap:4px}
+.vs-dk-farbe input[type=color]{width:44px;height:30px;padding:2px;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);background:#fff;cursor:pointer}
+.vs-dk-farbe input[type=color].leer{opacity:.35}
+.vs-dk-leer{border:1px solid var(--sw-linie);background:#fff;border-radius:var(--sw-radius-klein);width:26px;height:30px;font-size:15px;line-height:1;color:var(--sw-sek);cursor:pointer}
+.vs-dk-leer:hover{color:var(--sw-fehler);border-color:var(--sw-fehler)}
+.vs-dk-hinweis{margin:8px 0 2px;font-size:11.5px;line-height:1.4}
 
 /* ---- Versionsverlauf (UI-Auftrag Phase 4, 20.12.2026, §24–§36) ---- */
 .vl-seite{--ki-b:460px;flex:1;min-height:0;display:grid;grid-template-columns:var(--ki-b) 6px minmax(0,1fr);overflow:hidden;padding:0;max-width:none;color:var(--ka-text);font-size:14.5px}

@@ -4,6 +4,7 @@
 // angenommen; sie liefern Daten, lösen aber nie selbst einen Auftrag aus. Der Auftrag läuft über den bestehenden
 // Mechanismus POST /ki/starten (Kontextart „inspektor“), die Analyse über POST /ki/inspektor/analyse.
 //   opt.darf      Recht „ki“ vorhanden        opt.haelt   Sitzung hält die Bearbeitung    opt.kiAktiv  ein KI-Auftrag läuft
+//   opt.direkt    Recht „bearbeiten“: Reiter „Direkt“ (Phase B, 22.12.2026) – Text, Verlinkung, Bild, Tag, Gestaltung ohne KI über POST /visueller-editor/element|speichern
 //   opt.csrf      {name, hash}                opt.stufen  [{wert, name}] erlaubte Modelle (erste = Vorgabe)
 (function () {
   'use strict';
@@ -26,11 +27,15 @@
   window.swInspektor = function (vs, opt) {
     opt = opt || {};
     let an = false, auswahl = null, analyse = null, lauf = null, poller = null, csrf = opt.csrf || null, gezogen = false, analyseAbbruch = null;
+    // Reiter (Phase B): „direkt“ oder „ki“ – gemerkt; Direkt-Daten je Auswahl; der Direkt-Bereich ist ein eigener Knoten, damit Eingaben ein Neuzeichnen überleben
+    const REITER_KEY = 'sw-ve-reiter';
+    let reiter = (opt.direkt && (!opt.darf || (localStorage.getItem(REITER_KEY) || 'direkt') === 'direkt')) ? 'direkt' : 'ki', direkt = null, direktAbbruch = null, dkNode = null, dkSchluessel = '', nachSpeichern = false, bilderListe = null;
     let origin = null; try { origin = new URL(vs.url()).origin; } catch (e) { return null; }
     const wurzel = typeof vs.wurzel === "function" ? vs.wurzel() : vs.wurzel, knopf = typeof vs.kiKnopf === "function" ? vs.kiKnopf() : vs.kiKnopf;
-    const dlg = el('section', 'vs-ki-dialog'); dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', 'Mit KI bearbeiten'); wurzel.append(dlg);
+    const dlg = el('section', 'vs-ki-dialog'); dlg.hidden = true; dlg.setAttribute('role', 'dialog'); dlg.setAttribute('aria-label', 'Element bearbeiten'); wurzel.append(dlg);
 
-    const senden = msg => { const f = vs.iframe(); if (!f || !f.contentWindow) return; msg.skaldwerk = 'inspektor'; try { f.contentWindow.postMessage(msg, origin); } catch (e) {} };
+    // solange das iframe noch about:blank zeigt (contentDocument erreichbar), gibt es keinen Empfänger – „bereit“ holt den Befehl nach
+    const senden = msg => { const f = vs.iframe(); if (!f || !f.contentWindow) return; try { if (f.contentDocument) return; } catch (e) {} msg.skaldwerk = 'inspektor'; try { f.contentWindow.postMessage(msg, origin); } catch (e) {} };
     const umschalten = zustand => {
       an = zustand === undefined ? !an : !!zustand;
       if (knopf) { knopf.classList.toggle('aktiv', an); knopf.setAttribute('aria-pressed', an ? 'true' : 'false'); const lbl = knopf.querySelector('span'); if (lbl) lbl.textContent = an ? 'KI-Bearbeitung beenden' : 'Mit KI bearbeiten'; knopf.dataset.tipp = an ? 'Elementauswahl beenden (Esc)' : 'Wählen Sie direkt auf Ihrer Website einen Text, ein Bild oder einen anderen Bereich aus und beschreiben Sie die gewünschte Änderung.'; }
@@ -38,7 +43,7 @@
       if (an) senden({befehl: 'an', selector: auswahl ? auswahl.kette[auswahl.index].selector : ''}); else { senden({befehl: 'aus'}); schliessen(); }
     };
     let textMerker = '';
-    const schliessen = () => { const t = dlg.querySelector('textarea'); if (t && t.value.trim()) textMerker = t.value; dlg.hidden = true; auswahl = null; analyse = null; if (analyseAbbruch) { analyseAbbruch.abort(); analyseAbbruch = null; } if (poller) { clearTimeout(poller); poller = null; } lauf = null; gezogen = false; if (an) vs.hinweis(HINWEIS, true); };
+    const schliessen = () => { const t = feld(); if (t && t.value.trim()) textMerker = t.value; dlg.hidden = true; auswahl = null; analyse = null; direkt = null; dkNode = null; dkSchluessel = ''; if (direktAbbruch) { direktAbbruch.abort(); direktAbbruch = null; } if (analyseAbbruch) { analyseAbbruch.abort(); analyseAbbruch = null; } if (poller) { clearTimeout(poller); poller = null; } lauf = null; gezogen = false; if (an) vs.hinweis(HINWEIS, true); };
 
     // ---- Nachrichten aus der Vorschau ----
     window.addEventListener('message', e => {
@@ -55,7 +60,7 @@
           seite: String(d.seite || '/').slice(0, 300), titel: String(d.titel || '').slice(0, 200), html: String(d.html || '').slice(0, 4000), css: d.css && typeof d.css === 'object' ? d.css : {}, gleichartige: Math.max(1, d.gleichartige | 0)};
         if (lauf) return; // während eines Auftrags nur die Markierung aktualisieren
         const gleicheStelle = vorher && vorher.kette[vorher.index].selector === auswahl.kette[auswahl.index].selector && vorher.seite === auswahl.seite;
-        if (!gleicheStelle) { analyse = null; zeichnen(); analysieren(); } else { zeichnen(); }
+        if (!gleicheStelle || nachSpeichern) { nachSpeichern = false; analyse = null; direkt = null; dkNode = null; dkSchluessel = ''; zeichnen(); analysieren(); if (opt.direkt) elementLaden(); } else { zeichnen(); }
         if (!gezogen) positionieren();
         vs.hinweis(HINWEIS, false);
       }
@@ -63,7 +68,7 @@
     document.addEventListener('keydown', e => { if (an && e.key === 'Escape' && !e.defaultPrevented && !dlg.hidden && !lauf) { e.preventDefault(); schliessen(); senden({befehl: 'abwaehlen'}); } }); // Esc schließt nur den Dialog, der Bearbeitungsmodus bleibt
 
     // ---- Dialog ----
-    const feld = () => dlg.querySelector('textarea');
+    const feld = () => dlg.querySelector('.vs-ki-frage textarea'); // nur das KI-Feld, nicht das Textfeld des Reiters „Direkt“
     const zeichnen = () => {
       if (!auswahl) return;
       const k = auswahl.kette, i = auswahl.index, d = k[i], typ = typVon(d);
@@ -95,25 +100,36 @@
       const grund = !opt.darf ? 'Dafür fehlt das Recht „ki“.' : (opt.kiAktiv && !lauf ? 'Ein KI-Auftrag wird gerade ausgeführt.' : (!opt.haelt ? 'Sie halten die Bearbeitung nicht – erst „Bearbeitung übernehmen“.' : ''));
       const stufen = (opt.stufen || []);
       dlg.innerHTML =
-        '<header class="vs-ki-kopf"><span class="vs-ki-griff" aria-hidden="true">' + IK('mehr') + '</span><h2>' + IK('cursor-ki') + ' Mit KI bearbeiten</h2><button type="button" class="ikon vs-ki-zu" aria-label="Schließen" data-tipp="Schließen">' + IK('zu') + '</button></header>' +
+        '<header class="vs-ki-kopf"><span class="vs-ki-griff" aria-hidden="true">' + IK('mehr') + '</span><h2>' + IK('visuell') + ' Element bearbeiten</h2><button type="button" class="ikon vs-ki-zu" aria-label="Schließen" data-tipp="Schließen">' + IK('zu') + '</button></header>' +
         '<div class="vs-ki-inhalt">' +
           '<nav class="vs-ki-pfad" aria-label="Hierarchie">' + pfad + '</nav>' +
           '<div class="vs-ki-element"><div class="vs-ki-typ">' + esc(d.label) + '<span class="vs-ki-tech" data-tipp="' + esc('HTML-Element <' + d.tag + '>' + (d.id ? ', ID ' + d.id : '') + (d.classes.length ? ', Klassen: ' + d.classes.join(' ') : '')) + '">‹' + esc(d.tag) + '›</span></div>' + (d.text ? '<div class="vs-ki-auszug">„' + esc(d.text.length > 140 ? d.text.slice(0, 139) + '…' : d.text) + '“</div>' : (d.src ? '<div class="vs-ki-auszug mut">' + esc(d.src) + '</div>' : '')) + '</div>' +
-          (lauf ? '' :
+          (opt.direkt && opt.darf && !lauf ? '<div class="vs-ki-reiter" role="tablist"><button type="button" role="tab" data-reiter="direkt" aria-selected="' + (reiter === 'direkt') + '">Direkt</button><button type="button" role="tab" data-reiter="ki" aria-selected="' + (reiter === 'ki') + '">Mit KI</button></div>' : '') +
+          (opt.direkt && !lauf ? '<div class="vs-dk-halter nur-direkt"></div>' : '') +
+          (lauf || !opt.darf ? '' :
+          '<div class="nur-ki">' +
           '<label class="vs-ki-frage"><span class="vs-ki-frage-kopf">Was möchten Sie ändern?<button type="button" class="ikon vs-ki-gross" data-tipp="Eingabefeld vergrößern" aria-label="Eingabefeld vergrößern" aria-pressed="' + (dlg.classList.contains('gross') ? 'true' : 'false') + '">' + IK(dlg.classList.contains('gross') ? 'einpassen' : 'vollbild') + '</button></span><textarea rows="3" placeholder="Beschreiben Sie Ihren Änderungswunsch …" maxlength="20000">' + esc(textAlt) + '</textarea></label>' +
           '<div class="vs-ki-chips" aria-label="Schnellaktionen">' + aktionen + '</div>' +
           '<div class="vs-ki-felder"><label>Anwenden auf<select name="umfang">' + umfangOpt + '</select></label><label>Geräte<select name="geraet">' + geraetOpt + '</select></label>' + (stufen.length > 1 ? '<label>Modell<select name="stufe">' + stufen.map((s, j) => '<option value="' + esc(s.wert) + '"' + (j === 0 ? ' selected' : '') + '>' + esc(s.name) + '</option>').join('') + '</select></label>' : '') + '</div>' +
-          (auswirkung ? '<p class="vs-ki-auswirkung">' + IK('info') + ' ' + auswirkung + '</p>' : '') +
-          '<div class="vs-ki-links">' + (analyse ? (links.length ? links.join('') : '<span class="mut">Keine eindeutige Fundstelle im Quellcode – die KI sucht sie selbst.</span>') : '<span class="mut">Fundstellen werden gesucht …</span>') + '</div>') +
+          '</div>') +
+          (lauf ? '' : (auswirkung ? '<p class="vs-ki-auswirkung">' + IK('info') + ' ' + auswirkung + '</p>' : '') +
+          '<div class="vs-ki-links">' + (analyse ? (links.length ? links.join('') : '<span class="mut">Keine eindeutige Fundstelle im Quellcode' + (opt.darf ? ' – die KI sucht sie selbst.' : '.') + '</span>') : '<span class="mut">Fundstellen werden gesucht …</span>') + '</div>') +
           (lauf ? '<div class="vs-ki-lauf"><div class="vs-ki-status"><span class="vs-ki-puls"></span><span class="vs-ki-status-text">Auftrag wird gestartet …</span></div><div class="vs-ki-ergebnis" hidden></div></div>' : '') +
         '</div>' +
-        '<footer class="vs-ki-fuss"><div class="vs-ki-verbrauch mut"></div>' +
+        '<footer class="vs-ki-fuss"><div class="vs-ki-verbrauch mut nur-ki"></div>' +
+          (!lauf && opt.direkt ? '<div class="vs-ki-knoepfe nur-direkt"><button type="button" class="knopf klein vs-dk-abbrechen">Abbrechen</button><button type="button" class="knopf klein primaer vs-dk-speichern"' + (direktGrund() ? ' disabled data-tipp="' + esc(direktGrund()) + '"' : '') + '>Speichern</button></div>' + (direktGrund() ? '<p class="vs-ki-grund mut nur-direkt">' + esc(direktGrund()) + '</p>' : '') : '') +
           (lauf ? '<div class="vs-ki-knoepfe"><button type="button" class="knopf klein vs-ki-weiter" hidden>Weitere Auswahl</button><button type="button" class="knopf klein vs-ki-abbrechen-lauf" data-tipp="Den laufenden Auftrag abbrechen">Auftrag abbrechen</button></div>'
-                : '<div class="vs-ki-knoepfe"><button type="button" class="knopf klein vs-ki-abbrechen">Abbrechen</button><button type="button" class="knopf klein primaer vs-ki-start"' + (grund ? ' disabled data-tipp="' + esc(grund) + '"' : '') + '>Auftrag starten</button></div>') +
-          (grund && !lauf ? '<p class="vs-ki-grund mut">' + esc(grund) + '</p>' : '') +
+                : (opt.darf ? '<div class="vs-ki-knoepfe nur-ki"><button type="button" class="knopf klein vs-ki-abbrechen">Abbrechen</button><button type="button" class="knopf klein primaer vs-ki-start"' + (grund ? ' disabled data-tipp="' + esc(grund) + '"' : '') + '>Auftrag starten</button></div>' : '')) +
+          (grund && !lauf && opt.darf ? '<p class="vs-ki-grund mut nur-ki">' + esc(grund) + '</p>' : '') +
         '</footer>';
       dlg.hidden = false;
+      reiterAnwenden();
       verbrauchZeigen();
+      const halter = dlg.querySelector('.vs-dk-halter');
+      if (halter) { const schl = auswahl.seite + '|' + d.selector; if (!dkNode || dkSchluessel !== schl) { dkSchluessel = schl; dkNode = el('div', 'vs-dk'); direktZeichnen(); } halter.append(dkNode); }
+      dlg.querySelectorAll('[data-reiter]').forEach(b => b.addEventListener('click', () => { reiter = b.dataset.reiter; try { localStorage.setItem(REITER_KEY, reiter); } catch (e) {} reiterAnwenden(); }));
+      const dkAbbr = dlg.querySelector('.vs-dk-abbrechen'); if (dkAbbr) dkAbbr.addEventListener('click', () => { schliessen(); senden({befehl: 'abwaehlen'}); });
+      const dkSp = dlg.querySelector('.vs-dk-speichern'); if (dkSp) dkSp.addEventListener('click', direktSpeichern);
       // Ereignisse
       dlg.querySelector('.vs-ki-zu').addEventListener('click', () => { if (lauf) { schliessen(); } else { schliessen(); } });
       const alleKrumen = dlg.querySelector('[data-krumen-alle]'); if (alleKrumen) alleKrumen.addEventListener('click', () => { dlg.classList.add('alle-krumen'); alleKrumen.remove(); });
@@ -126,7 +142,80 @@
       const weiter = dlg.querySelector('.vs-ki-weiter'); if (weiter) weiter.addEventListener('click', () => { lauf = null; opt.kiAktiv = false; analyse = null; zeichnen(); analysieren(); });
       dlg.querySelector('.vs-ki-element').addEventListener('click', () => senden({befehl: 'scroll'}));
       ziehenEinrichten();
-      if (!lauf && !textAlt) { const t = feld(); if (t) setTimeout(() => t.focus(), 30); }
+      if (!lauf && !textAlt && reiter === 'ki') { const t = feld(); if (t) setTimeout(() => t.focus(), 30); }
+    };
+    const reiterAnwenden = () => { const dk = reiter === 'direkt' && opt.direkt && !lauf; dlg.classList.toggle('reiter-direkt', dk); dlg.classList.toggle('reiter-ki', !dk); dlg.querySelectorAll('[data-reiter]').forEach(b => b.setAttribute('aria-selected', b.dataset.reiter === (dk ? 'direkt' : 'ki') ? 'true' : 'false')); if (!gezogen) positionieren(); };
+    const direktGrund = () => !opt.direkt ? 'Dafür fehlt das Recht „bearbeiten“.' : (opt.kiAktiv && !lauf ? 'Ein KI-Auftrag wird gerade ausgeführt.' : (!opt.haelt ? 'Sie halten die Bearbeitung nicht – erst „Bearbeitung übernehmen“.' : (direkt && direkt.fertig && !direkt.element ? 'Keine eindeutige Fundstelle im Quellcode.' : '')));
+
+    // ---- Reiter „Direkt“ (Phase B, 22.12.2026): Ist-Werte laden, Felder zeigen, Änderung speichern ----
+    const kompaktKontext = () => { const d = auswahl.kette[auswahl.index]; return {art: 'inspektor', seite: auswahl.seite, element: {tag: d.tag, label: d.label, id: d.id, classes: d.classes, text: d.text, selector: d.selector, href: d.href, src: d.src}}; };
+    const elementLaden = () => {
+      if (!auswahl) return; if (direktAbbruch) direktAbbruch.abort(); direktAbbruch = new AbortController();
+      const meins = auswahl; direkt = {fertig: false};
+      fetch(opt.elementUrl || '/visueller-editor/element', {method: 'POST', body: form({kontext: JSON.stringify(kompaktKontext())}), headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin', signal: direktAbbruch.signal})
+        .then(r => r.json()).then(d => { csrfSetzen(d.csrf); if (auswahl !== meins) return; direkt = {fertig: true, element: d.element || null, quelle: d.quelle || null, sha256: d.sha256 || '', tags: d.tags || null, fehler: d.ok === false ? (d.meldung || 'Fehler') : ''}; direktZeichnen(); fussAktualisieren(); })
+        .catch(e => { if (e && e.name === 'AbortError') return; if (auswahl === meins) { direkt = {fertig: true, element: null, fehler: 'Verbindung fehlgeschlagen.'}; direktZeichnen(); fussAktualisieren(); } });
+    };
+    const fussAktualisieren = () => { const b = dlg.querySelector('.vs-dk-speichern'); if (!b) return; const g = direktGrund(); b.disabled = !!g; if (g) b.dataset.tipp = g; else delete b.dataset.tipp; const p = dlg.querySelector('.vs-ki-grund.nur-direkt'); if (p) p.textContent = g; };
+    const hex = v => { const m = /^rgba?\((\d+)[,\s]+(\d+)[,\s]+(\d+)(?:[,\s\/]+([\d.]+))?\)$/.exec(String(v || '').trim()); if (!m) return /^#[0-9a-f]{6}$/i.test(v) ? v : ''; if (m[4] !== undefined && parseFloat(m[4]) === 0) return ''; return '#' + [m[1], m[2], m[3]].map(n => (+n).toString(16).padStart(2, '0')).join(''); };
+    const direktZeichnen = () => {
+      if (!dkNode || !auswahl) return;
+      const d = auswahl.kette[auswahl.index], css = auswahl.css || {};
+      if (!direkt || !direkt.fertig) { dkNode.innerHTML = '<p class="mut">Element wird im Quellcode gesucht …</p>'; return; }
+      const e = direkt.element;
+      if (!e) { dkNode.innerHTML = '<p class="vs-ki-auswirkung">' + IK('info') + ' ' + esc(direkt.fehler || (d.tag === 'body' ? 'Die ganze Seite lässt sich hier nicht direkt ändern – wählen Sie ein einzelnes Element.' : 'Dieses Element ist im Quellcode nicht eindeutig zu finden. Ändern Sie es ' + (opt.darf ? 'über „Mit KI“ oder ' : '') + 'im Editor.')) + '</p>'; return; }
+      const stilIst = e.stil || {}, farbe = stilIst.color || hex(css.color), hinter = stilIst['background-color'] || hex(css['background-color']), groesse = stilIst['font-size'] || (css['font-size'] ? Math.round(parseFloat(css['font-size'])) + 'px' : ''), schrift = stilIst['font-family'] || String(css['font-family'] || '').split(',')[0].replace(/["']/g, '').trim(), fett = stilIst['font-weight'] || (parseInt(css['font-weight'], 10) >= 600 ? 'bold' : 'normal'), ausr = stilIst['text-align'] || (['left', 'center', 'right', 'justify'].includes(css['text-align']) ? css['text-align'] : 'left');
+      const gross = !e.einfach && e.innen.length > 1500;
+      let h = '';
+      if (e.tag !== 'img' && !gross) h += '<label class="vs-dk-feld"><span>Text' + (e.einfach ? '' : ' <em class="mut">(enthält Formatierung – HTML)</em>') + '</span><textarea name="text" rows="' + (e.einfach ? 3 : 5) + '" data-modus="' + (e.einfach ? 'text' : 'html') + '" data-ist="' + esc(e.einfach ? e.text : e.innen) + '">' + esc(e.einfach ? e.text : e.innen) + '</textarea></label>';
+      else if (gross) h += '<p class="mut">Dieser Bereich enthält viel Inhalt – ändern Sie Texte bitte am einzelnen Element darin.</p>';
+      if (e.tag === 'a') h += '<label class="vs-dk-feld"><span>Verlinkung (Ziel)</span><input type="text" name="href" value="' + esc(e.href) + '" data-ist="' + esc(e.href) + '" placeholder="/seite.html oder https://…"></label><label class="vs-dk-kreuz"><input type="checkbox" name="target"' + (e.target === '_blank' ? ' checked' : '') + ' data-ist="' + (e.target === '_blank' ? '1' : '0') + '"> In neuem Tab öffnen</label>';
+      if (e.tag === 'img') { h += '<label class="vs-dk-feld"><span>Bilddatei</span><input type="text" name="src" list="vs-dk-bilder" value="' + esc(e.src) + '" data-ist="' + esc(e.src) + '" placeholder="/bilder/name.jpg"><datalist id="vs-dk-bilder"></datalist></label><label class="vs-dk-feld"><span>Alternativtext</span><input type="text" name="alt" value="' + esc(e.alt) + '" data-ist="' + esc(e.alt) + '"></label>'; }
+      if (e.wechselbar && direkt.tags) h += '<label class="vs-dk-feld"><span>HTML-Element</span><select name="tag" data-ist="' + esc(e.tag) + '">' + Object.entries(direkt.tags).map(([k, v]) => '<option value="' + k + '"' + (k === e.tag ? ' selected' : '') + '>' + esc(v) + ' ‹' + k + '›</option>').join('') + '</select></label>';
+      h += '<details class="vs-dk-gestaltung"' + (Object.keys(stilIst).length ? ' open' : '') + '><summary>Gestaltung <span class="mut">(nur dieses Element)</span></summary><div class="vs-dk-raster">' +
+        '<label><span>Textfarbe</span><span class="vs-dk-farbe"><input type="color" name="color" value="' + esc(hex(farbe) || '#000000') + '" data-ist="' + esc(hex(farbe) || '#000000') + '"><button type="button" class="vs-dk-leer" data-feld="color" data-tipp="Eigene Farbe entfernen (wie Vorlage)">×</button></span></label>' +
+        '<label><span>Hintergrund</span><span class="vs-dk-farbe"><input type="color" name="background-color" value="' + esc(hex(hinter) || '#ffffff') + '" data-ist="' + esc(hex(hinter) || '#ffffff') + '"><button type="button" class="vs-dk-leer" data-feld="background-color" data-tipp="Eigene Farbe entfernen (wie Vorlage)">×</button></span></label>' +
+        '<label><span>Schriftgröße</span><input type="text" name="font-size" value="' + esc(groesse) + '" data-ist="' + esc(groesse) + '" placeholder="z. B. 18px"></label>' +
+        '<label><span>Schriftart</span><input type="text" name="font-family" value="' + esc(schrift) + '" data-ist="' + esc(schrift) + '" placeholder="z. B. Georgia"></label>' +
+        '<label><span>Schriftstärke</span><select name="font-weight" data-ist="' + esc(fett) + '"><option value="normal"' + (fett === 'normal' ? ' selected' : '') + '>Normal</option><option value="bold"' + (fett === 'bold' || fett === '700' ? ' selected' : '') + '>Fett</option></select></label>' +
+        '<label><span>Ausrichtung</span><select name="text-align" data-ist="' + esc(ausr) + '">' + [['left', 'Links'], ['center', 'Zentriert'], ['right', 'Rechts'], ['justify', 'Blocksatz']].map(o => '<option value="' + o[0] + '"' + (o[0] === ausr ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select></label>' +
+        '</div><p class="mut vs-dk-hinweis">Nur geänderte Felder werden übernommen; Gestaltung landet als Inline-Stil an diesem Element' + (opt.darf ? ' – für alle gleichartigen Elemente nutzen Sie „Mit KI“.' : '.') + '</p></details>';
+      dkNode.innerHTML = h;
+      dkNode.querySelectorAll('.vs-dk-leer').forEach(b => b.addEventListener('click', () => { const i = dkNode.querySelector('[name="' + b.dataset.feld + '"]'); if (i) { i.dataset.leer = '1'; i.value = b.dataset.feld === 'color' ? '#000000' : '#ffffff'; i.classList.add('leer'); } }));
+      dkNode.querySelectorAll('input[type=color]').forEach(i => i.addEventListener('input', () => { delete i.dataset.leer; i.classList.remove('leer'); }));
+      const srcFeld = dkNode.querySelector('[name=src]');
+      if (srcFeld) { const fuellen = () => { const dl = dkNode.querySelector('#vs-dk-bilder'); if (dl && bilderListe) dl.innerHTML = bilderListe.map(p => '<option value="/' + esc(p) + '">').join(''); }; if (bilderListe) fuellen(); else fetch('/bilder/liste', {cache: 'no-store', credentials: 'same-origin'}).then(r => r.ok ? r.json() : null).then(x => { bilderListe = ((x && x.bilder) || []).map(b => String(b.pfad || '')).filter(Boolean).slice(0, 500); fuellen(); }).catch(() => {}); }
+      const t = dkNode.querySelector('textarea'); if (t && reiter === 'direkt') setTimeout(() => t.focus(), 30);
+    };
+    const direktAenderungen = () => {
+      const a = {}, stil = {};
+      dkNode.querySelectorAll('[name]').forEach(f => {
+        const n = f.getAttribute('name'), ist = f.dataset.ist !== undefined ? f.dataset.ist : null;
+        if (n === 'target') { const w = f.checked ? '1' : '0'; if (w !== ist) a.target = f.checked ? '_blank' : ''; return; }
+        if (f.type === 'color' && f.dataset.leer === '1') { stil[n] = ''; return; }
+        const w = f.value; if (ist !== null && w === ist) return;
+        if (n === 'text') a.text = {modus: f.dataset.modus || 'text', wert: w};
+        else if (['href', 'src', 'alt', 'tag'].includes(n)) a[n] = w;
+        else stil[n] = w.trim();
+      });
+      if (Object.keys(stil).length) a.stil = stil;
+      return a;
+    };
+    const direktSpeichern = () => {
+      if (!auswahl || !direkt || !direkt.element || direktGrund()) return;
+      const a = direktAenderungen();
+      if (!Object.keys(a).length) { if (window.swMelden) window.swMelden('Nichts geändert.', 'ok'); return; }
+      const b = dlg.querySelector('.vs-dk-speichern'); if (b) b.disabled = true;
+      const tagWechsel = !!a.tag;
+      fetch(opt.speichernUrl || '/visueller-editor/speichern', {method: 'POST', body: form({kontext: JSON.stringify(kompaktKontext()), aenderungen: JSON.stringify(a), sha256: direkt.sha256 || ''}), headers: {'X-Requested-With': 'XMLHttpRequest'}, credentials: 'same-origin'})
+        .then(r => r.json().then(d => ({ok: r.ok, d}))).then(({ok, d}) => {
+          csrfSetzen(d.csrf);
+          if (!ok || !d.ok) { if (window.swMelden) window.swMelden(d.meldung || 'Speichern fehlgeschlagen.', 'fehler'); if (b) b.disabled = false; if (d.konflikt) { direkt = null; elementLaden(); } return; }
+          if (window.swMelden) window.swMelden(d.meldung || 'Gespeichert.', 'ok');
+          if (d.unveraendert) { if (b) b.disabled = false; return; }
+          if (tagWechsel) { schliessen(); senden({befehl: 'abwaehlen'}); } else nachSpeichern = true;
+          vs.aktualisieren();
+        }).catch(() => { if (window.swMelden) window.swMelden('Speichern fehlgeschlagen (Verbindung).', 'fehler'); if (b) b.disabled = false; });
     };
 
     // ---- Verbrauch (§18): bestehender Stand aus /ki/stand ----
