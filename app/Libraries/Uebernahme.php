@@ -428,11 +428,16 @@ final class Uebernahme
                 $name  = strtolower($a[2]);
                 $quote = $a[4][0] === '"' ? '"' : ($a[4][0] === "'" ? "'" : '');
                 $wert  = $quote === '"' ? $a[5] : ($quote === "'" ? $a[6] : $a[7]);
-                $rolle = $this->rolle($tag, $name, $rel, $typAttr);
-                if ($rolle === null) {
-                    return $a[0];
-                }
+                $rolle     = $this->rolle($tag, $name, $rel, $typAttr);
                 $dekodiert = html_entity_decode($wert, ENT_QUOTES | ENT_HTML5, 'UTF-8');
+                if ($rolle === null) {
+                    if (! self::siehtNachJsonAus($dekodiert)) {
+                        return $a[0];
+                    }
+                    $ersatz = $this->jsonBearbeiten($dekodiert, $basis, fn (string $abs): ?string => $f($abs, 'asset', $tag));
+
+                    return $ersatz === null ? $a[0] : $a[1] . $a[2] . $a[3] . $this->zitieren($ersatz, $quote);
+                }
                 if ($rolle === 'style') {
                     $ersatz = $this->verweiseCss($dekodiert, $basis, fn (string $abs): ?string => $f($abs, 'asset', $tag));
 
@@ -508,6 +513,69 @@ final class Uebernahme
         }
 
         return 'asset';
+    }
+
+    /** Attributwert, der JSON enthält (Elementor data-settings u. a.)? */
+    public static function siehtNachJsonAus(string $wert): bool
+    {
+        $w = ltrim($wert);
+
+        return strlen($w) > 12 && ($w[0] === '{' || $w[0] === '[') && str_contains($w, '"');
+    }
+
+    /**
+     * Dateiadressen in einem JSON-Attribut (z. B. Elementor <code>data-settings</code> mit <code>background_video_link</code>)
+     * finden und ersetzen. Nur absolute Adressen (http(s):// oder //) mit Dateiendung, keine Seitenlinks. Das JSON wird nicht
+     * neu erzeugt, sondern nur die betroffenen Zeichenketten werden im Text ersetzt (Schrägstrich-Maskierung bleibt, wie sie war).
+     * null, wenn nichts zu ersetzen war.
+     */
+    public function jsonBearbeiten(string $roh, string $basis, callable $f): ?string
+    {
+        $daten = json_decode($roh, true);
+        if (! is_array($daten)) {
+            return null;
+        }
+        $paare = [];
+        $sammeln = function ($wert) use (&$sammeln, &$paare, $basis, $f): void {
+            if (is_array($wert)) {
+                foreach ($wert as $v) {
+                    $sammeln($v);
+                }
+
+                return;
+            }
+            if (! is_string($wert) || isset($paare[$wert]) || ! preg_match('#^(?:https?:)?//[^\s"\'<>]+$#i', $wert)) {
+                return;
+            }
+            $pfad = (string) parse_url($wert, PHP_URL_PATH);
+            if (! preg_match('/\.([a-z0-9]{2,5})$/i', $pfad, $e) || in_array(strtolower($e[1]), ['html', 'htm', 'php', 'asp', 'aspx', 'jsp'], true)) {
+                return; // keine Seitenlinks aus JSON holen
+            }
+            $abs = $this->aufloesen($wert, $basis);
+            if ($abs === null) {
+                return;
+            }
+            $ersatz = $f($abs);
+            if ($ersatz !== null) {
+                $paare[$wert] = $ersatz;
+            }
+        };
+        $sammeln($daten);
+        if ($paare === []) {
+            return null;
+        }
+        $neu = $roh;
+        foreach ($paare as $alt => $ersatz) {
+            foreach ([0, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE] as $flags) {
+                $von = json_encode($alt, $flags);
+                $zu  = json_encode($ersatz, $flags);
+                if (is_string($von) && is_string($zu)) {
+                    $neu = str_replace($von, $zu, $neu);
+                }
+            }
+        }
+
+        return $neu === $roh ? null : $neu;
     }
 
     /** srcset-Kandidaten einzeln behandeln; null, wenn nichts zu ersetzen war */

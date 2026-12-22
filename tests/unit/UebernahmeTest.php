@@ -134,6 +134,29 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertSame('<head></head>', Uebernahme::ohneBase('<head></head>'), 'ohne base unverändert');
     }
 
+    public function testJsonAttributeWerdenUmgeschrieben(): void
+    {
+        $html = '<div data-settings="{&quot;background_background&quot;:&quot;video&quot;,&quot;background_video_link&quot;:&quot;https:\/\/www.beispiel.de\/wp-content\/uploads\/film.mp4&quot;,&quot;link&quot;:{&quot;url&quot;:&quot;https:\/\/www.beispiel.de\/kontakt\/&quot;},&quot;bild&quot;:{&quot;url&quot;:&quot;https://www.beispiel.de/b/x.jpg&quot;,&quot;id&quot;:12}}" data-id="12">x</div>';
+        $gefunden = [];
+        $neu = $this->u->verweiseHtml($html, 'https://www.beispiel.de/', static function (string $abs, string $rolle) use (&$gefunden): ?string {
+            $gefunden[$abs] = $rolle;
+
+            return match ($abs) {
+                'https://www.beispiel.de/wp-content/uploads/film.mp4' => 'wp-content/uploads/film.mp4',
+                'https://www.beispiel.de/b/x.jpg'                     => 'b/x.jpg',
+                default                                               => null,
+            };
+        });
+        $this->assertSame(['https://www.beispiel.de/wp-content/uploads/film.mp4' => 'asset', 'https://www.beispiel.de/b/x.jpg' => 'asset'], $gefunden, 'Seitenlink im JSON wird nicht geholt');
+        $this->assertStringContainsString('&quot;background_video_link&quot;:&quot;wp-content\/uploads\/film.mp4&quot;', $neu, 'maskierte Schrägstriche bleiben');
+        $this->assertStringContainsString('&quot;url&quot;:&quot;b/x.jpg&quot;', $neu, 'unmaskierte Form bleibt unmaskiert');
+        $this->assertStringContainsString('&quot;url&quot;:&quot;https:\/\/www.beispiel.de\/kontakt\/&quot;', $neu, 'Seitenlink unverändert');
+        $this->assertStringContainsString(' data-id="12"', $neu);
+        $this->assertNull($this->u->jsonBearbeiten('{"a":1}', 'https://www.beispiel.de/', static fn (string $abs): ?string => 'x'));
+        $this->assertFalse(Uebernahme::siehtNachJsonAus('{a}'));
+        $this->assertSame($html, $this->u->verweiseHtml($html, 'https://www.beispiel.de/', static fn (): ?string => null), 'ohne Ersatz byteidentisch');
+    }
+
     public function testCssScanner(): void
     {
         $css = '@import "basis.css"; .a{background:url(../bilder/a.png)} .b{background:url("data:image/png;base64,AA")} @font-face{src:url(\'schrift.woff2?v=2\') format("woff2")}';
