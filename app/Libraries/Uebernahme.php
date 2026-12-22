@@ -356,6 +356,15 @@ final class Uebernahme
         });
     }
 
+    /**
+     * Entfernt ein <base href> aus der Kopie. Auch wenn es auf die Seitenadresse selbst zeigt (Joomla setzt das standardmäßig),
+     * würde der Browser die jetzt relativen Pfade sonst gegen das Original auflösen (Fund 22.12.2026, reiss-erdbau-galabau.de).
+     */
+    public static function ohneBase(string $html): string
+    {
+        return preg_replace('/<base\b[^>]*\bhref\s*=[^>]*>/i', '', $html, 1) ?? $html;
+    }
+
     /** <base href> berücksichtigen */
     private function basisAus(string $html, string $basis): string
     {
@@ -575,9 +584,7 @@ final class Uebernahme
 
                     return $this->ziel($abs, $pfad, $rolle === 'seite');
                 });
-                if ($basis !== $info['url']) {
-                    $neu = preg_replace('/<base\b[^>]*>/i', '', $neu, 1) ?? $neu; // Pfade sind jetzt relativ, <base> würde sie verfälschen
-                }
+                $neu = self::ohneBase($neu); // Pfade sind jetzt relativ, <base href> würde sie auf das Original zurückbiegen
             }
             if ($neu !== $inhalt) {
                 $this->dateien->schreiben($pfad, $neu);

@@ -126,6 +126,14 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertSame($html, $zurueck);
     }
 
+    public function testBaseHrefWirdEntfernt(): void
+    {
+        $html = '<html><head><base href="https://www.beispiel.de/" /><link rel="stylesheet" href="css/a.css"></head><body><base target="_blank"></body></html>';
+        $this->assertSame('<html><head><link rel="stylesheet" href="css/a.css"></head><body><base target="_blank"></body></html>', Uebernahme::ohneBase($html), 'base href fällt weg, base target bleibt');
+        $this->assertSame('<head></head>', Uebernahme::ohneBase('<head><BASE HREF=https://www.beispiel.de/ target=_self></head>'), 'auch ohne Anführungszeichen');
+        $this->assertSame('<head></head>', Uebernahme::ohneBase('<head></head>'), 'ohne base unverändert');
+    }
+
     public function testCssScanner(): void
     {
         $css = '@import "basis.css"; .a{background:url(../bilder/a.png)} .b{background:url("data:image/png;base64,AA")} @font-face{src:url(\'schrift.woff2?v=2\') format("woff2")}';
