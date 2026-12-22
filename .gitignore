@@ -114,3 +114,5 @@ vendor/
 
 # MiniStart: Konfiguration mit geheimem Schlüssel nie committen
 ministart/konfig.php
+__pycache__/
+*.pyc
