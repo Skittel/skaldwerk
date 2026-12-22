@@ -72,6 +72,21 @@ final class DirektbearbeitungTest extends TestCase
         $this->assertStringContainsString('<img src="/bilder/b.webp" alt="">', $neu);
     }
 
+    public function testBildImLink(): void
+    {
+        $src = "<header>\n  <a class=\"logo\" href=\"/\"><img src=\"bilder/logo.svg\" alt=\"Firma\" width=\"120\"></a>\n</header>\n";
+        $a   = ['tag' => 'a', 'classes' => ['logo'], 'text' => ''];
+        $ist = Direktbearbeitung::lesen($src, 2, $a);
+        $this->assertSame(['src' => 'bilder/logo.svg', 'alt' => 'Firma'], $ist['bild']);
+        [$neu, $was] = Direktbearbeitung::anwenden($src, 2, $a, ['src' => '/bilder/logo-neu.svg', 'alt' => 'Neue Firma'], $f);
+        $this->assertSame(['Bild', 'Alternativtext'], $was);
+        $this->assertSame("<header>\n  <a class=\"logo\" href=\"/\"><img src=\"/bilder/logo-neu.svg\" alt=\"Neue Firma\" width=\"120\"></a>\n</header>\n", $neu);
+        // zwei Bilder im Element: nicht eindeutig, Bildfelder entfallen
+        $zwei = "<div class=\"g\"><img src=\"a.jpg\"><img src=\"b.jpg\"></div>\n";
+        $this->assertNull(Direktbearbeitung::lesen($zwei, 1, ['tag' => 'div', 'classes' => ['g'], 'text' => ''])['bild']);
+        $this->assertSame([], Direktbearbeitung::anwenden($zwei, 1, ['tag' => 'div', 'classes' => ['g'], 'text' => ''], ['src' => '/c.jpg'], $f)[1]);
+    }
+
     public function testVerschachtelteGleicheTagsUndKeinTreffer(): void
     {
         $aussen = ['tag' => 'div', 'classes' => ['karte'], 'text' => 'Erster Absatz mit Hervorhebung drin. Zweiter Absatz'];

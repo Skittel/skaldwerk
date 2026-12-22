@@ -1484,6 +1484,11 @@ body.laedt-hoch .baum-liste{opacity:.5;pointer-events:none}
 .vs-dk-leer{border:1px solid var(--sw-linie);background:#fff;border-radius:var(--sw-radius-klein);width:26px;height:30px;font-size:15px;line-height:1;color:var(--sw-sek);cursor:pointer}
 .vs-dk-leer:hover{color:var(--sw-fehler);border-color:var(--sw-fehler)}
 .vs-dk-hinweis{margin:8px 0 2px;font-size:11.5px;line-height:1.4}
+.vs-dk-bild{display:flex;gap:10px;align-items:flex-start}
+.vs-dk-vorschau{width:96px;height:72px;object-fit:contain;background:repeating-conic-gradient(#f1f1f1 0 25%,#fff 0 50%) 0 0/16px 16px;border:1px solid var(--sw-linie);border-radius:var(--sw-radius-klein);flex:none}
+.vs-dk-bild-rechts{display:flex;flex-direction:column;gap:6px;flex:1;min-width:0}
+.vs-dk-bild-rechts input{width:100%;box-sizing:border-box;font-size:12px;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.vs-dk-bildwahl{justify-content:center}
 
 /* ---- Versionsverlauf (UI-Auftrag Phase 4, 20.12.2026, §24–§36) ---- */
 .vl-seite{--ki-b:460px;flex:1;min-height:0;display:grid;grid-template-columns:var(--ki-b) 6px minmax(0,1fr);overflow:hidden;padding:0;max-width:none;color:var(--ka-text);font-size:14.5px}

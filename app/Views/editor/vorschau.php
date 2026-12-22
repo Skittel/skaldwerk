@@ -20,6 +20,7 @@
 </main>
 <style>body{overflow:hidden}</style>
 <script src="/assets/vorschau.js?v=<?= filemtime(FCPATH . 'assets/vorschau.js') ?>"></script>
+<script src="/assets/galerie.js?v=<?= filemtime(FCPATH . 'assets/galerie.js') ?>"></script>
 <script src="/assets/inspektor.js?v=<?= filemtime(FCPATH . 'assets/inspektor.js') ?>"></script>
 <script>
 (function () {

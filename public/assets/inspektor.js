@@ -165,12 +165,13 @@
       const e = direkt.element;
       if (!e) { dkNode.innerHTML = '<p class="vs-ki-auswirkung">' + IK('info') + ' ' + esc(direkt.fehler || (d.tag === 'body' ? 'Die ganze Seite lässt sich hier nicht direkt ändern – wählen Sie ein einzelnes Element.' : 'Dieses Element ist im Quellcode nicht eindeutig zu finden. Ändern Sie es ' + (opt.darf ? 'über „Mit KI“ oder ' : '') + 'im Editor.')) + '</p>'; return; }
       const stilIst = e.stil || {}, farbe = stilIst.color || hex(css.color), hinter = stilIst['background-color'] || hex(css['background-color']), groesse = stilIst['font-size'] || (css['font-size'] ? Math.round(parseFloat(css['font-size'])) + 'px' : ''), schrift = stilIst['font-family'] || String(css['font-family'] || '').split(',')[0].replace(/["']/g, '').trim(), fett = stilIst['font-weight'] || (parseInt(css['font-weight'], 10) >= 600 ? 'bold' : 'normal'), ausr = stilIst['text-align'] || (['left', 'center', 'right', 'justify'].includes(css['text-align']) ? css['text-align'] : 'left');
-      const gross = !e.einfach && e.innen.length > 1500;
+      const gross = !e.einfach && e.innen.length > 1500, nurBild = e.tag !== 'img' && !!e.bild && e.innen.replace(/<img\b[^>]*>/i, '').trim() === ''; // Link/Bereich, der nur ein Bild enthält: kein HTML-Textfeld
       let h = '';
-      if (e.tag !== 'img' && !gross) h += '<label class="vs-dk-feld"><span>Text' + (e.einfach ? '' : ' <em class="mut">(enthält Formatierung – HTML)</em>') + '</span><textarea name="text" rows="' + (e.einfach ? 3 : 5) + '" data-modus="' + (e.einfach ? 'text' : 'html') + '" data-ist="' + esc(e.einfach ? e.text : e.innen) + '">' + esc(e.einfach ? e.text : e.innen) + '</textarea></label>';
+      if (e.tag !== 'img' && !gross && !nurBild) h += '<label class="vs-dk-feld"><span>Text' + (e.einfach ? '' : ' <em class="mut">(enthält Formatierung – HTML)</em>') + '</span><textarea name="text" rows="' + (e.einfach ? 3 : 5) + '" data-modus="' + (e.einfach ? 'text' : 'html') + '" data-ist="' + esc(e.einfach ? e.text : e.innen) + '">' + esc(e.einfach ? e.text : e.innen) + '</textarea></label>';
       else if (gross) h += '<p class="mut">Dieser Bereich enthält viel Inhalt – ändern Sie Texte bitte am einzelnen Element darin.</p>';
       if (e.tag === 'a') h += '<label class="vs-dk-feld"><span>Verlinkung (Ziel)</span><input type="text" name="href" value="' + esc(e.href) + '" data-ist="' + esc(e.href) + '" placeholder="/seite.html oder https://…"></label><label class="vs-dk-kreuz"><input type="checkbox" name="target"' + (e.target === '_blank' ? ' checked' : '') + ' data-ist="' + (e.target === '_blank' ? '1' : '0') + '"> In neuem Tab öffnen</label>';
-      if (e.tag === 'img') { h += '<label class="vs-dk-feld"><span>Bilddatei</span><input type="text" name="src" list="vs-dk-bilder" value="' + esc(e.src) + '" data-ist="' + esc(e.src) + '" placeholder="/bilder/name.jpg"><datalist id="vs-dk-bilder"></datalist></label><label class="vs-dk-feld"><span>Alternativtext</span><input type="text" name="alt" value="' + esc(e.alt) + '" data-ist="' + esc(e.alt) + '"></label>'; }
+      const bild = e.tag === 'img' ? {src: e.src, alt: e.alt} : (e.bild || null); // auch das einzige Bild in einem Link/Bereich ist austauschbar
+      if (bild) { h += '<div class="vs-dk-feld"><span>Bild' + (e.tag !== 'img' ? ' <em class="mut">(im Element)</em>' : '') + '</span><div class="vs-dk-bild"><img class="vs-dk-vorschau" alt="" src="' + esc(bildUrl(bild.src)) + '"><div class="vs-dk-bild-rechts">' + (window.swGalerie ? '<button type="button" class="knopf klein vs-dk-bildwahl">' + IK('bilder') + ' Anderes Bild wählen …</button>' : '') + '<input type="text" name="src" value="' + esc(bild.src) + '" data-ist="' + esc(bild.src) + '" placeholder="/bilder/name.jpg" aria-label="Bilddatei"></div></div></div><label class="vs-dk-feld"><span>Alternativtext</span><input type="text" name="alt" value="' + esc(bild.alt) + '" data-ist="' + esc(bild.alt) + '"></label>'; }
       if (e.wechselbar && direkt.tags) h += '<label class="vs-dk-feld"><span>HTML-Element</span><select name="tag" data-ist="' + esc(e.tag) + '">' + Object.entries(direkt.tags).map(([k, v]) => '<option value="' + k + '"' + (k === e.tag ? ' selected' : '') + '>' + esc(v) + ' ‹' + k + '›</option>').join('') + '</select></label>';
       h += '<details class="vs-dk-gestaltung"' + (Object.keys(stilIst).length ? ' open' : '') + '><summary>Gestaltung <span class="mut">(nur dieses Element)</span></summary><div class="vs-dk-raster">' +
         '<label><span>Textfarbe</span><span class="vs-dk-farbe"><input type="color" name="color" value="' + esc(hex(farbe) || '#000000') + '" data-ist="' + esc(hex(farbe) || '#000000') + '"><button type="button" class="vs-dk-leer" data-feld="color" data-tipp="Eigene Farbe entfernen (wie Vorlage)">×</button></span></label>' +
@@ -183,9 +184,30 @@
       dkNode.innerHTML = h;
       dkNode.querySelectorAll('.vs-dk-leer').forEach(b => b.addEventListener('click', () => { const i = dkNode.querySelector('[name="' + b.dataset.feld + '"]'); if (i) { i.dataset.leer = '1'; i.value = b.dataset.feld === 'color' ? '#000000' : '#ffffff'; i.classList.add('leer'); } }));
       dkNode.querySelectorAll('input[type=color]').forEach(i => i.addEventListener('input', () => { delete i.dataset.leer; i.classList.remove('leer'); }));
-      const srcFeld = dkNode.querySelector('[name=src]');
-      if (srcFeld) { const fuellen = () => { const dl = dkNode.querySelector('#vs-dk-bilder'); if (dl && bilderListe) dl.innerHTML = bilderListe.map(p => '<option value="/' + esc(p) + '">').join(''); }; if (bilderListe) fuellen(); else fetch('/bilder/liste', {cache: 'no-store', credentials: 'same-origin'}).then(r => r.ok ? r.json() : null).then(x => { bilderListe = ((x && x.bilder) || []).map(b => String(b.pfad || '')).filter(Boolean).slice(0, 500); fuellen(); }).catch(() => {}); }
+      const srcFeld = dkNode.querySelector('[name=src]'), vorschauBild = dkNode.querySelector('.vs-dk-vorschau'), bildwahl = dkNode.querySelector('.vs-dk-bildwahl');
+      if (srcFeld && vorschauBild) srcFeld.addEventListener('change', () => { vorschauBild.src = bildUrl(srcFeld.value.trim()); });
+      if (bildwahl) bildwahl.addEventListener('click', () => bildwahlOeffnen(pfad => { srcFeld.value = '/' + pfad; vorschauBild.src = bildUrl(srcFeld.value); }));
       const t = dkNode.querySelector('textarea'); if (t && reiter === 'direkt') setTimeout(() => t.focus(), 30);
+    };
+    // Bild-URL für die kleine Vorschau: eigene Dateien über /datei/laden (Editor-Host), fremde Adressen direkt
+    const bildUrl = src => { src = String(src || '').trim(); if (!src) return ''; if (/^(https?:|data:)/i.test(src)) return src; let p = src; try { p = new URL(src, 'https://x/' + String(auswahl ? auswahl.seite : '/').replace(/^\/+/, '')).pathname; } catch (e) {} return '/datei/laden?pfad=' + encodeURIComponent(p.replace(/^\/+/, '').split('?')[0]); };
+    let bildDialog = null, bildGalerie = null, bildFertig = null;
+    const bildwahlOeffnen = fertig => {
+      if (!window.swGalerie) return; bildFertig = fertig;
+      if (!bildDialog) {
+        bildDialog = document.createElement('dialog'); bildDialog.className = 'bl-dialog dialog-bilder vs-dk-dialog';
+        bildDialog.innerHTML = '<div class="dialog-bilder-kopf"><h4>Bild auswählen</h4><label class="bl-suche">' + IK('suche') + '<input type="search" placeholder="Suchen …" aria-label="Bilder suchen"></label></div><div class="bl-galerie-flaeche dialog-bilder-galerie"><div class="bk-leer">Lädt …</div></div><div class="dialog-bilder-fuss"><span class="mut vs-dk-bw-text">Klicken Sie auf ein Bild.</span><button type="button" class="knopf klein vs-dk-bw-abbrechen">Abbrechen</button><button type="button" class="knopf klein primaer vs-dk-bw-ok" disabled>Übernehmen</button></div>';
+        document.body.append(bildDialog);
+        const ok = bildDialog.querySelector('.vs-dk-bw-ok'), txt = bildDialog.querySelector('.vs-dk-bw-text');
+        bildGalerie = window.swGalerie(bildDialog.querySelector('.dialog-bilder-galerie'), {auswahl: true, nurAuswahl: true, aktionen: false, leer: 'Noch keine Bilder. In der Bilderverwaltung lassen sich Bilder hochladen oder erstellen.', auswahlGeaendert: a => { ok.disabled = a.length === 0; txt.textContent = a.length > 1 ? 'Das zuletzt angeklickte Bild wird übernommen.' : (a.length ? a[0] : 'Klicken Sie auf ein Bild.'); }});
+        bildDialog.querySelector('.bl-suche input').addEventListener('input', function () { bildGalerie.suchen(this.value); });
+        bildDialog.querySelector('.vs-dk-bw-abbrechen').addEventListener('click', () => bildDialog.close());
+        ok.addEventListener('click', () => { const a = bildGalerie.auswahl(); bildDialog.close(); if (a.length && bildFertig) bildFertig(a[a.length - 1]); });
+        bildDialog.addEventListener('keydown', e => e.stopPropagation()); // Esc schließt nur die Bildauswahl, nicht den Elementdialog
+      }
+      bildGalerie.auswahlLeeren();
+      fetch('/bilder/liste', {cache: 'no-store', credentials: 'same-origin'}).then(r => r.json()).then(d => bildGalerie.setzen((d.bilder || []).filter(b => !b.entwurf))).catch(() => { bildDialog.querySelector('.dialog-bilder-galerie').innerHTML = '<div class="bk-leer">Die Bilder konnten nicht geladen werden.</div>'; });
+      bildDialog.showModal();
     };
     const direktAenderungen = () => {
       const a = {}, stil = {};

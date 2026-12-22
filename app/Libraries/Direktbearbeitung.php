@@ -131,6 +131,7 @@ final class Direktbearbeitung
             'alt'        => html_entity_decode((string) self::attribut($oeffnend, 'alt'), ENT_QUOTES | ENT_HTML5, 'UTF-8'),
             'stil'       => $stil,
             'wechselbar' => isset(self::TAGS_WECHSEL[$tag]),
+            'bild'       => $tag === 'img' ? null : self::bildImInhalt($innen), // genau ein <img> im Element (Logo im Link, Abbildung): austauschbar
         ];
     }
 
@@ -191,7 +192,11 @@ final class Direktbearbeitung
             if (! array_key_exists($attr, $aenderungen) || ! is_string($aenderungen[$attr])) {
                 continue;
             }
-            if (($attr === 'href' && $tag !== 'a') || (in_array($attr, ['src', 'alt'], true) && $tag !== 'img') || ($attr === 'target' && $tag !== 'a')) {
+            if (($attr === 'href' || $attr === 'target') && $tag !== 'a') {
+                continue;
+            }
+            $imInhalt = in_array($attr, ['src', 'alt'], true) && $tag !== 'img';
+            if ($imInhalt && self::einzigesBild($innen) === null) {
                 continue;
             }
             $wert = trim($aenderungen[$attr]);
@@ -199,6 +204,15 @@ final class Direktbearbeitung
                 $fehler = 'Ungültiger Wert für ' . $name . '.';
 
                 return null;
+            }
+            if ($imInhalt) {
+                [$p, $l] = self::einzigesBild($innen);
+                $img     = self::attributSetzen(substr($innen, $p, $l), $attr, $wert === '' && $attr !== 'alt' ? null : $wert);
+                if ($img !== substr($innen, $p, $l)) {
+                    $innen = substr($innen, 0, $p) . $img . substr($innen, $p + $l);
+                    $was[] = $name;
+                }
+                continue;
             }
             $neuOeffnend = self::attributSetzen($oeffnend, $attr, $wert === '' && $attr !== 'alt' ? null : $wert);
             if ($neuOeffnend !== $oeffnend) {
@@ -326,6 +340,28 @@ final class Direktbearbeitung
         }
 
         return false;
+    }
+
+    /** Position und Länge des einzigen <img>-Tags im Inhalt, sonst null */
+    private static function einzigesBild(string $innen): ?array
+    {
+        if (preg_match_all('/<img\b[^>]*>/i', $innen, $m, PREG_OFFSET_CAPTURE) !== 1) {
+            return null;
+        }
+
+        return [$m[0][0][1], strlen($m[0][0][0])];
+    }
+
+    /** @return array{src: string, alt: string}|null */
+    private static function bildImInhalt(string $innen): ?array
+    {
+        $b = self::einzigesBild($innen);
+        if ($b === null) {
+            return null;
+        }
+        $img = substr($innen, $b[0], $b[1]);
+
+        return ['src' => html_entity_decode((string) self::attribut($img, 'src'), ENT_QUOTES | ENT_HTML5, 'UTF-8'), 'alt' => html_entity_decode((string) self::attribut($img, 'alt'), ENT_QUOTES | ENT_HTML5, 'UTF-8')];
     }
 
     public static function attribut(string $oeffnend, string $name): ?string
