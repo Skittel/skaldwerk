@@ -209,6 +209,9 @@ final class TextLauf
                     $this->zaehler['werkzeuge'] = $this->werkzeuge->aufrufe;
                     $this->zaehler['dateien'] = array_keys($this->werkzeuge->geaendert);
                     $this->zaehler['quellen'] = $this->werkzeuge->quellen;
+                    if ($this->werkzeuge->aufnahmenListe !== []) {
+                        $this->zaehler['aufnahmen'] = $this->werkzeuge->aufnahmenListe; // Protokoll zeigt die Aufnahmen (22.12.2026)
+                    }
                     $tr = ['type' => 'tool_result', 'toolUseID' => $block->id, 'content' => $ergebnisText];
                     if ($fehler) {
                         $tr['isError'] = true;

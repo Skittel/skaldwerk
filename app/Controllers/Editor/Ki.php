@@ -52,6 +52,20 @@ class Ki extends Editor
         return $this->response->setHeader('Cache-Control', 'no-store')->setBody(view('editor/_ki_lauf', ['l' => $l, 'webseite' => $this->webseite, 'rechte' => SitzungModel::rechte($this->sitzung), 'arbeitsordner' => $this->dateien->voll('')]));
     }
 
+    /** Aufbewahrte Aufnahme eines Laufs (vorschau_ansehen/vorschau_vergleichen) – nur für Läufe dieser Webseite (22.12.2026) */
+    public function aufnahme(string $id, int $nummer): ResponseInterface
+    {
+        $l = $this->laufZeile($id);
+        $ordner = $l === null ? null : \App\Libraries\Ki\Werkzeuge::aufnahmenOrdner($this->webseite, (string) $l['id']);
+        $datei = $ordner === null || $nummer < 1 || $nummer > 99 ? null : $ordner . '/' . $nummer . '.jpg';
+        if ($datei === null || ! is_file($datei)) {
+            return $this->response->setStatusCode(404)->setBody('nicht gefunden');
+        }
+
+        return $this->response->setHeader('Content-Type', 'image/jpeg')->setHeader('Cache-Control', 'private, max-age=3600')->setHeader('X-Robots-Tag', 'noindex')
+            ->setHeader('Content-Disposition', 'inline; filename="aufnahme-' . $nummer . '.jpg"')->setBody((string) file_get_contents($datei));
+    }
+
     /** Verbrauchsstand für die Kopfzeile des Assistenten */
     public function stand(): ResponseInterface
     {

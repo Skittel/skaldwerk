@@ -90,6 +90,7 @@ switch ($weiche->art) {
             $r->get('ki/status/(:segment)', 'Editor\Ki::status/$1');
             $r->get('ki/laeufe', 'Editor\Ki::laeufe'); // ältere Aufträge nachladen (20.12.2026)
             $r->get('ki/lauf/(:segment)', 'Editor\Ki::lauf/$1'); // ein Eintrag als HTML-Stück
+            $r->get('ki/aufnahme/(:segment)/(:num)', 'Editor\Ki::aufnahme/$1/$2'); // aufbewahrte Browser-Aufnahme eines Laufs (22.12.2026)
             $r->get('ki/stand', 'Editor\Ki::stand'); // Verbrauch für die Kopfzeile des Assistenten
             $r->post('ki/starten', 'Editor\Ki::starten');
             $r->post('ki/inspektor/analyse', 'Editor\Ki::inspektorAnalyse'); // KI-Inspektor: Fundstellen zum gewählten Element (UI-Auftrag Phase 3)

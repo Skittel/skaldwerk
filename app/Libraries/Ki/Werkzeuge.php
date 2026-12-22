@@ -47,8 +47,11 @@ final class Werkzeuge
 
     /** Kennung des KI-Laufs (für die KI-Vorschau und das Protokoll) */
     public ?string $laufId = null;
-    /** Bildschirmaufnahmen in diesem Lauf (vorschau_ansehen) */
+    /** Bildschirmaufnahmen in diesem Lauf (vorschau_ansehen, vorschau_vergleichen) */
     public int $aufnahmen = 0;
+
+    /** Aufbewahrte Aufnahmen für das Lauf-Protokoll (22.12.2026): nummer, art, seite, ansicht, scroll, original, abweichung, bytes */
+    public array $aufnahmenListe = [];
     /** Vorschaueintrag (art ki) für die Sonde – wird am Laufende widerrufen */
     private ?array $kiVorschau = null;
 
@@ -466,10 +469,48 @@ final class Werkzeuge
         return ['pfad' => $pfad, 'ansicht' => $ansicht, 'scroll' => $scroll, 'breite' => (int) $b, 'hoehe' => (int) $h, 'ausgabe' => $ablage . '/' . bin2hex(random_bytes(8)) . '.jpg', 'sekunden' => (int) $cfg['sekunden']];
     }
 
-    private function bildAntwort(string $ausgabe, string $text): array
+    /** Ordner der aufbewahrten Aufnahmen eines Laufs: <ablage>/webseiten/<id>/aufnahmen/<lauf> (außerhalb des Arbeitsstands, geht mit der Webseite) */
+    public static function aufnahmenOrdner(array $webseite, string $laufId): ?string
+    {
+        if (empty($webseite['id']) || ! preg_match('/^[A-Za-z0-9_-]{4,64}$/', $laufId)) {
+            return null;
+        }
+
+        return rtrim((string) config('Skaldwerk')->ablage, '/') . '/webseiten/' . (int) $webseite['id'] . '/aufnahmen/' . $laufId;
+    }
+
+    /** Beschriftung einer aufbewahrten Aufnahme im Protokoll */
+    public static function aufnahmeTitel(array $a): string
+    {
+        $ort = '/' . ltrim((string) ($a['seite'] ?? 'index.html'), '/') . (($a['ansicht'] ?? 'desktop') === 'mobil' ? ' · mobil' : '') . ((int) ($a['scroll'] ?? 0) > 0 ? ' · ab ' . (int) $a['scroll'] . ' px' : '');
+        if (($a['art'] ?? '') === 'vergleich') {
+            $host = (string) parse_url((string) ($a['original'] ?? ''), PHP_URL_HOST);
+            $abw  = $a['abweichung'] ?? null;
+
+            return 'Vergleich ' . $ort . ' mit ' . ($host !== '' ? $host : 'Original') . ($abw !== null ? ' · ' . str_replace('.', ',', (string) $abw) . ' % abweichend' : '');
+        }
+
+        return 'Vorschau ' . $ort;
+    }
+
+    /**
+     * Bild an das Modell geben und – wenn ein Lauf bekannt ist – für das Protokoll aufbewahren (Stufe 2, 22.12.2026).
+     * Ohne Lauf (z. B. Tests) wird die Datei gelöscht wie bisher.
+     */
+    private function bildAntwort(string $ausgabe, string $text, array $meta = []): array
     {
         $bild = is_file($ausgabe) ? (string) file_get_contents($ausgabe) : '';
-        @unlink($ausgabe);
+        $behalten = false;
+        if ($bild !== '' && $this->laufId !== null && ($ordner = self::aufnahmenOrdner($this->webseite, $this->laufId)) !== null) {
+            $nummer = count($this->aufnahmenListe) + 1;
+            if ((is_dir($ordner) || @mkdir($ordner, 0750, true)) && @rename($ausgabe, $ordner . '/' . $nummer . '.jpg')) {
+                $behalten = true;
+                $this->aufnahmenListe[] = ['nummer' => $nummer, 'bytes' => strlen($bild)] + $meta;
+            }
+        }
+        if (! $behalten) {
+            @unlink($ausgabe);
+        }
         if ($bild === '') {
             return ['FEHLER: Aufnahme fehlgeschlagen: keine Bilddatei.', true];
         }
@@ -495,7 +536,7 @@ final class Werkzeuge
             return ['FEHLER: Aufnahme fehlgeschlagen: ' . $fehler, true];
         }
 
-        return $this->bildAntwort($v['ausgabe'], self::vorschauText($erg, $v['pfad'], $v['ansicht'], $v['scroll']));
+        return $this->bildAntwort($v['ausgabe'], self::vorschauText($erg, $v['pfad'], $v['ansicht'], $v['scroll']), ['art' => 'vorschau', 'seite' => $v['pfad'], 'ansicht' => $v['ansicht'], 'scroll' => $v['scroll']]);
     }
 
     private function vorschauVergleichen(array $input): array
@@ -520,7 +561,9 @@ final class Werkzeuge
             return ['FEHLER: Vergleich fehlgeschlagen: ' . $fehler, true];
         }
 
-        return $this->bildAntwort($v['ausgabe'], self::vergleichText($erg, $original, $v['pfad'], $v['ansicht'], $v['scroll']));
+        $abw = is_array($erg['pixel'] ?? null) ? (float) ($erg['pixel']['abweichend_prozent'] ?? 0) : null;
+
+        return $this->bildAntwort($v['ausgabe'], self::vergleichText($erg, $original, $v['pfad'], $v['ansicht'], $v['scroll']), ['art' => 'vergleich', 'seite' => $v['pfad'], 'ansicht' => $v['ansicht'], 'scroll' => $v['scroll'], 'original' => $original, 'abweichung' => $abw]);
     }
 
     private function webseiteUebernehmen(array $input): array

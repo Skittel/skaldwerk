@@ -61,6 +61,17 @@ final class VorschauAnsehenTest extends CIUnitTestCase
         $this->assertContains('vorschau_vergleichen', Werkzeuge::LESEND);
     }
 
+    public function testAufnahmeTitelUndOrdner(): void
+    {
+        $this->assertSame('Vorschau /index.html', Werkzeuge::aufnahmeTitel(['art' => 'vorschau', 'seite' => 'index.html', 'ansicht' => 'desktop', 'scroll' => 0]));
+        $this->assertSame('Vorschau /ueber-uns/index.html · mobil · ab 1200 px', Werkzeuge::aufnahmeTitel(['art' => 'vorschau', 'seite' => 'ueber-uns/index.html', 'ansicht' => 'mobil', 'scroll' => 1200]));
+        $this->assertSame('Vergleich /index.html mit www.beispiel.de · 2,4 % abweichend', Werkzeuge::aufnahmeTitel(['art' => 'vergleich', 'seite' => 'index.html', 'original' => 'https://www.beispiel.de/', 'abweichung' => 2.4]));
+        $this->assertSame('Vergleich /index.html mit Original', Werkzeuge::aufnahmeTitel(['art' => 'vergleich', 'seite' => 'index.html']));
+        $this->assertNull(Werkzeuge::aufnahmenOrdner(['id' => 17], '../x'));
+        $this->assertNull(Werkzeuge::aufnahmenOrdner([], 'k_abcdef'));
+        $this->assertStringEndsWith('/webseiten/17/aufnahmen/k_abcdef', (string) Werkzeuge::aufnahmenOrdner(['id' => 17], 'k_abcdef'));
+    }
+
     public function testVorschauAnsehenIstLesewerkzeug(): void
     {
         $this->assertContains('vorschau_ansehen', Werkzeuge::LESEND);

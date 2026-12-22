@@ -17,6 +17,7 @@ $p        = (array) json_decode((string) ($l['parameter'] ?? '{}'), true);
 $dateien  = (array) json_decode((string) ($l['dateien'] ?? '[]'), true);
 $zaehler  = (array) json_decode((string) ($l['zaehler'] ?? '{}'), true);
 $quellen  = (array) ($zaehler['quellen'] ?? []);
+$aufnahmen = array_values(array_filter((array) ($zaehler['aufnahmen'] ?? []), static fn ($a) => is_array($a) && ! empty($a['nummer']))); // Browser-Aufnahmen der KI (22.12.2026)
 $sprache  = (string) ($webseite['sprache'] ?? 'de');
 $zeit     = static function (?string $z) use ($sprache): string {
     if (! $z) { return '–'; }
@@ -112,13 +113,21 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
       <?php if ($status === 'fertig' && ! $istFrage && $dateien !== [] && ! empty($l['schnappschuss_nachher'])): // Phase 4 (§30): Änderungsübersicht aus den Versionsständen, lädt ki.js nach ?>
         <div class="le-aenderungen" data-lauf="<?= esc($l['id'], 'attr') ?>" hidden></div>
       <?php endif; ?>
+      <?php if ($aufnahmen !== []): // was die KI im Browser gesehen hat: Vorschau- und Vergleichsaufnahmen, Klick vergrößert ?>
+        <div class="le-aufnahmen" aria-label="Aufnahmen der KI">
+          <?php foreach ($aufnahmen as $a): $at = \App\Libraries\Ki\Werkzeuge::aufnahmeTitel($a); $au = '/ki/aufnahme/' . rawurlencode((string) $l['id']) . '/' . (int) $a['nummer']; ?>
+            <a class="le-aufnahme <?= ($a['art'] ?? '') === 'vergleich' ? 'vergleich' : '' ?>" href="<?= $au ?>" data-gross data-tipp="<?= esc('Aufnahme ' . (int) $a['nummer'] . ': ' . $at . (($a['art'] ?? '') === 'vergleich' ? ' – links Original, rechts Kopie, Abweichungen rot' : ''), 'attr') ?>"><img src="<?= $au ?>" alt="<?= esc($at, 'attr') ?>" loading="lazy"><span><?= esc($at) ?></span></a>
+          <?php endforeach; ?>
+        </div>
+      <?php endif; ?>
       <?php if ($quellen !== []): // Stefan, 20.12.2026: externe Medien immer mit Warnung; 22.12.2026: Website-Übernahme ebenso (Berechtigung wird vorausgesetzt, nicht abgefragt)
         $uebernommen = array_values(array_unique(array_map(static fn ($k) => substr((string) $k, 11), array_filter(array_keys($quellen), static fn ($k) => str_starts_with((string) $k, 'uebernahme:')))));
         $nurMedien   = count($uebernommen) === count($quellen) ? false : true; ?>
         <div class="le-warnung"><?= $ikon('warnung', 14) ?> <?= $uebernommen !== [] ? 'Eine bestehende Website wurde kopiert (' . esc(implode(', ', $uebernommen)) . ')' . ($nurMedien ? ' und externe Medien wurden übernommen' : '') . '. Bitte prüfen Sie eigenverantwortlich, ob Sie zur Übernahme berechtigt sind, alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.' : 'Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.' ?></div>
       <?php endif; ?>
-      <?php if ($bilder !== []): ?>
-        <div class="le-bilder"><?php foreach ($bilder as $b): ?><a href="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" data-gross data-tipp="<?= esc('/' . $b, 'attr') ?>"><img src="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" alt="<?= esc((string) $b, 'attr') ?>" loading="lazy"></a><?php endforeach; ?></div>
+      <?php $bilderDa = array_values(array_filter($bilder, static fn ($b) => $vorhanden((string) $b))); // inzwischen gelöschte Bilder nicht mehr laden (404 im Protokoll, 22.12.2026) ?>
+      <?php if ($bilderDa !== []): ?>
+        <div class="le-bilder"><?php foreach ($bilderDa as $b): ?><a href="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" data-gross data-tipp="<?= esc('/' . $b, 'attr') ?>"><img src="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" alt="<?= esc((string) $b, 'attr') ?>" loading="lazy"></a><?php endforeach; ?></div>
       <?php endif; ?>
       <div class="le-status-zeile">
         <span class="le-status <?= $status ?>"><?= $ikon(['fertig' => 'haken', 'fehler' => 'warnung', 'abgebrochen' => 'stopp'][$status] ?? 'uhr', 14) ?> <?= esc($statusText) ?></span>
@@ -141,6 +150,7 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
           <dt>Dauer</dt><dd><?= $dauer === null ? '–' : $dauer . ' s' ?></dd>
           <?php if (! empty($l['zusammenfassung'])): ?><dt>Zusammenfassung</dt><dd><?= esc($l['zusammenfassung']) ?></dd><?php endif; ?>
           <?php if ($andere !== [] || $bilder !== []): ?><dt>Geänderte Dateien</dt><dd><?php foreach (array_merge($andere, $bilder) as $d): ?><a href="/dateien?datei=<?= rawurlencode((string) $d) ?>"><?= esc('/' . $d) ?></a><br><?php endforeach; ?></dd><?php endif; ?>
+          <?php if ($aufnahmen !== []): ?><dt>Aufnahmen</dt><dd><?= count($aufnahmen) ?> im Browser (<?= count(array_filter($aufnahmen, static fn ($a) => ($a['art'] ?? '') === 'vergleich')) ?> Vergleiche)</dd><?php endif; ?>
           <?php if ($referenzen !== []): ?><dt>Beigegebene Bilder</dt><dd><?php foreach ($referenzen as $r): ?>Bild <?= (int) ($r['nummer'] ?? 0) ?>: /<?= esc((string) ($r['pfad'] ?? '')) ?><br><?php endforeach; ?></dd><?php endif; ?>
           <?php if (! empty($l['schnappschuss_kennung'])): ?><dt>Verlaufseintrag</dt><dd><a href="/verlauf#s<?= (int) $l['schnappschuss_nachher'] ?>"><?= esc($l['schnappschuss_kennung']) ?></a></dd><?php endif; ?>
           <?php if ($status === 'fehler' && $ergebnis !== ''): ?><dt>Fehler</dt><dd class="le-fehlertext"><?= esc($ergebnis) ?></dd><?php endif; ?>
