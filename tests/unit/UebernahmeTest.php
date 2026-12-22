@@ -157,6 +157,16 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertSame($html, $this->u->verweiseHtml($html, 'https://www.beispiel.de/', static fn (): ?string => null), 'ohne Ersatz byteidentisch');
     }
 
+    public function testMitschnittAusnehmen(): void
+    {
+        $skript = ['ausloeser' => ['typ' => 'script', 'url' => 'https://cdn.fremd.de/app.js']];
+        $parser = ['ausloeser' => ['typ' => 'parser', 'url' => 'https://fonts.googleapis.com/css2?family=Open+Sans']];
+        $this->assertTrue(Uebernahme::mitschnittAusnehmen($skript, false), 'fremde Datei aus Skript bleibt draußen');
+        $this->assertFalse(Uebernahme::mitschnittAusnehmen($skript, true), 'eigene Datei aus Skript bleibt drin');
+        $this->assertFalse(Uebernahme::mitschnittAusnehmen($parser, false), 'fremde Schrift aus Stylesheet bleibt drin');
+        $this->assertFalse(Uebernahme::mitschnittAusnehmen([], false), 'ohne Auslöser wie bisher');
+    }
+
     public function testMitschnittRolle(): void
     {
         $this->assertSame('datei', Uebernahme::mitschnittRolle('script', 'application/javascript', true));

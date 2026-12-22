@@ -123,7 +123,7 @@ final class Uebernahme
         $this->umfang  = $umfang === self::UMFANG_WEBSITE ? self::UMFANG_WEBSITE : self::UMFANG_SEITE;
         $this->maxSeiten = $this->umfang === self::UMFANG_SEITE ? 1 : max(1, min((int) ($maxSeiten ?? $this->grenzen['maxSeiten']), (int) $this->grenzen['maxSeiten']));
         $this->bericht = ['url' => '', 'umfang' => $this->umfang, 'seiten' => 0, 'dateien' => 0, 'bytes' => 0, 'extern_dateien' => 0, 'fehler' => [], 'extern_skripte' => [], 'extern_rahmen' => [], 'nicht_geholt' => [], 'links_original' => 0, 'links_parameter' => 0, 'formulare' => 0, 'abbruch' => null, 'browser_ua' => false, 'dauer_s' => 0,
-            'mitschnitt_seiten' => 0, 'mitschnitt_dateien' => 0, 'mitschnitt_bytes' => 0, 'mitschnitt_fehler' => [], 'js_adressen' => 0, 'js_dateien' => 0];
+            'mitschnitt_seiten' => 0, 'mitschnitt_dateien' => 0, 'mitschnitt_bytes' => 0, 'mitschnitt_fehler' => [], 'mitschnitt_fremd' => 0, 'mitschnitt_fremd_hosts' => [], 'js_adressen' => 0, 'js_dateien' => 0];
         $mitBrowser = $browser && (int) ($this->grenzen['mitschnittSeiten'] ?? 0) > 0;
         if ($mitBrowser && ($this->sonde === null || ! is_file((string) ($this->sonde['mitschnitt'] ?? '')))) {
             $mitBrowser = false;
@@ -304,6 +304,16 @@ final class Uebernahme
     // ---------------------------------------------------------------- Browser-Mitschnitt (Stufe 2, 22.12.2026)
 
     /**
+     * Fremde Dateien, die erst ein Skript anforderte, bleiben draußen (Stefan, 22.12.2026): kein Verweis in HTML oder CSS
+     * zeigt auf sie, und Skripte behalten fremde Adressen – die Kopie würde sie nie benutzen, nur Ballast unter extern/.
+     * Fremde Dateien aus Stylesheets (Schriften, Hintergrundbilder) und alles von eigenen Hosts bleiben erhalten.
+     */
+    public static function mitschnittAusnehmen(array $antwort, bool $eigen): bool
+    {
+        return ! $eigen && strtolower((string) ($antwort['ausloeser']['typ'] ?? '')) === 'script';
+    }
+
+    /**
      * Darf eine im Browser beobachtete Antwort in die Kopie? 'datei' (übernehmen), 'skript' (fremdes Skript, nur melden) oder null.
      * Eigene Hosts: alles außer HTML. Fremde Hosts: nur Stylesheets, Schriften, Bilder, Medien (wie beim Scanner).
      */
@@ -366,6 +376,14 @@ final class Uebernahme
                     continue;
                 }
                 $eigen = $this->istEigen($this->hostVon($end));
+                if (self::mitschnittAusnehmen((array) $a, $eigen)) {
+                    $this->bericht['mitschnitt_fremd']++;
+                    $h = $this->hostVon($end);
+                    if ($h !== '' && count($this->bericht['mitschnitt_fremd_hosts']) < 8) {
+                        $this->bericht['mitschnitt_fremd_hosts'][$h] = true;
+                    }
+                    continue;
+                }
                 $rolle = self::mitschnittRolle((string) ($a['art'] ?? ''), (string) ($a['typ'] ?? ''), $eigen);
                 if ($rolle === 'skript') {
                     if (count($this->bericht['extern_skripte']) < 50) {
@@ -1140,7 +1158,8 @@ final class Uebernahme
             $z[] = 'Der Server hat die Skaldwerk-Kennung abgewiesen; der Abruf lief mit üblicher Browserkennung.';
         }
         if (($b['mitschnitt_seiten'] ?? 0) > 0) {
-            $z[] = 'Browser-Mitschnitt: ' . $b['mitschnitt_seiten'] . ' Seite(n) zusätzlich in Chromium geladen und durchgescrollt; ' . $b['mitschnitt_dateien'] . ' Datei(en) (' . Dateien::groesse((int) ($b['mitschnitt_bytes'] ?? 0)) . ') kamen erst durch JavaScript hinzu (Lazy-Loading, nachgeladene Skripte, Stylesheets, Schriften).';
+            $z[] = 'Browser-Mitschnitt: ' . $b['mitschnitt_seiten'] . ' Seite(n) zusätzlich in Chromium geladen und durchgescrollt; ' . $b['mitschnitt_dateien'] . ' Datei(en) (' . Dateien::groesse((int) ($b['mitschnitt_bytes'] ?? 0)) . ') kamen erst durch JavaScript hinzu (Lazy-Loading, nachgeladene Skripte, Stylesheets, Schriften).'
+                . (($b['mitschnitt_fremd'] ?? 0) > 0 ? ' ' . $b['mitschnitt_fremd'] . ' fremde Datei(en), die erst Skripte anforderten, blieben draußen' . (! empty($b['mitschnitt_fremd_hosts']) ? ' (' . implode(', ', array_keys((array) $b['mitschnitt_fremd_hosts'])) . ')' : '') . ' – die Skripte laden sie weiter von dort.' : '');
         }
         if (! empty($b['mitschnitt_fehler'])) {
             $z[] = 'Browser-Mitschnitt nicht vollständig (' . count($b['mitschnitt_fehler']) . '): ' . implode('; ', array_slice($b['mitschnitt_fehler'], 0, 5));
