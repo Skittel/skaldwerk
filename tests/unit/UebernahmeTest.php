@@ -170,6 +170,18 @@ final class UebernahmeTest extends CIUnitTestCase
         $this->assertNull(Uebernahme::mitschnittRolle('xhr', 'application/json', false), 'fremde Daten nicht');
     }
 
+    public function testImportmapZeigtAufKopie(): void
+    {
+        $u = $this->u;
+        $html = '<script type="importmap">{"imports":{"@wordpress/interactivity":"https://www.beispiel.de/wp-includes/js/dist/script-modules/interactivity/index.min.js?ver=abc"}}</script>'
+            . '<script type="application/ld+json">{"url":"https://www.beispiel.de/x.js"}</script>';
+        $f   = static fn (string $abs): ?string => str_contains($abs, 'index.min.js') ? 'wp-includes/js/dist/script-modules/interactivity/index.min.q-abc.js' : null;
+        $neu = $u->importmapUmschreiben($html, 'https://www.beispiel.de/', $f);
+        $this->assertStringContainsString('{"imports":{"@wordpress/interactivity":"wp-includes/js/dist/script-modules/interactivity/index.min.q-abc.js"}}', $neu);
+        $this->assertStringContainsString('{"url":"https://www.beispiel.de/x.js"}', $neu);
+        $this->assertSame($html, $u->importmapUmschreiben($html, 'https://www.beispiel.de/', static fn (string $abs): ?string => null));
+    }
+
     public function testWurzelrelativInJavascript(): void
     {
         $js = 'var a = "https://www.beispiel.de/wp-content/x.js", b = \'http://beispiel.de/bild.png\', c = "//www.beispiel.de/f.woff2";'

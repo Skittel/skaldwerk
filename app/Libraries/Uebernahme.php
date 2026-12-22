@@ -809,6 +809,7 @@ final class Uebernahme
                     return $this->ziel($abs, $pfad, $rolle === 'seite');
                 });
                 $neu = self::ohneBase($neu); // Pfade sind jetzt relativ, <base href> würde sie auf das Original zurückbiegen
+                $neu = $this->importmapUmschreiben($neu, $basis, fn (string $abs): ?string => $this->ziel($abs, $pfad, false));
                 $neu = $this->skripteWurzelrelativ($neu, $n);
                 $this->jsZaehlen($n);
             }
@@ -842,6 +843,22 @@ final class Uebernahme
         $neu    = preg_replace($muster, '', $text, -1, $anzahl);
 
         return $neu ?? $text;
+    }
+
+    /**
+     * <script type="importmap">: Modulkennungen auf Dateien der Kopie zeigen lassen (WordPress 6.5+ @wordpress/interactivity).
+     * Die Datei selbst kommt über <link rel="modulepreload"> oder den Browser-Mitschnitt mit; ohne Umschreibung lädt der
+     * Browser das Modul vom Original und scheitert dort an CORS. Fund grevelau.de, 22.12.2026.
+     */
+    public function importmapUmschreiben(string $html, string $basis, callable $f): string
+    {
+        $neu = preg_replace_callback('#(<script\b[^>]*\stype\s*=\s*["\']?importmap["\']?[^>]*>)(.*?)(</script\s*>)#is', function (array $m) use ($basis, $f): string {
+            $innen = $this->jsonBearbeiten($m[2], $basis, $f);
+
+            return $innen === null ? $m[0] : $m[1] . $innen . $m[3];
+        }, $html);
+
+        return $neu ?? $html;
     }
 
     /** Inline-Skripte einer HTML-Seite (ohne JSON-LD, Templates usw.) wurzelrelativ machen */

@@ -112,8 +112,10 @@ $refJsonAlt   = json_encode(array_values(array_filter(array_map(static fn ($r) =
       <?php if ($status === 'fertig' && ! $istFrage && $dateien !== [] && ! empty($l['schnappschuss_nachher'])): // Phase 4 (§30): Änderungsübersicht aus den Versionsständen, lädt ki.js nach ?>
         <div class="le-aenderungen" data-lauf="<?= esc($l['id'], 'attr') ?>" hidden></div>
       <?php endif; ?>
-      <?php if ($quellen !== []): // Stefan, 20.12.2026: externe Medien immer mit Warnung ?>
-        <div class="le-warnung"><?= $ikon('warnung', 14) ?> Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.</div>
+      <?php if ($quellen !== []): // Stefan, 20.12.2026: externe Medien immer mit Warnung; 22.12.2026: Website-Übernahme ebenso (Berechtigung wird vorausgesetzt, nicht abgefragt)
+        $uebernommen = array_values(array_unique(array_map(static fn ($k) => substr((string) $k, 11), array_filter(array_keys($quellen), static fn ($k) => str_starts_with((string) $k, 'uebernahme:')))));
+        $nurMedien   = count($uebernommen) === count($quellen) ? false : true; ?>
+        <div class="le-warnung"><?= $ikon('warnung', 14) ?> <?= $uebernommen !== [] ? 'Eine bestehende Website wurde kopiert (' . esc(implode(', ', $uebernommen)) . ')' . ($nurMedien ? ' und externe Medien wurden übernommen' : '') . '. Bitte prüfen Sie eigenverantwortlich, ob Sie zur Übernahme berechtigt sind, alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.' : 'Externe Medien wurden übernommen. Bitte prüfen Sie eigenverantwortlich, ob alle erforderlichen Nutzungsrechte vorliegen und die geltenden gesetzlichen Bestimmungen eingehalten werden.' ?></div>
       <?php endif; ?>
       <?php if ($bilder !== []): ?>
         <div class="le-bilder"><?php foreach ($bilder as $b): ?><a href="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" data-gross data-tipp="<?= esc('/' . $b, 'attr') ?>"><img src="/datei/laden?pfad=<?= rawurlencode((string) $b) ?>" alt="<?= esc((string) $b, 'attr') ?>" loading="lazy"></a><?php endforeach; ?></div>
