@@ -11,7 +11,7 @@ use CodeIgniter\CLI\BaseCommand;
 use CodeIgniter\CLI\CLI;
 
 /**
- * php spark uebernahme:testen <kennung> <url> [--umfang=seite|website] [--max-seiten=N] [--behalten] [--ohne-browser]
+ * php spark uebernahme:testen <kennung> <url> [--umfang seite|website] [--max-seiten N] [--behalten] [--ohne-browser]
  *
  * Website-Übernahme ohne KI-Lauf – zum Prüfen des Verfahrens und für Betreiber. Schreibt in den Arbeitsstand
  * der Webseite (vorher Schnappschuss, danach Schnappschuss „uebernahme“). Als www-data aufrufen.
@@ -21,7 +21,7 @@ class UebernahmeBefehl extends BaseCommand
     protected $group       = 'Skaldwerk';
     protected $name        = 'uebernahme:testen';
     protected $description = 'Kopiert eine bestehende Website in den Arbeitsstand einer Webseite (ohne KI)';
-    protected $usage       = 'uebernahme:testen <kennung> <url> [--umfang=seite|website] [--max-seiten=N] [--behalten] [--ohne-browser]';
+    protected $usage       = 'uebernahme:testen <kennung> <url> [--umfang seite|website] [--max-seiten N] [--behalten] [--ohne-browser]';
     protected $arguments   = ['kennung' => 'Kennung der Skaldwerk-Webseite', 'url' => 'Adresse der Startseite'];
     protected $options     = ['--umfang' => 'seite (Standard) oder website', '--max-seiten' => 'Höchstzahl Seiten bei website', '--behalten' => 'Arbeitsstand nicht leeren, Dateien hinzufügen', '--ohne-browser' => 'Kein Browser-Mitschnitt (nur HTML/CSS-Verweise)'];
 

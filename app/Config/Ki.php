@@ -68,6 +68,7 @@ class Ki extends BaseConfig
         'python'    => '/opt/skaldwerk/sonde/venv/bin/python',
         'skript'    => '/opt/skaldwerk/sonde/aufnahme.py',
         'mitschnitt' => '/opt/skaldwerk/sonde/mitschnitt.py',
+        'vergleich' => '/opt/skaldwerk/sonde/vergleich.py',
         'browsers'  => '/opt/skaldwerk/sonde/browsers',
         'home'      => '/var/lib/skaldwerk/sonde',
         'sekunden'  => 40,

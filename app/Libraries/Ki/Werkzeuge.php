@@ -7,6 +7,7 @@ namespace App\Libraries\Ki;
 use App\Libraries\Arbeitsstand;
 use App\Libraries\Bild\Bilder;
 use App\Libraries\Dateien;
+use App\Libraries\Sonde;
 use App\Libraries\Uebernahme;
 use RuntimeException;
 
@@ -27,7 +28,7 @@ final class Werkzeuge
     public array $quellen = [];
 
     /** Lesende Werkzeuge – im Fragenmodus (Auftrag 20.12.2026, §19) die einzigen */
-    public const LESEND = ['dateien_auflisten', 'datei_lesen', 'bild_ansehen', 'vorschau_ansehen'];
+    public const LESEND = ['dateien_auflisten', 'datei_lesen', 'bild_ansehen', 'vorschau_ansehen', 'vorschau_vergleichen'];
     /** Fragenmodus: kein schreibendes Werkzeug wird ausgeführt, auch wenn das Modell es versucht */
     public bool $nurLesen = false;
     /** Änderungsumfang (§20): erlaubte Pfade relativ zur Wurzel, null = ganzes Projekt */
@@ -81,6 +82,12 @@ final class Werkzeuge
                 'ansicht' => ['type' => 'string', 'enum' => ['desktop', 'mobil'], 'description' => 'desktop (1366×900, Standard) oder mobil (390×844, Smartphone)'],
                 'scroll'  => ['type' => 'integer', 'description' => 'Scrollposition in Pixeln von oben, Standard 0; für weiter unten liegende Bereiche (die Seitenhöhe steht in der Antwort)'],
             ], 'required' => []]],
+            ['name' => 'vorschau_vergleichen', 'description' => 'Vergleicht eine Seite der Kopie mit ihrem Original im Browser: Kennzahlen (Titel, Schriften, Bilder, Stylesheets, CSS-Regeln, Webfonts, Seitenhöhe) und Pixelvergleich, dazu ein Bild (links Original, rechts Kopie, Abweichungen rot). Nach einer Website-Übernahme damit prüfen, ob die Kopie dem Original gleicht. Abweichungen durch Video, Karussell oder Animation sind normal; große Flächen, andere Schriften oder fehlende Bilder nicht. Kostet etwa 1–2 Cent; zählt zu den Aufnahmen je Lauf.', 'inputSchema' => ['type' => 'object', 'properties' => [
+                'original' => ['type' => 'string', 'description' => 'Adresse der Originalseite, z. B. https://www.beispiel.de/ueber-uns/'],
+                'seite'    => ['type' => 'string', 'description' => 'Zugehörige Seite der Kopie relativ zur Wurzel, Standard index.html'],
+                'ansicht'  => ['type' => 'string', 'enum' => ['desktop', 'mobil'], 'description' => 'desktop (Standard) oder mobil'],
+                'scroll'   => ['type' => 'integer', 'description' => 'Scrollposition in Pixeln von oben, Standard 0'],
+            ], 'required' => ['original']]],
             ['name' => 'webseite_uebernehmen', 'description' => 'Kopiert eine bestehende Website (beliebiges CMS) so, wie der Browser sie bekommt: HTML, CSS, JavaScript, Bilder, Schriften und Dokumente, unverändert und vollständig – die einzige richtige Methode, wenn eine Kopie, Übernahme oder ein Umzug einer vorhandenen Website verlangt ist. Verweise auf übernommene Dateien werden auf die Kopie umgeschrieben, absolute Adressen der eigenen Website in JavaScript werden wurzelrelativ (/pfad), alles andere bleibt wörtlich. Formulare und andere Server-Funktionen bleiben Anzeige ohne Funktion (statische Kopie). Fremde CSS, Schriften und Bilder landen unter extern/<host>/, fremde Skripte bleiben extern. Läuft ohne Modellaufrufe und ohne Abruflimit; „website“ kann Minuten dauern. Ergebnis ist ein Bericht mit Zahlen, nicht übernommenen Adressen und Fehlern. Ob die Website übernommen werden darf, entscheidet die Person, die den Auftrag gibt (meist ihre eigene Website beim Umzug); die Quelle wird im Protokoll vermerkt.', 'inputSchema' => ['type' => 'object', 'properties' => [
                 'url'        => ['type' => 'string', 'description' => 'Adresse der Startseite, z. B. https://www.beispiel.de/'],
                 'umfang'     => ['type' => 'string', 'enum' => ['seite', 'website'], 'description' => 'seite: nur diese eine Seite mit allem, was sie braucht (Standard); website: alle verlinkten Seiten derselben Website bis max_seiten'],
@@ -303,6 +310,9 @@ final class Werkzeuge
                 case 'vorschau_ansehen':
                     return $this->vorschauAnsehen($input);
 
+                case 'vorschau_vergleichen':
+                    return $this->vorschauVergleichen($input);
+
                 case 'bild_ansehen':
                     $pfad = $this->pfad($input['pfad'] ?? '');
                     if (! is_file($this->dateien->voll($pfad)) || ! Dateien::istBild($pfad)) {
@@ -335,9 +345,9 @@ final class Werkzeuge
      *
      * @return array{0: string, 1: bool}
      */
-    // ---------------------------------------------------------------- Vorschau ansehen (Browser-Sonde, 22.12.2026)
+    // ---------------------------------------------------------------- Browser-Sonde: Vorschau ansehen und Kopie prüfen (22.12.2026)
 
-    /** Eingaben von vorschau_ansehen prüfen und auf Standardwerte bringen: [seite, ansicht, scroll] */
+    /** Eingaben von vorschau_ansehen / vorschau_vergleichen prüfen und auf Standardwerte bringen: [seite, ansicht, scroll] */
     public static function vorschauParameter(array $input): array
     {
         $seite = trim((string) ($input['seite'] ?? ''), " /");
@@ -367,88 +377,150 @@ final class Werkzeuge
         return implode("\n", $z);
     }
 
-    /** Vorschaueintrag (art ki) für diesen Lauf anlegen – ein Host, über den die Sonde den Arbeitsstand ohne Editor-Skripte sieht */
+    /** Textbefund von vorschau_vergleichen: Kennzahlen Original/Kopie, Pixelabweichung, Fehler beider Seiten */
+    public static function vergleichText(array $erg, string $original, string $seite, string $ansicht, int $scroll): string
+    {
+        $o = (array) ($erg['original'] ?? []);
+        $k = (array) ($erg['kopie'] ?? []);
+        $z = ['Vergleich Original ' . $original . ' mit Kopie /' . $seite . ' (' . $ansicht . ', ' . (int) ($erg['breite'] ?? 0) . '×' . (int) ($erg['hoehe'] ?? 0) . ' px' . ($scroll > 0 ? ', ab ' . $scroll . ' px von oben' : ', Seitenanfang') . ')'];
+        $felder = ['titel' => 'Titel', 'schrift' => 'Schrift (body)', 'textfarbe' => 'Textfarbe (body)', 'hintergrund' => 'Hintergrund (body)', 'h1' => 'erste Überschrift', 'bilder' => 'Bilder', 'bilder_geladen' => 'Bilder geladen', 'hintergrundbilder' => 'Hintergrundbilder', 'stylesheets' => 'Stylesheets', 'css_regeln' => 'CSS-Regeln', 'fonts_geladen' => 'Webfonts geladen', 'fonts_fehler' => 'Webfonts fehlerhaft', 'seitenhoehe' => 'Seitenhöhe', 'elemente' => 'Elemente'];
+        $gleich = [];
+        $anders = [];
+        foreach ($felder as $f => $name) {
+            if (($o[$f] ?? null) === ($k[$f] ?? null)) {
+                $gleich[] = $name;
+            } else {
+                $anders[] = $name . ': Original ' . self::kurz($o[$f] ?? null) . ' / Kopie ' . self::kurz($k[$f] ?? null);
+            }
+        }
+        $z[] = $anders === [] ? 'Alle Kennzahlen stimmen überein (' . implode(', ', $gleich) . ').' : 'Abweichende Kennzahlen (' . count($anders) . '): ' . implode(' | ', $anders) . '. Gleich: ' . ($gleich === [] ? 'keine' : implode(', ', $gleich)) . '.';
+        $p = $erg['pixel'] ?? null;
+        if (is_array($p)) {
+            $bbox = is_array($p['bbox'] ?? null) && count($p['bbox']) === 4 ? ' (Bereich x ' . (int) $p['bbox'][0] . '–' . (int) $p['bbox'][2] . ', y ' . (int) $p['bbox'][1] . '–' . (int) $p['bbox'][3] . ')' : '';
+            $z[] = 'Pixelvergleich: ' . $p['abweichend_prozent'] . ' % der Bildfläche weichen ab' . $bbox . '. Kleine Abweichungen durch Video, Karussell, Animation oder Cookie-Hinweis sind normal; große Flächen, andere Schriften oder fehlende Bilder deuten auf fehlende Stylesheets, Schriften oder Dateien.';
+        } elseif (is_string($p) && $p !== '') {
+            $z[] = 'Pixelvergleich: ' . $p;
+        }
+        foreach (['Original' => $o, 'Kopie' => $k] as $n => $d) {
+            foreach (['konsole' => 'Konsolenfehler', 'fehlgeschlagen' => 'fehlgeschlagene Anfragen', 'http_fehler' => 'HTTP-Fehler'] as $kk => $t) {
+                if (! empty($d[$kk])) {
+                    $z[] = $n . ' – ' . $t . ' (' . count($d[$kk]) . '): ' . implode(' | ', array_slice(array_map('strval', $d[$kk]), 0, 5));
+                }
+            }
+        }
+        $z[] = 'Bild: links Original, rechts Kopie; abweichende Pixel sind in der Kopie rot markiert.';
+
+        return implode("\n", $z);
+    }
+
+    private static function kurz(mixed $v): string
+    {
+        if ($v === null) {
+            return '–';
+        }
+        if (is_bool($v)) {
+            return $v ? 'ja' : 'nein';
+        }
+        if (is_array($v)) {
+            $v = json_encode($v, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+        }
+        $v = trim((string) $v);
+
+        return $v === '' ? '(leer)' : (mb_strlen($v) > 60 ? mb_substr($v, 0, 57) . '…' : $v);
+    }
+
+    /** Vorschaueintrag (art ki) für diesen Lauf – ein Host, über den die Sonde den Arbeitsstand ohne Editor-Skripte sieht */
     private function kiVorschau(): array
     {
-        if ($this->kiVorschau !== null) {
-            return $this->kiVorschau;
-        }
-        $jetzt = \CodeIgniter\I18n\Time::now();
-        $zeile = [
-            'webseite_id' => $this->webseite['id'], 'zufall' => \App\Libraries\Hostweiche::zufall(), 'art' => 'ki', 'sitzung_id' => null,
-            'kommentar' => $this->laufId !== null ? 'KI-Lauf ' . $this->laufId : 'KI-Lauf', 'ausgegeben_von' => 'KI',
-            'gueltig_bis' => $jetzt->addSeconds((int) config('Ki')->maxSekunden + 600)->toDateTimeString(), 'created_at' => $jetzt->toDateTimeString(),
-        ];
-        $db = db_connect();
-        $db->table('vorschauen')->insert($zeile);
-        $zeile['id'] = (int) $db->insertID();
-
-        return $this->kiVorschau = $zeile;
+        return $this->kiVorschau ??= Sonde::kiVorschauAnlegen($this->webseite, $this->laufId);
     }
 
     /** Am Laufende: KI-Vorschau widerrufen */
     public function aufraeumen(): void
     {
-        if ($this->kiVorschau !== null) {
-            db_connect()->table('vorschauen')->where('id', $this->kiVorschau['id'])->update(['widerrufen_am' => \CodeIgniter\I18n\Time::now()->toDateTimeString()]);
-            $this->kiVorschau = null;
-        }
+        Sonde::kiVorschauWiderrufen($this->kiVorschau);
+        $this->kiVorschau = null;
     }
 
-    private function vorschauAnsehen(array $input): array
+    /** Gemeinsame Vorprüfung der Sondenwerkzeuge: [pfad, ansicht, scroll, breite, hoehe, ausgabe] oder Fehlerantwort */
+    private function sondeVorbereiten(array $input, string $skript): array
     {
         [$seite, $ansicht, $scroll] = self::vorschauParameter($input);
         $pfad = Dateien::normalisieren($seite);
         if ($pfad === null || ! is_file($this->dateien->voll($pfad)) || ! in_array(strtolower(pathinfo($pfad, PATHINFO_EXTENSION)), ['html', 'htm'], true)) {
-            return ['FEHLER: Keine HTML-Seite der Webseite: ' . $seite, true];
+            return ['fehler' => 'FEHLER: Keine HTML-Seite der Webseite: ' . $seite];
         }
-        $cfg = (array) config('Ki')->sonde;
+        $cfg = Sonde::konfig();
         if ($this->aufnahmen >= (int) $cfg['maxJeLauf']) {
-            return ['FEHLER: Höchstzahl von ' . (int) $cfg['maxJeLauf'] . ' Aufnahmen in diesem Lauf erreicht. Arbeite mit dem bereits Gesehenen weiter.', true];
+            return ['fehler' => 'FEHLER: Höchstzahl von ' . (int) $cfg['maxJeLauf'] . ' Aufnahmen in diesem Lauf erreicht. Arbeite mit dem bereits Gesehenen weiter.'];
         }
-        if (empty($this->webseite['kennung']) || ! is_file((string) $cfg['skript']) || ! is_executable((string) $cfg['python'])) {
-            return ['FEHLER: Die Browser-Sonde ist auf diesem Server nicht eingerichtet.', true];
+        if (empty($this->webseite['kennung']) || ! Sonde::eingerichtet($skript)) {
+            return ['fehler' => 'FEHLER: Die Browser-Sonde ist auf diesem Server nicht eingerichtet.'];
         }
-        $v   = $this->kiVorschau();
-        $url = 'https://' . $v['zufall'] . '-' . $this->webseite['kennung'] . '.' . config('Skaldwerk')->domain . '/' . implode('/', array_map('rawurlencode', explode('/', $pfad)));
+        $ablage = Sonde::ablage('aufnahmen');
+        if ($ablage === null) {
+            return ['fehler' => 'FEHLER: Ablageordner der Sonde nicht beschreibbar.'];
+        }
         [$b, $h] = (array) ($cfg[$ansicht] ?? [1366, 900]);
-        $ordner  = rtrim((string) $cfg['home'], '/') . '/aufnahmen'; // writable/ gehört root; HOME der Sonde ist der Schreibort im Sandkasten
-        if (! is_dir($ordner) && ! @mkdir($ordner, 0750, true)) {
-            return ['FEHLER: Ablageordner der Sonde nicht beschreibbar.', true];
-        }
-        $ausgabe = $ordner . '/' . bin2hex(random_bytes(8)) . '.jpg';
-        $auftrag = json_encode(['url' => $url, 'breite' => (int) $b, 'hoehe' => (int) $h, 'scroll' => $scroll, 'ausgabe' => $ausgabe, 'sekunden' => (int) $cfg['sekunden']], JSON_UNESCAPED_SLASHES);
-        $this->aufnahmen++;
-        if ($this->fortschrittMelden !== null) {
-            ($this->fortschrittMelden)('Sieht sich die Vorschau an: /' . $pfad . ($ansicht === 'mobil' ? ' (mobil)' : ''));
-        }
-        $cmd  = ['/usr/bin/timeout', (string) ((int) $cfg['sekunden'] + 15), (string) $cfg['python'], '-I', (string) $cfg['skript'], (string) $auftrag];
-        $env  = ['HOME' => (string) $cfg['home'], 'PLAYWRIGHT_BROWSERS_PATH' => (string) $cfg['browsers'], 'PATH' => '/usr/local/bin:/usr/bin:/bin', 'LANG' => 'C.UTF-8'];
-        $proc = proc_open($cmd, [0 => ['pipe', 'r'], 1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, null, $env);
-        if (! is_resource($proc)) {
-            return ['FEHLER: Browser-Sonde konnte nicht gestartet werden.', true];
-        }
-        fclose($pipes[0]);
-        $aus = (string) stream_get_contents($pipes[1]);
-        $err = (string) stream_get_contents($pipes[2]);
-        fclose($pipes[1]);
-        fclose($pipes[2]);
-        $code = proc_close($proc);
-        $zeilen = array_values(array_filter(explode("\n", trim($aus))));
-        $erg    = $zeilen === [] ? null : json_decode((string) end($zeilen), true);
-        if (! is_array($erg) || empty($erg['ok'])) {
-            @unlink($ausgabe);
-            log_message('warning', 'vorschau_ansehen fehlgeschlagen (Code ' . $code . '): ' . mb_substr($err !== '' ? $err : $aus, -400));
 
-            return ['FEHLER: Aufnahme fehlgeschlagen: ' . (string) ($erg['fehler'] ?? ($code === 124 ? 'Zeitüberschreitung' : 'Sonde ohne Ergebnis')), true];
-        }
+        return ['pfad' => $pfad, 'ansicht' => $ansicht, 'scroll' => $scroll, 'breite' => (int) $b, 'hoehe' => (int) $h, 'ausgabe' => $ablage . '/' . bin2hex(random_bytes(8)) . '.jpg', 'sekunden' => (int) $cfg['sekunden']];
+    }
+
+    private function bildAntwort(string $ausgabe, string $text): array
+    {
         $bild = is_file($ausgabe) ? (string) file_get_contents($ausgabe) : '';
         @unlink($ausgabe);
         if ($bild === '') {
             return ['FEHLER: Aufnahme fehlgeschlagen: keine Bilddatei.', true];
         }
 
-        return [[['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => base64_encode($bild)]], ['type' => 'text', 'text' => self::vorschauText($erg, $pfad, $ansicht, $scroll)]], false];
+        return [[['type' => 'image', 'source' => ['type' => 'base64', 'mediaType' => 'image/jpeg', 'data' => base64_encode($bild)]], ['type' => 'text', 'text' => $text]], false];
+    }
+
+    private function vorschauAnsehen(array $input): array
+    {
+        $v = $this->sondeVorbereiten($input, 'skript');
+        if (isset($v['fehler'])) {
+            return [$v['fehler'], true];
+        }
+        $this->aufnahmen++;
+        if ($this->fortschrittMelden !== null) {
+            ($this->fortschrittMelden)('Sieht sich die Vorschau an: /' . $v['pfad'] . ($v['ansicht'] === 'mobil' ? ' (mobil)' : ''));
+        }
+        $url = Sonde::vorschauUrl($this->kiVorschau(), $this->webseite, $v['pfad']);
+        $erg = Sonde::laufen('skript', ['url' => $url, 'breite' => $v['breite'], 'hoehe' => $v['hoehe'], 'scroll' => $v['scroll'], 'ausgabe' => $v['ausgabe'], 'sekunden' => $v['sekunden']], $v['sekunden'], $fehler);
+        if ($erg === null) {
+            @unlink($v['ausgabe']);
+
+            return ['FEHLER: Aufnahme fehlgeschlagen: ' . $fehler, true];
+        }
+
+        return $this->bildAntwort($v['ausgabe'], self::vorschauText($erg, $v['pfad'], $v['ansicht'], $v['scroll']));
+    }
+
+    private function vorschauVergleichen(array $input): array
+    {
+        $original = trim((string) ($input['original'] ?? ''));
+        if (! preg_match('#^https?://[^\s/]+#i', $original)) {
+            return ['FEHLER: original muss eine http(s)-Adresse der Originalseite sein.', true];
+        }
+        $v = $this->sondeVorbereiten($input, 'vergleich');
+        if (isset($v['fehler'])) {
+            return [$v['fehler'], true];
+        }
+        $this->aufnahmen++;
+        if ($this->fortschrittMelden !== null) {
+            ($this->fortschrittMelden)('Vergleicht /' . $v['pfad'] . ' mit ' . mb_substr($original, 0, 80));
+        }
+        $kopie = Sonde::vorschauUrl($this->kiVorschau(), $this->webseite, $v['pfad']);
+        $erg   = Sonde::laufen('vergleich', ['original' => $original, 'kopie' => $kopie, 'breite' => $v['breite'], 'hoehe' => $v['hoehe'], 'scroll' => $v['scroll'], 'ausgabe' => $v['ausgabe'], 'sekunden' => 2 * $v['sekunden']], 2 * $v['sekunden'], $fehler);
+        if ($erg === null) {
+            @unlink($v['ausgabe']);
+
+            return ['FEHLER: Vergleich fehlgeschlagen: ' . $fehler, true];
+        }
+
+        return $this->bildAntwort($v['ausgabe'], self::vergleichText($erg, $original, $v['pfad'], $v['ansicht'], $v['scroll']));
     }
 
     private function webseiteUebernehmen(array $input): array

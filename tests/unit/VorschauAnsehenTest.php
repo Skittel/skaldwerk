@@ -37,6 +37,30 @@ final class VorschauAnsehenTest extends CIUnitTestCase
         $this->assertStringNotContainsString('geht unterhalb', $t, 'am Seitenende kein Hinweis mehr');
     }
 
+    public function testVergleichText(): void
+    {
+        $o = ['titel' => 'Beispiel', 'schrift' => 'Roboto, sans-serif', 'textfarbe' => 'rgb(0, 0, 0)', 'hintergrund' => 'rgb(255, 255, 255)', 'h1' => 'Hallo', 'bilder' => 10, 'bilder_geladen' => 10, 'hintergrundbilder' => 2, 'stylesheets' => 5, 'css_regeln' => 800, 'fonts_geladen' => 4, 'fonts_fehler' => 0, 'seitenhoehe' => 3000, 'elemente' => 400, 'konsole' => [], 'fehlgeschlagen' => [], 'http_fehler' => []];
+        $k = $o;
+        $k['css_regeln'] = 120;
+        $k['fonts_geladen'] = 0;
+        $k['fonts_fehler'] = 4;
+        $k['konsole'] = ['Access to font blocked by CORS'];
+        $erg = ['original' => $o, 'kopie' => $k, 'pixel' => ['abweichend_prozent' => 61.5, 'bbox' => [0, 68, 1366, 900]], 'breite' => 1366, 'hoehe' => 900, 'scroll' => 0];
+        $t = Werkzeuge::vergleichText($erg, 'https://www.beispiel.de/', 'index.html', 'desktop', 0);
+        $this->assertStringContainsString('Vergleich Original https://www.beispiel.de/ mit Kopie /index.html (desktop, 1366×900 px, Seitenanfang)', $t);
+        $this->assertStringContainsString('Abweichende Kennzahlen (3): CSS-Regeln: Original 800 / Kopie 120 | Webfonts geladen: Original 4 / Kopie 0 | Webfonts fehlerhaft: Original 0 / Kopie 4.', $t);
+        $this->assertStringContainsString('Gleich: Titel, Schrift (body)', $t);
+        $this->assertStringContainsString('Pixelvergleich: 61.5 % der Bildfläche weichen ab (Bereich x 0–1366, y 68–900).', $t);
+        $this->assertStringContainsString('Kopie – Konsolenfehler (1): Access to font blocked by CORS', $t);
+        $this->assertStringNotContainsString('Original – ', $t);
+
+        $t2 = Werkzeuge::vergleichText(['original' => $o, 'kopie' => $o, 'pixel' => ['abweichend_prozent' => 0.0, 'bbox' => null], 'breite' => 390, 'hoehe' => 844], 'https://www.beispiel.de/', 'index.html', 'mobil', 1800);
+        $this->assertStringContainsString('Alle Kennzahlen stimmen überein (Titel, Schrift (body)', $t2);
+        $this->assertStringContainsString('0 % der Bildfläche weichen ab.', $t2);
+        $this->assertStringContainsString('ab 1800 px von oben', $t2);
+        $this->assertContains('vorschau_vergleichen', Werkzeuge::LESEND);
+    }
+
     public function testVorschauAnsehenIstLesewerkzeug(): void
     {
         $this->assertContains('vorschau_ansehen', Werkzeuge::LESEND);
