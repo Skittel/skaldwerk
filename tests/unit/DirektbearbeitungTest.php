@@ -63,6 +63,10 @@ final class DirektbearbeitungTest extends TestCase
         [$neu, $was] = Direktbearbeitung::anwenden(self::SRC, 15, $p, ['stil' => ['color' => '']], $f);
         $this->assertSame(['Gestaltung'], $was);
         $this->assertStringContainsString('<p id="zwei" style="margin: 0">', $neu);
+        $img0 = ['tag' => 'img', 'classes' => [], 'text' => 'Altes Bild'];
+        [$neu] = Direktbearbeitung::anwenden(self::SRC, 17, $img0, ['stil' => ['width' => '50%', 'border-radius' => '12px']], $f);
+        $this->assertStringContainsString('<img src="/bilder/a.jpg" alt="Altes Bild" style="width: 50%; border-radius: 12px">', $neu);
+        $this->assertNull(Direktbearbeitung::anwenden(self::SRC, 17, $img0, ['stil' => ['width' => '50px; color: red']], $f));
         $ist = Direktbearbeitung::lesen(self::SRC, 15, $p);
         $this->assertSame(['color' => 'red'], $ist['stil']);
 

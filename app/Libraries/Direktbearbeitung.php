@@ -25,6 +25,9 @@ final class Direktbearbeitung
         'font-family'      => '/^[\p{L}\d\s,\'"-]{1,120}$/u',
         'font-weight'      => '/^(normal|bold|[1-9]00)$/',
         'text-align'       => '/^(left|center|right|justify)$/',
+        'width'            => '/^(\d{1,4}(\.\d{1,2})?(px|%|rem|em|vw)|auto)$/',   // Bilder
+        'border-radius'    => '/^\d{1,3}(\.\d{1,2})?(px|%|rem|em)$/',             // Bilder, Schaltflächen
+        'padding'          => '/^((\d{1,3}(\.\d{1,2})?(px|rem|em|%)|0)\s*){1,4}$/', // Bereiche
     ];
 
     private const VOID    = ['area', 'base', 'br', 'col', 'embed', 'hr', 'img', 'input', 'link', 'meta', 'source', 'track', 'wbr'];
